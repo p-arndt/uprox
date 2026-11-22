@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 64">
+  <title>uprox</title>
+  <g fill="none" stroke="currentColor" stroke-width="7">
+    <path d="M32 10A22 22 0 0 1 53.67 35.82"/>
+    <path d="M51.05 43A22 22 0 0 1 17.86 48.85"/>
+    <path d="M12.95 43A22 22 0 0 1 24.48 11.33"/>
+  </g>
+  <circle cx="32" cy="32" r="6" fill="oklch(0.66 0.17 355)"/>
+  <text x="74" y="43" fill="currentColor" font-family="Instrument Serif, serif" font-size="50">uprox</text>
+</svg>

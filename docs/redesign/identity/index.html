@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>uprox identity directions</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--canvas-light: oklch(0.975 0.006 75);
+				--canvas-dark: oklch(0.175 0.006 60);
+				--card-light: oklch(0.995 0.003 75);
+				--card-dark: oklch(0.215 0.007 60);
+				--side-light: oklch(0.965 0.008 75);
+				--side-dark: oklch(0.155 0.006 60);
+				--ink: oklch(0.22 0.012 60);
+				--paper: oklch(0.95 0.008 75);
+				--muted-light: oklch(0.52 0.015 60);
+				--muted-dark: oklch(0.7 0.012 70);
+				--border-light: oklch(0.91 0.01 70);
+				--input-light: oklch(0.89 0.012 70);
+				--button-ink: oklch(0.2 0.01 60);
+				--mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				background: var(--canvas-light);
+				color: var(--ink);
+				font-family: Manrope, sans-serif;
+				font-size: 15px;
+				line-height: 1.5;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			.wrap {
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 72px 32px 120px;
+			}
+
+			h1 {
+				font-family: 'Instrument Serif', serif;
+				font-weight: 400;
+				font-size: 56px;
+				line-height: 1.05;
+				margin: 0 0 14px;
+			}
+
+			.intro {
+				color: var(--muted-light);
+				max-width: 680px;
+				margin: 0;
+			}
+
+			.label {
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--muted-light);
+				margin: 0 0 8px;
+			}
+
+			section.dir {
+				border-top: 1px solid var(--border-light);
+				padding: 56px 0 80px;
+			}
+
+			h2 {
+				font-family: 'Instrument Serif', serif;
+				font-weight: 400;
+				font-size: 44px;
+				line-height: 1.1;
+				margin: 0 0 12px;
+			}
+
+			.rationale {
+				color: var(--muted-light);
+				max-width: 680px;
+				margin: 0 0 36px;
+			}
+
+			.grid-2 {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 20px;
+			}
+			.grid-3 {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr;
+				gap: 20px;
+				margin-top: 20px;
+			}
+
+			.panel {
+				border-radius: 16px;
+				border: 1px solid var(--border-light);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 280px;
+			}
+			.panel.light {
+				background: var(--canvas-light);
+				color: var(--ink);
+			}
+			.panel.dark {
+				background: var(--canvas-dark);
+				color: var(--paper);
+				border-color: transparent;
+			}
+
+			.panel .xl {
+				width: 168px;
+				height: 168px;
+			}
+
+			.wordmarks {
+				margin-top: 20px;
+			}
+			.wordmarks .panel {
+				height: 120px;
+			}
+			.wordmarks .wm {
+				width: 190px;
+				height: 64px;
+			}
+
+			.tile {
+				background: var(--card-light);
+				border: 1px solid var(--border-light);
+				border-radius: 16px;
+				padding: 24px;
+			}
+			.tile.dark {
+				background: var(--card-dark);
+				border-color: transparent;
+				color: var(--paper);
+			}
+			.tile .label {
+				margin-bottom: 16px;
+			}
+
+			.favs {
+				display: flex;
+				align-items: flex-end;
+				gap: 28px;
+			}
+			.fav {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 8px;
+				font-size: 12px;
+				color: var(--muted-light);
+			}
+			.tile.dark .fav {
+				color: var(--muted-dark);
+			}
+			.fav-row {
+				display: flex;
+				align-items: flex-end;
+				gap: 28px;
+			}
+			.favs + .favs {
+				margin-top: 20px;
+			}
+
+			.swatch {
+				display: flex;
+				gap: 20px;
+				align-items: center;
+			}
+			.swatch-chip {
+				width: 88px;
+				height: 88px;
+				border-radius: 16px;
+				background: var(--accent);
+				flex: none;
+			}
+			.swatch-name {
+				font-weight: 600;
+				margin: 0 0 4px;
+			}
+			.swatch-value {
+				font-family: var(--mono);
+				font-size: 13px;
+				color: var(--muted-light);
+				margin: 0;
+			}
+
+			.mocks {
+				display: grid;
+				grid-template-columns: 280px 280px 1fr;
+				gap: 20px;
+				margin-top: 20px;
+				align-items: start;
+			}
+
+			.side {
+				width: 100%;
+				border-radius: 16px;
+				padding: 20px 14px;
+				background: var(--side-light);
+				border: 1px solid var(--border-light);
+				color: var(--ink);
+			}
+			.side.dark {
+				background: var(--side-dark);
+				border-color: transparent;
+				color: var(--paper);
+			}
+			.side-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 4px 8px 22px;
+			}
+			.side-head .wm {
+				width: 88px;
+				height: 28px;
+			}
+			.ver {
+				font-family: var(--mono);
+				font-size: 11px;
+				color: var(--muted-light);
+			}
+			.side.dark .ver {
+				color: var(--muted-dark);
+			}
+			.nav {
+				padding: 8px 10px;
+				border-radius: 10px;
+				font-size: 14px;
+				margin-bottom: 2px;
+			}
+			.nav.on {
+				background: color-mix(in oklch, var(--accent) 18%, transparent);
+				font-weight: 600;
+			}
+			.side.dark .nav {
+				color: var(--muted-dark);
+			}
+			.side.dark .nav.on {
+				color: var(--paper);
+			}
+
+			.login {
+				background: var(--card-light);
+				border: 1px solid var(--border-light);
+				border-radius: 16px;
+				padding: 32px;
+				max-width: 360px;
+				margin: 0 auto;
+				width: 100%;
+			}
+			.login .mark {
+				width: 40px;
+				height: 40px;
+				display: block;
+				margin-bottom: 20px;
+			}
+			.login h3 {
+				font-family: 'Instrument Serif', serif;
+				font-weight: 400;
+				font-size: 32px;
+				line-height: 1.1;
+				margin: 0 0 6px;
+			}
+			.login .sub {
+				color: var(--muted-light);
+				font-size: 14px;
+				margin: 0 0 22px;
+			}
+			.login label {
+				display: block;
+				font-size: 13px;
+				font-weight: 600;
+				margin-bottom: 6px;
+			}
+			.login input {
+				width: 100%;
+				height: 40px;
+				border-radius: 10px;
+				border: 1px solid var(--input-light);
+				padding: 0 12px;
+				font: inherit;
+				color: var(--ink);
+				background: var(--card-light);
+				margin-bottom: 14px;
+			}
+			.login input::placeholder {
+				color: var(--muted-light);
+			}
+			.login button {
+				width: 100%;
+				height: 40px;
+				border: 0;
+				border-radius: 10px;
+				background: var(--accent);
+				color: var(--button-ink);
+				font: inherit;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			@media (max-width: 1100px) {
+				.mocks {
+					grid-template-columns: 1fr 1fr;
+				}
+				.login {
+					grid-column: 1 / -1;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Shared symbols. Each mark and wordmark is defined once here and referenced with <use>. -->
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+			<defs>
+				<!-- A: route through a gate -->
+				<symbol id="a-mark" viewBox="0 0 64 64">
+					<g fill="currentColor">
+						<rect x="10" y="12" width="12" height="40" rx="4" />
+						<rect x="42" y="12" width="12" height="40" rx="4" />
+					</g>
+					<g
+						fill="none"
+						stroke="oklch(0.66 0.19 35)"
+						stroke-width="6"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M3 32H61" />
+						<path d="M52 23L61 32L52 41" />
+					</g>
+				</symbol>
+				<symbol id="a-wordmark" viewBox="0 0 200 64">
+					<g fill="currentColor">
+						<rect x="10" y="12" width="12" height="40" rx="4" />
+						<rect x="42" y="12" width="12" height="40" rx="4" />
+					</g>
+					<g
+						fill="none"
+						stroke="oklch(0.66 0.19 35)"
+						stroke-width="6"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M3 32H61" />
+						<path d="M52 23L61 32L52 41" />
+					</g>
+					<text
+						x="74"
+						y="42"
+						fill="currentColor"
+						font-family="Manrope, sans-serif"
+						font-size="40"
+						font-weight="600"
+						letter-spacing="-1"
+					>
+						uprox
+					</text>
+				</symbol>
+
+				<!-- B: merging routes -->
+				<symbol id="b-mark" viewBox="0 0 64 64">
+					<g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M18 12V40Q18 52 31 52H46" stroke="currentColor" />
+						<path d="M46 12V52" stroke="oklch(0.62 0.11 185)" />
+					</g>
+				</symbol>
+				<symbol id="b-wordmark" viewBox="0 0 190 64">
+					<g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M18 12V40Q18 52 31 52H46" stroke="currentColor" />
+						<path d="M46 12V52" stroke="oklch(0.62 0.11 185)" />
+					</g>
+					<text
+						x="74"
+						y="43"
+						fill="currentColor"
+						font-family="Instrument Serif, serif"
+						font-size="50"
+					>
+						uprox
+					</text>
+				</symbol>
+
+				<!-- C: relay / switch node -->
+				<symbol id="c-mark" viewBox="0 0 64 64">
+					<path
+						d="M6 32H22M39 28L52 18M39 36L52 46"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="5"
+						stroke-linecap="round"
+					/>
+					<g fill="currentColor">
+						<circle cx="56" cy="16" r="5" />
+						<circle cx="56" cy="48" r="5" />
+					</g>
+					<circle cx="32" cy="32" r="9" fill="oklch(0.62 0.16 258)" />
+				</symbol>
+				<symbol id="c-wordmark" viewBox="0 0 200 64">
+					<path
+						d="M6 32H22M39 28L52 18M39 36L52 46"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="5"
+						stroke-linecap="round"
+					/>
+					<g fill="currentColor">
+						<circle cx="56" cy="16" r="5" />
+						<circle cx="56" cy="48" r="5" />
+					</g>
+					<circle cx="32" cy="32" r="9" fill="oklch(0.62 0.16 258)" />
+					<text
+						x="74"
+						y="42"
+						fill="currentColor"
+						font-family="Manrope, sans-serif"
+						font-size="40"
+						font-weight="500"
+						letter-spacing="-0.5"
+					>
+						uprox
+					</text>
+				</symbol>
+
+				<!-- D: iris, three arcs around one endpoint -->
+				<symbol id="d-mark" viewBox="0 0 64 64">
+					<g fill="none" stroke="currentColor" stroke-width="7">
+						<path d="M32 10A22 22 0 0 1 53.67 35.82" />
+						<path d="M51.05 43A22 22 0 0 1 17.86 48.85" />
+						<path d="M12.95 43A22 22 0 0 1 24.48 11.33" />
+					</g>
+					<circle cx="32" cy="32" r="6" fill="oklch(0.66 0.17 355)" />
+				</symbol>
+				<symbol id="d-wordmark" viewBox="0 0 190 64">
+					<g fill="none" stroke="currentColor" stroke-width="7">
+						<path d="M32 10A22 22 0 0 1 53.67 35.82" />
+						<path d="M51.05 43A22 22 0 0 1 17.86 48.85" />
+						<path d="M12.95 43A22 22 0 0 1 24.48 11.33" />
+					</g>
+					<circle cx="32" cy="32" r="6" fill="oklch(0.66 0.17 355)" />
+					<text
+						x="74"
+						y="43"
+						fill="currentColor"
+						font-family="Instrument Serif, serif"
+						font-size="50"
+					>
+						uprox
+					</text>
+				</symbol>
+			</defs>
+		</svg>
+
+		<main class="wrap">
+			<p class="label">uprox redesign / identity</p>
+			<h1>Four logo directions</h1>
+			<p class="intro">
+				Each direction shows the mark on light and dark canvases, at favicon sizes, as a wordmark,
+				in a sidebar header and on the login card, with a candidate accent. Marks use currentColor
+				for the main shape and the accent for one detail.
+			</p>
+
+			<!-- ============ A ============ -->
+			<section class="dir" style="--accent: oklch(0.66 0.19 35)">
+				<p class="label">Direction A</p>
+				<h2>Route through a gate</h2>
+				<p class="rationale">
+					A route runs straight through a pair of gate posts: traffic is let through, not blocked.
+					It is the most literal reading of "up" plus proxy, and the accent arrow carries the one
+					idea.
+				</p>
+
+				<div class="grid-2">
+					<div class="panel light">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark A">
+							<use href="#a-mark" />
+						</svg>
+					</div>
+					<div class="panel dark">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark A on dark">
+							<use href="#a-mark" />
+						</svg>
+					</div>
+				</div>
+
+				<div class="grid-2 wordmarks">
+					<div class="panel light">
+						<svg class="wm" viewBox="0 0 200 64"><use href="#a-wordmark" /></svg>
+					</div>
+					<div class="panel dark">
+						<svg class="wm" viewBox="0 0 200 64"><use href="#a-wordmark" /></svg>
+					</div>
+				</div>
+
+				<div class="grid-3">
+					<div class="tile">
+						<p class="label">Favicon, light / dark</p>
+						<div class="fav-row" style="color: var(--ink)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#a-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#a-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#a-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="dark tile">
+						<p class="label">Favicon on dark</p>
+						<div class="fav-row">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64" style="color: var(--paper)">
+									<use href="#a-mark" /></svg
+								>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64" style="color: var(--paper)">
+									<use href="#a-mark" /></svg
+								>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64" style="color: var(--paper)">
+									<use href="#a-mark" /></svg
+								>48
+							</div>
+						</div>
+					</div>
+					<div class="swatch tile">
+						<div class="swatch-chip"></div>
+						<div>
+							<p class="swatch-name">Ember</p>
+							<p class="swatch-value">oklch(0.66 0.19 35)</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="mocks">
+					<div class="side">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 200 64"><use href="#a-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="side dark">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 200 64" style="color: var(--paper)">
+								<use href="#a-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="login" style="--accent: oklch(0.66 0.19 35)">
+						<svg class="mark" viewBox="0 0 64 64"><use href="#a-mark" /></svg>
+						<h3>Sign in to uprox</h3>
+						<p class="sub">Enter your email and we will send a sign-in link.</p>
+						<label for="a-email">Email</label>
+						<input id="a-email" type="email" placeholder="you@example.com" />
+						<button type="button">Continue</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ B ============ -->
+			<section class="dir" style="--accent: oklch(0.62 0.11 185)">
+				<p class="label">Direction B</p>
+				<h2>Merging routes</h2>
+				<p class="rationale">
+					A lowercase u whose two arms become one route: the monogram reads as a letter, and the
+					teal stem reads as many providers converging on a single endpoint.
+				</p>
+
+				<div class="grid-2">
+					<div class="panel light">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark B">
+							<use href="#b-mark" />
+						</svg>
+					</div>
+					<div class="panel dark">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark B on dark">
+							<use href="#b-mark" />
+						</svg>
+					</div>
+				</div>
+
+				<div class="grid-2 wordmarks">
+					<div class="panel light">
+						<svg class="wm" viewBox="0 0 190 64"><use href="#b-wordmark" /></svg>
+					</div>
+					<div class="panel dark">
+						<svg class="wm" viewBox="0 0 190 64"><use href="#b-wordmark" /></svg>
+					</div>
+				</div>
+
+				<div class="grid-3">
+					<div class="tile">
+						<p class="label">Favicon, light</p>
+						<div class="fav-row" style="color: var(--ink)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#b-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#b-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#b-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="dark tile">
+						<p class="label">Favicon on dark</p>
+						<div class="fav-row" style="color: var(--paper)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#b-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#b-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#b-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="swatch tile">
+						<div class="swatch-chip"></div>
+						<div>
+							<p class="swatch-name">Lagoon</p>
+							<p class="swatch-value">oklch(0.62 0.11 185)</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="mocks">
+					<div class="side">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 190 64"><use href="#b-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="side dark">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 190 64" style="color: var(--paper)">
+								<use href="#b-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="login" style="--accent: oklch(0.62 0.11 185)">
+						<svg class="mark" viewBox="0 0 64 64"><use href="#b-mark" /></svg>
+						<h3>Sign in to uprox</h3>
+						<p class="sub">Enter your email and we will send a sign-in link.</p>
+						<label for="b-email">Email</label>
+						<input id="b-email" type="email" placeholder="you@example.com" />
+						<button type="button">Continue</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ C ============ -->
+			<section class="dir" style="--accent: oklch(0.62 0.16 258)">
+				<p class="label">Direction C</p>
+				<h2>Relay node</h2>
+				<p class="rationale">
+					One input, two outputs, one node in the middle: a relay or switch. It is the quietest of
+					the four and reads as infrastructure, with the cobalt core as the single point that
+					routes.
+				</p>
+
+				<div class="grid-2">
+					<div class="panel light">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark C">
+							<use href="#c-mark" />
+						</svg>
+					</div>
+					<div class="panel dark">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark C on dark">
+							<use href="#c-mark" />
+						</svg>
+					</div>
+				</div>
+
+				<div class="grid-2 wordmarks">
+					<div class="panel light">
+						<svg class="wm" viewBox="0 0 200 64"><use href="#c-wordmark" /></svg>
+					</div>
+					<div class="panel dark">
+						<svg class="wm" viewBox="0 0 200 64"><use href="#c-wordmark" /></svg>
+					</div>
+				</div>
+
+				<div class="grid-3">
+					<div class="tile">
+						<p class="label">Favicon, light</p>
+						<div class="fav-row" style="color: var(--ink)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#c-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#c-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#c-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="dark tile">
+						<p class="label">Favicon on dark</p>
+						<div class="fav-row" style="color: var(--paper)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#c-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#c-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#c-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="swatch tile">
+						<div class="swatch-chip"></div>
+						<div>
+							<p class="swatch-name">Cobalt</p>
+							<p class="swatch-value">oklch(0.62 0.16 258)</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="mocks">
+					<div class="side">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 200 64"><use href="#c-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="side dark">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 200 64" style="color: var(--paper)">
+								<use href="#c-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="login" style="--accent: oklch(0.62 0.16 258)">
+						<svg class="mark" viewBox="0 0 64 64"><use href="#c-mark" /></svg>
+						<h3>Sign in to uprox</h3>
+						<p class="sub">Enter your email and we will send a sign-in link.</p>
+						<label for="c-email">Email</label>
+						<input id="c-email" type="email" placeholder="you@example.com" />
+						<button type="button">Continue</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ D ============ -->
+			<section class="dir" style="--accent: oklch(0.66 0.17 355)">
+				<p class="label">Direction D</p>
+				<h2>Iris</h2>
+				<p class="rationale">
+					Three arcs wrap one point: many models, one endpoint. The gaps between the arcs are where
+					limits sit, and the rose core is the single key that everything passes through.
+				</p>
+
+				<div class="grid-2">
+					<div class="panel light">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark D">
+							<use href="#d-mark" />
+						</svg>
+					</div>
+					<div class="panel dark">
+						<svg class="xl" viewBox="0 0 64 64" role="img" aria-label="uprox mark D on dark">
+							<use href="#d-mark" />
+						</svg>
+					</div>
+				</div>
+
+				<div class="grid-2 wordmarks">
+					<div class="panel light">
+						<svg class="wm" viewBox="0 0 190 64"><use href="#d-wordmark" /></svg>
+					</div>
+					<div class="panel dark">
+						<svg class="wm" viewBox="0 0 190 64"><use href="#d-wordmark" /></svg>
+					</div>
+				</div>
+
+				<div class="grid-3">
+					<div class="tile">
+						<p class="label">Favicon, light</p>
+						<div class="fav-row" style="color: var(--ink)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#d-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#d-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#d-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="dark tile">
+						<p class="label">Favicon on dark</p>
+						<div class="fav-row" style="color: var(--paper)">
+							<div class="fav">
+								<svg width="16" height="16" viewBox="0 0 64 64"><use href="#d-mark" /></svg>16
+							</div>
+							<div class="fav">
+								<svg width="32" height="32" viewBox="0 0 64 64"><use href="#d-mark" /></svg>32
+							</div>
+							<div class="fav">
+								<svg width="48" height="48" viewBox="0 0 64 64"><use href="#d-mark" /></svg>48
+							</div>
+						</div>
+					</div>
+					<div class="swatch tile">
+						<div class="swatch-chip"></div>
+						<div>
+							<p class="swatch-name">Rose</p>
+							<p class="swatch-value">oklch(0.66 0.17 355)</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="mocks">
+					<div class="side">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 190 64"><use href="#d-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="side dark">
+						<div class="side-head">
+							<svg class="wm" viewBox="0 0 190 64" style="color: var(--paper)">
+								<use href="#d-wordmark" /></svg
+							><span class="ver">v0.29.0</span>
+						</div>
+						<div class="nav on">Overview</div>
+						<div class="nav">Requests</div>
+						<div class="nav">Costs</div>
+						<div class="nav">Tokens</div>
+					</div>
+					<div class="login" style="--accent: oklch(0.66 0.17 355)">
+						<svg class="mark" viewBox="0 0 64 64"><use href="#d-mark" /></svg>
+						<h3>Sign in to uprox</h3>
+						<p class="sub">Enter your email and we will send a sign-in link.</p>
+						<label for="d-email">Email</label>
+						<input id="d-email" type="email" placeholder="you@example.com" />
+						<button type="button">Continue</button>
+					</div>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>

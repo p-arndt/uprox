@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>uprox</title>
+  <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 12V40Q18 52 31 52H46" stroke="currentColor"/>
+    <path d="M46 12V52" stroke="oklch(0.62 0.11 185)"/>
+  </g>
+</svg>
