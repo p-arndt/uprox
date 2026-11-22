@@ -7,7 +7,7 @@
  * {@link normalizeUsage}. Lives apart from gateway.ts so it can be unit-tested
  * without pulling in the database and request plumbing.
  */
-import { isRecord } from '$lib/server/json';
+import { isRecord } from '#lib/server/json.ts';
 
 /** Token usage from an upstream response, normalized across provider shapes. */
 export interface NormalizedUsage {

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import UsageDonut from '$lib/features/usage/components/usage-donut.svelte';
-	import { dimensionLabel, type UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
-	import type { UsageMetric } from '$lib/features/usage/metric';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import UsageDonut from '#lib/features/usage/components/usage-donut.svelte';
+	import { dimensionLabel, type UsageDimension } from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
+	import type { UsageMetric } from '#lib/features/usage/metric.ts';
 
 	// Three compositions side by side rather than behind tabs. Cost analysis is a
-	// comparison task — "which service, on which model, through which provider" —
+	// comparison task — "which project, on which model, through which provider" —
 	// and tabs make the reader hold one ring in memory while looking at the next.
 
 	let {

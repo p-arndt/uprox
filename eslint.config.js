@@ -6,7 +6,6 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -34,8 +33,7 @@ export default defineConfig(
 			parserOptions: {
 				projectService: true,
 				extraFileExtensions: ['.svelte'],
-				parser: ts.parser,
-				svelteConfig
+				parser: ts.parser
 			}
 		}
 	},
@@ -69,10 +67,11 @@ export default defineConfig(
 				{
 					patterns: [
 						{
-							group: ['$lib/server', '$lib/server/**'],
+							// `#` starts a comment in gitignore-style patterns, so it must be escaped.
+							group: ['\\#lib/server', '\\#lib/server/**'],
 							allowTypeImports: true,
 							message:
-								'Client code must not import server modules. Use `import type`, or move shared logic out of $lib/server.'
+								'Client code must not import server modules. Use `import type`, or move shared logic out of #lib/server.'
 						}
 					]
 				}
@@ -92,7 +91,7 @@ export default defineConfig(
 				{
 					patterns: [
 						{
-							group: ['$lib/components', '$lib/components/**'],
+							group: ['\\#lib/components', '\\#lib/components/**'],
 							message: 'Server code must not import UI components.'
 						}
 					]

@@ -1,82 +1,136 @@
 /**
- * Role-based access control for organization resources.
+ * Who may do what. This is the single source of truth for both the dashboard
+ * (to show or hide controls) and the REST API and page actions (to enforce).
  *
- * This is the single source of truth for *who can mutate what* in the
- * dashboard and REST API. It mirrors the role model of better-auth's
- * organization plugin (`owner` | `admin` | `member`) but governs uprox's own
- * resources (providers, policies, services, tokens, settings, members) — a
- * layer that sits on top of better-auth's internal checks for membership ops.
+ * Two levels decide access:
  *
- * Kept outside `$lib/server` so the dashboard can import `can()` to show/hide
- * controls without a round-trip.
+ *   - the org role (`user.role`): owner and admin are Org admins and may do
+ *     everything; member is a plain member and only acts through its teams.
+ *   - the team role (`team_member.role`): a team admin manages its team's
+ *     settings, members, projects, environments and tokens. A plain team member
+ *     may manage projects or create tokens only when the team's flags allow it.
+ *
+ * Kept free of server imports so the dashboard can call `can()` as well.
  */
 
-export type Role = 'owner' | 'admin' | 'member';
+export type OrgRole = 'owner' | 'admin' | 'member';
+export type TeamRole = 'admin' | 'member';
 
 export type Capability =
+	// org-only: instance configuration
 	| 'providers:manage'
-	| 'policies:manage'
-	| 'services:manage'
-	| 'tokens:manage'
+	| 'templates:manage'
 	| 'pricing:manage'
 	| 'settings:manage'
-	| 'members:manage';
+	// org-only: instance people and team creation or deletion
+	| 'members:manage'
+	| 'teams:admin'
+	// scoped to a team: team settings, members and budget
+	| 'team:manage'
+	// scoped to a team: projects and their environments
+	| 'projects:manage'
+	// scoped to a team: tokens (a member may only touch tokens they created)
+	| 'tokens:manage';
 
-/**
- * Org-wide toggles that elevate what a plain `member` may do. Stored on
- * `org_settings`; everything defaults to off (members are read-only).
- */
-export interface MemberPermissions {
-	membersCanManageTokens: boolean;
-	membersCanManageServices: boolean;
+/** One team the actor belongs to, with the flags that widen a plain member's rights. */
+export interface ActorTeam {
+	teamId: string;
+	role: TeamRole;
+	membersCanCreateTokens: boolean;
+	membersCanManageProjects: boolean;
 }
 
-export const DEFAULT_MEMBER_PERMISSIONS: MemberPermissions = {
-	membersCanManageTokens: false,
-	membersCanManageServices: false
-};
-
-/** Capabilities granted unconditionally by role. owner ⊇ admin ⊇ member. */
-const BASE_CAPS: Record<Role, Capability[]> = {
-	owner: [
-		'providers:manage',
-		'policies:manage',
-		'services:manage',
-		'tokens:manage',
-		'pricing:manage',
-		'settings:manage',
-		'members:manage'
-	],
-	admin: [
-		'providers:manage',
-		'policies:manage',
-		'services:manage',
-		'tokens:manage',
-		'pricing:manage',
-		'settings:manage',
-		'members:manage'
-	],
-	// members are read-only by default; the org can opt them into the two
-	// capabilities below via settings.
-	member: []
-};
+/** The signed-in user as far as access is concerned. */
+export interface Actor {
+	userId: string;
+	role: string;
+	teams: ActorTeam[];
+}
 
 /**
- * Whether `role` may perform `cap`, taking the org's member-permission
- * settings into account. Unknown roles are treated as `member`.
+ * What a check is about. Omit it to ask "may this actor do this anywhere?" (the
+ * dashboard uses that to decide which nav entries and buttons to show). Pass
+ * `teamId: null` for an object that belongs to no team: only Org admins pass.
  */
-export function can(
-	role: string,
-	cap: Capability,
-	settings: MemberPermissions = DEFAULT_MEMBER_PERMISSIONS
+export interface PermissionScope {
+	teamId?: string | null;
+	/** the creator of a token; a plain member may only manage tokens they created */
+	createdBy?: string | null;
+	/**
+	 * Set for a sandbox (a project with no team): its owner. The owner manages the
+	 * sandbox's tokens and nothing else in it.
+	 */
+	sandboxOwnerId?: string | null;
+}
+
+/** Capabilities that only Org admins hold, whatever team they are in. */
+const ORG_ONLY: ReadonlySet<Capability> = new Set([
+	'providers:manage',
+	'templates:manage',
+	'pricing:manage',
+	'settings:manage',
+	'members:manage',
+	'teams:admin'
+]);
+
+export function isOrgAdmin(role: string): boolean {
+	return role === 'owner' || role === 'admin';
+}
+
+/** Whether one team membership grants `action` within the scope. */
+function teamGrants(
+	team: ActorTeam,
+	action: Capability,
+	userId: string,
+	scope: PermissionScope | undefined
 ): boolean {
-	const r: Role = role === 'owner' || role === 'admin' ? role : 'member';
-
-	if (BASE_CAPS[r].includes(cap)) return true;
-
-	if (r === 'member') {
-		if (cap === 'tokens:manage') return settings.membersCanManageTokens;
-		if (cap === 'services:manage') return settings.membersCanManageServices;
+	if (team.role === 'admin') return true;
+	switch (action) {
+		case 'projects:manage':
+			return team.membersCanManageProjects;
+		case 'tokens:manage':
+			// creating a token has no creator yet; revoking one is limited to the creator
+			return (
+				team.membersCanCreateTokens &&
+				(scope?.createdBy === undefined || scope.createdBy === userId)
+			);
+		default:
+			return false;
 	}
-	return false;
+}
+
+/**
+ * Whether `actor` may perform `action`, optionally within `scope`. Unknown org
+ * roles count as plain members.
+ */
+export function can(actor: Actor, action: Capability, scope?: PermissionScope): boolean {
+	if (isOrgAdmin(actor.role)) return true;
+	if (ORG_ONLY.has(action)) return false;
+	// A sandbox is personal, so its owner needs no team flag for its tokens.
+	if (scope?.sandboxOwnerId) {
+		return scope.sandboxOwnerId === actor.userId && action === 'tokens:manage';
+	}
+	if (scope?.teamId === null) return false;
+
+	const teams =
+		scope?.teamId === undefined
+			? actor.teams
+			: actor.teams.filter((team) => team.teamId === scope.teamId);
+	return teams.some((team) => teamGrants(team, action, actor.userId, scope));
+}
+
+/**
+ * What an actor may read: the projects, tokens, requests and costs of their
+ * teams, plus their own sandbox. Org admins read everything (`null`).
+ */
+export interface Visibility {
+	teamIds: string[];
+	/** the actor's user id, which selects their own sandbox; null for team-only views */
+	userId: string | null;
+}
+
+/** The rows the actor may read, or null when the actor reads everything (Org admins). */
+export function visibilityOf(actor: Actor): Visibility | null {
+	if (isOrgAdmin(actor.role)) return null;
+	return { teamIds: actor.teams.map((team) => team.teamId), userId: actor.userId };
 }

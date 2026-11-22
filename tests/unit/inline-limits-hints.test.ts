@@ -4,47 +4,49 @@ import {
 	inlineLimitHelp,
 	inlineLimitHints,
 	preferredBackendRelevant
-} from '$lib/features/policies/inline-limits-hints';
+} from '#lib/features/templates/inline-limits-hints.ts';
 
 describe('inlineLimitHints', () => {
-	it('describes a policy as the concrete base layer', () => {
-		const h = inlineLimitHints('policy');
+	it('describes a template as concrete values, copied into the forms that apply it', () => {
+		const h = inlineLimitHints('template');
 		expect(h.rate).toBe('0 = unlimited.');
 		expect(h.budget).toBe(
-			'Spend ceiling for whatever inherits this preset. 0 = unlimited. UTC windows.'
+			'Spend ceiling copied into any form that applies this template. 0 = unlimited. UTC windows.'
 		);
 		expect(h.providers).toBe('None checked = all providers allowed.');
 	});
 
-	it('describes token and service limits as inheriting overrides', () => {
+	it('describes token and project limits as inheriting overrides', () => {
 		expect(inlineLimitHints('token').budget).toBe(
-			"This token's spend cap, on top of the service ceiling. Blank = inherit, 0 = unlimited. UTC windows."
+			"This token's spend cap, on top of the project ceiling. Blank = inherit, 0 = unlimited. UTC windows."
 		);
-		expect(inlineLimitHints('service').budget).toBe(
-			'Aggregate ceiling across all of this service’s tokens. Blank = inherit, 0 = unlimited. UTC windows.'
+		expect(inlineLimitHints('project').budget).toBe(
+			'Aggregate ceiling across all of this project’s tokens. Blank = inherit, 0 = unlimited. UTC windows.'
 		);
-		expect(inlineLimitHints('service').rate).toBe('Blank = inherit, 0 = unlimited.');
+		expect(inlineLimitHints('project').rate).toBe('Blank = inherit, 0 = unlimited.');
 	});
 });
 
 describe('inlineLimitHelp', () => {
-	it('spells out per-token rate vs shared service budget', () => {
-		const svc = inlineLimitHelp('service');
+	it('spells out per-token rate vs shared project budget', () => {
+		const svc = inlineLimitHelp('project');
 		expect(svc.rate).toContain('per token');
 		expect(svc.budget).toContain('shared by all');
-		expect(inlineLimitHelp('token').budget).toContain('service budget applies on top');
+		expect(inlineLimitHelp('token').budget).toContain('project budget applies on top');
 		expect(inlineLimitHelp('token').rate).toBe('Counted per token. 0 = unlimited.');
 	});
 
-	it('spells out what a preset budget, rate and blank cache mean', () => {
-		const p = inlineLimitHelp('policy');
+	it('spells out what a template budget, rate and blank cache mean', () => {
+		const p = inlineLimitHelp('template');
 		expect(p.rate).toBe('Always counted per token. 0 = unlimited.');
-		expect(p.budget).toContain('Attached to a service: one budget shared by its tokens');
+		expect(p.budget).toContain('Attached to a project: one budget shared by its tokens');
 		expect(p.budget).toContain('Attached to a token: that token’s cap');
 		expect(p.cache).toBe('Blank = instance default, 0 = off.');
 		expect(p.providers).toBe('None checked = all providers allowed.');
 		expect(p.models).toContain('None = all models allowed');
-		expect(p.cascade).toBe('Lists only narrow across preset → service → token; numbers override.');
+		expect(p.cascade).toBe(
+			'Lists only narrow across team → project → environment → token; numbers override.'
+		);
 	});
 });
 

@@ -5,8 +5,10 @@ test.describe('authentication', () => {
 	test('the owner signs in and lands on the dashboard', async ({ page }) => {
 		await signInAdmin(page);
 		await expect(page).toHaveURL(APP_URL);
-		// the signed-in user shows in the sidebar footer
-		await expect(page.getByText(ADMIN.email)).toBeVisible();
+		// the signed-in user shows on the account menu in the shell
+		await expect(
+			page.getByRole('button', { name: `Account menu for ${ADMIN.name}` })
+		).toBeVisible();
 	});
 
 	test('redirects an unauthenticated visitor from /app to /login', async ({ page }) => {

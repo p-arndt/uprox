@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isDeterministicRequest, cacheKeyFor } from '$lib/server/cache';
+import { isDeterministicRequest, cacheKeyFor } from '#lib/server/cache.ts';
 
 describe('isDeterministicRequest', () => {
 	it('always caches embeddings (deterministic by nature)', () => {

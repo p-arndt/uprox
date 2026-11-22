@@ -1,9 +1,9 @@
 /** Encrypted upstream provider credentials. */
 import { desc, eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { providerSecret } from '$lib/server/db/schema';
-import { decrypt, encrypt } from '$lib/server/crypto';
-import { audit } from '$lib/server/audit';
+import { db } from '#lib/server/db/index.ts';
+import { providerSecret } from '#lib/server/db/schema.ts';
+import { decrypt, encrypt } from '#lib/server/crypto.ts';
+import { audit } from '#lib/server/audit.ts';
 
 export function listProviderSecrets() {
 	return (
@@ -45,7 +45,7 @@ export async function getProviderSecretCredential(
 
 /**
  * Add a provider secret. A provider may hold several (e.g. one per Azure OpenAI
- * resource), so this always inserts a new row — services pick among them via
+ * resource), so this always inserts a new row — projects pick among them via
  * their pinned secret, and the default is the highest-priority one.
  */
 export async function createProviderSecret(
@@ -70,6 +70,7 @@ export async function createProviderSecret(
 	await audit({
 		action: 'provider.create',
 		status: 'ok',
+		actorUserId: userId,
 		provider: input.provider,
 		detail: input.label || input.provider
 	});
@@ -84,6 +85,7 @@ export async function createProviderSecret(
  * to drop basic auth; an omitted `secret` leaves the stored key untouched.
  */
 export async function updateProviderSecret(
+	actorUserId: string,
 	id: string,
 	input: { label?: string | null; baseUrl?: string | null; priority?: number; secret?: string }
 ) {
@@ -105,6 +107,7 @@ export async function updateProviderSecret(
 		await audit({
 			action: rotating ? 'provider.rotate' : 'provider.update',
 			status: 'ok',
+			actorUserId,
 			provider: row.provider,
 			detail: row.provider
 		});
@@ -117,7 +120,7 @@ export async function updateProviderSecret(
  * callers can tell a stale id from a real deletion; nothing is audited for an
  * unknown id.
  */
-export async function deleteProviderSecret(id: string): Promise<boolean> {
+export async function deleteProviderSecret(actorUserId: string, id: string): Promise<boolean> {
 	const [row] = await db
 		.delete(providerSecret)
 		.where(eq(providerSecret.id, id))
@@ -126,6 +129,7 @@ export async function deleteProviderSecret(id: string): Promise<boolean> {
 	await audit({
 		action: 'provider.delete',
 		status: 'ok',
+		actorUserId,
 		provider: row.provider,
 		detail: row.label || row.provider
 	});

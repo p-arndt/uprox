@@ -9,9 +9,9 @@
  * every request; writes invalidate the cache immediately.
  */
 import { and, eq, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { modelPrice } from '$lib/server/db/schema';
-import { audit } from '$lib/server/audit';
+import { db } from '#lib/server/db/index.ts';
+import { modelPrice } from '#lib/server/db/schema.ts';
+import { audit } from '#lib/server/audit.ts';
 import {
 	DEFAULT_MODEL_PRICES,
 	providerForModel,
@@ -20,7 +20,7 @@ import {
 	contextTierForPromptTokens,
 	type ContextTier,
 	type ModelPrice
-} from '$lib/server/providers';
+} from '#lib/server/providers.ts';
 
 type PriceMap = Record<string, ModelPrice>;
 
@@ -274,7 +274,10 @@ function priceStr(v: number | null | undefined): string | null {
  * Create or replace the instance's custom price for a model. Idempotent on
  * model: adding a model that already has a custom price simply updates it.
  */
-export async function createOrgModelPrice(input: ModelPriceInput) {
+export async function createOrgModelPrice(
+	input: ModelPriceInput,
+	actorUserId: string | null = null
+) {
 	const model = input.model.trim().toLowerCase();
 	const [row] = await db
 		.insert(modelPrice)
@@ -311,6 +314,7 @@ export async function createOrgModelPrice(input: ModelPriceInput) {
 		.returning();
 	invalidatePriceCache();
 	await audit({
+		actorUserId,
 		action: 'pricing.upsert',
 		status: 'ok',
 		provider: row?.provider ?? null,
@@ -333,7 +337,8 @@ export async function updateOrgModelPrice(
 		longOutputPerMtok?: number | null;
 		longCacheReadPerMtok?: number | null;
 		longCacheWritePerMtok?: number | null;
-	}
+	},
+	actorUserId: string | null = null
 ) {
 	const [row] = await db
 		.update(modelPrice)
@@ -366,6 +371,7 @@ export async function updateOrgModelPrice(
 	if (!row) return null;
 	invalidatePriceCache();
 	await audit({
+		actorUserId,
 		action: 'pricing.update',
 		status: 'ok',
 		provider: row.provider,
@@ -380,7 +386,7 @@ export async function updateOrgModelPrice(
  * platform default (or removes it entirely if there is no default). No-op for
  * ids that aren't custom rows — platform defaults cannot be deleted from here.
  */
-export async function deleteOrgModelPrice(id: string) {
+export async function deleteOrgModelPrice(id: string, actorUserId: string | null = null) {
 	const [row] = await db
 		.delete(modelPrice)
 		.where(and(eq(modelPrice.id, id), eq(modelPrice.isDefault, false)))
@@ -388,6 +394,7 @@ export async function deleteOrgModelPrice(id: string) {
 	if (!row) return null;
 	invalidatePriceCache();
 	await audit({
+		actorUserId,
 		action: 'pricing.delete',
 		status: 'ok',
 		provider: row.provider,

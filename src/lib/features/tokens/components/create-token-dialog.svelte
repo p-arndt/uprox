@@ -1,55 +1,93 @@
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import { Switch } from '$lib/components/ui/switch/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 	import TokenForm, {
+		type EnvironmentOption,
 		type TokenFormValues
-	} from '$lib/features/tokens/components/token-form.svelte';
-	import { emptyInlineLimits } from '$lib/features/policies/inline-limits';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { initialServiceId } from '$lib/features/tokens/token-helpers';
+	} from '#lib/features/tokens/components/token-form.svelte';
+	import { emptyInlineLimits } from '#lib/features/templates/inline-limits.ts';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import {
+		defaultProjectForTeam,
+		initialProjectId,
+		sandboxExpiryOptions
+	} from '#lib/features/tokens/token-helpers.ts';
 	import type {
 		InstanceDefaults,
-		PresetLayerRow,
-		ServiceLayerRow
-	} from '$lib/features/policies/effective-config';
+		ProjectLayerRow
+	} from '#lib/features/templates/effective-config.ts';
+	import type { InlineLimitRow } from '#lib/features/templates/inline-limits.ts';
 
 	let {
 		open = $bindable(false),
 		disabled = false,
-		services,
-		canCreateService = false,
-		policies,
+		projects,
+		teams = [],
+		environments = [],
+		canCreateProject = false,
+		templates,
 		providers,
 		recopyDefault,
-		serviceId,
+		projectId,
+		teamId = null,
+		environmentId = null,
 		defaults,
 		modelSuggestions = [],
-		message
+		message,
+		sandboxDays,
+		teamToken = false
 	}: {
 		open?: boolean;
 		disabled?: boolean;
-		services: (ServiceLayerRow & { name: string; createdAt?: Date | string })[];
-		canCreateService?: boolean;
-		policies: (PresetLayerRow & { name: string })[];
+		projects: (ProjectLayerRow & {
+			name: string;
+			createdAt?: Date | string;
+			teamId?: string | null;
+		})[];
+		teams?: { id: string; name: string }[];
+		environments?: EnvironmentOption[];
+		canCreateProject?: boolean;
+		templates: (InlineLimitRow & { id: string; name: string })[];
 		providers: { id: string; label: string }[];
 		recopyDefault: boolean;
-		/** service to preselect (e.g. from ?service=); falls back to Default */
-		serviceId?: string | null;
+		/** project to preselect (e.g. from the scope switcher); falls back to Default */
+		projectId?: string | null;
+		/** team to start in when no project is preselected: its Default project, else its first */
+		teamId?: string | null;
+		/** environment to preselect; ignored when the project has no such environment */
+		environmentId?: string | null;
 		/** instance defaults, so blank limit fields can show what they inherit */
 		defaults?: InstanceDefaults;
 		modelSuggestions?: string[];
 		message?: string;
+		/** the sandbox lifetime in days; set when the caller may file tokens in their sandbox */
+		sandboxDays?: number;
+		/** whether the caller may file tokens in a team's projects (not only their sandbox) */
+		teamToken?: boolean;
 	} = $props();
 
+	let isSandbox = $state(false);
 	let expiresInDays = $state('0');
-	const expiryOptions = [
+	const standardExpiry = [
 		{ value: '0', label: 'Never' },
 		{ value: '30', label: 'In 30 days' },
 		{ value: '90', label: 'In 90 days' },
 		{ value: '365', label: 'In 1 year' }
 	];
+	const expiryOptions = $derived(
+		isSandbox && sandboxDays !== undefined
+			? sandboxExpiryOptions(standardExpiry, sandboxDays)
+			: standardExpiry
+	);
+	// a sandbox token starts on its lifetime, since it cannot be "never"
+	$effect(() => {
+		if (!isSandbox || sandboxDays === undefined) return;
+		if (!expiryOptions.some((o) => o.value === expiresInDays)) {
+			expiresInDays = String(sandboxDays);
+		}
+	});
 	// pre-checks the create-form "allow re-copying" box from the instance default
 	let recopyable = $state(false);
 
@@ -58,8 +96,15 @@
 		...emptyInlineLimits(),
 		name: '',
 		scopes: [],
-		policyId: '',
-		serviceId: initialServiceId(services, serviceId)
+		projectId: initialProjectId(
+			projects,
+			projectId ?? (teamId ? defaultProjectForTeam(projects, teamId)?.id : undefined),
+			{
+				sandbox: sandboxDays !== undefined,
+				teamToken
+			}
+		),
+		environmentId: environmentId ?? ''
 	});
 
 	// Seed the create-form checkbox from the instance default each time it opens.
@@ -89,16 +134,20 @@
 			pendingLabel="Creating…"
 			idPrefix="create"
 			values={createValues}
-			{policies}
+			{templates}
 			{providers}
-			{services}
-			{canCreateService}
+			{projects}
+			{teams}
+			{environments}
+			{canCreateProject}
 			{defaults}
 			{modelSuggestions}
+			{sandboxDays}
+			onSandboxChange={(sandbox) => (isSandbox = sandbox)}
 			resetOnSuccess
 			{message}
 		>
-			{#snippet afterServiceFields()}
+			{#snippet afterProjectFields()}
 				<div class="space-y-2">
 					<Label for="expiresInDays">Expires</Label>
 					<SelectField

@@ -3,14 +3,23 @@ import {
 	orgUsageByDimension,
 	orgUsageSeriesGrouped,
 	orgUsageFilterOptions
-} from '$lib/server/usage-queries/by-dimension';
-import { orgUsageTotals } from '$lib/server/usage-queries/totals';
-import { orgUsageSeries } from '$lib/server/usage-queries/series';
-import { orgTokenMeters } from '$lib/server/usage-queries/meters';
-import { orgTopMovers } from '$lib/server/usage-queries/movers';
-import { orgModelEfficiency } from '$lib/server/usage-queries/efficiency';
-import { lastRequestAt } from '$lib/server/usage-queries/last-request';
-import type { DimensionUsageRow, Streamed, UsageAnalysis } from '$lib/features/usage/types';
+} from '#lib/server/usage-queries/by-dimension.ts';
+import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
+import { orgUsageSeries } from '#lib/server/usage-queries/series.ts';
+import { orgTokenMeters } from '#lib/server/usage-queries/meters.ts';
+import { orgTopMovers } from '#lib/server/usage-queries/movers.ts';
+import { orgUsageTokenTypesSeries } from '#lib/server/usage-queries/token-types.ts';
+import { orgModelEfficiency } from '#lib/server/usage-queries/efficiency.ts';
+import { lastRequestAt } from '#lib/server/usage-queries/last-request.ts';
+import { visibilityOf } from '#lib/permissions.ts';
+import { requireOrg } from '#lib/server/org.ts';
+import type { UsageNarrow, Visibility } from '#lib/server/usage-queries/predicates.ts';
+import type {
+	DimensionUsageRow,
+	GroupedSeriesResult,
+	Streamed,
+	UsageAnalysis
+} from '#lib/features/usage/types.ts';
 import {
 	USAGE_RANGES,
 	resolveUsageRange,
@@ -18,7 +27,7 @@ import {
 	normalizeBucket,
 	shiftRangeBack,
 	type ResolvedRange
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 import {
 	USAGE_DIMENSIONS,
 	normalizeGroupBy,
@@ -26,10 +35,10 @@ import {
 	type UsageDimension,
 	type UsageFilter,
 	type UsageFilterOptions
-} from '$lib/features/usage/group';
-import { MAX_SERIES } from '$lib/features/usage/colors';
-import { readUsageWindow, writeUsageWindow } from '$lib/server/usage-window-pref';
-import { cacheWindow, usageCache, usageCacheKey } from '$lib/server/usage-cache';
+} from '#lib/features/usage/group.ts';
+import { MAX_SERIES } from '#lib/features/usage/colors.ts';
+import { readUsageWindow, writeUsageWindow } from '#lib/server/usage-window-pref.ts';
+import { cacheWindow, usageCache, usageCacheKey } from '#lib/server/usage-cache.ts';
 
 const DAY_MS = 86_400_000;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -104,6 +113,9 @@ function resolveUsageRequest(event: RequestEvent, dimensions: readonly UsageDime
 	};
 }
 
+/** What a usage query is narrowed to: the scope or detail-page ids, and the teams the reader may see. */
+type UsageScope = UsageNarrow & { visible: Visibility | null };
+
 /**
  * Runs queries through the in-process cache. Both windows are identified once,
  * up front, so every query in the request agrees on rolling vs closed.
@@ -111,7 +123,7 @@ function resolveUsageRequest(event: RequestEvent, dimensions: readonly UsageDime
 function cachedQueries(opts: {
 	range: ResolvedRange;
 	prevRange: ResolvedRange;
-	scope: { serviceId?: string; tokenId?: string };
+	scope: UsageScope;
 	fresh: boolean;
 }) {
 	const now = Date.now();
@@ -126,7 +138,13 @@ function cachedQueries(opts: {
 		load: () => Promise<T>
 	): Promise<T> => {
 		const window = windows.get(r)!;
-		const key = usageCacheKey({ query, window, ...opts.scope, ...parts });
+		const key = usageCacheKey({
+			query,
+			window,
+			visible: opts.scope.visible,
+			narrow: opts.scope,
+			...parts
+		});
 		return usageCache.fetch(key, window.ttlMs, load, opts.fresh);
 	};
 }
@@ -141,10 +159,7 @@ function windowOf(r: ResolvedRange, now: Date) {
  * an empty window asks: a window with requests already answers the question.
  * A failure degrades to "unknown" rather than failing the page.
  */
-function lastRequestOrNull(
-	scope: { serviceId?: string; tokenId?: string },
-	filters: UsageFilter[]
-): Promise<string | null> {
+function lastRequestOrNull(scope: UsageScope, filters: UsageFilter[]): Promise<string | null> {
 	return lastRequestAt({ ...scope, filters }).catch((err: unknown) => {
 		console.error('usage: last-request lookup failed', err);
 		return null;
@@ -152,15 +167,52 @@ function lastRequestOrNull(
 }
 
 /**
+ * The scope a usage query runs in: the detail-page ids, which win, over the scope
+ * switcher's selection, plus the teams the reader may see.
+ */
+function usageScope(
+	visible: Visibility | null,
+	opts: { projectId?: string; tokenId?: string; narrow?: UsageNarrow }
+): UsageScope {
+	return {
+		...opts.narrow,
+		projectId: opts.projectId ?? opts.narrow?.projectId,
+		tokenId: opts.tokenId ?? opts.narrow?.tokenId,
+		visible
+	};
+}
+
+/**
+ * The "Token types" chart series, streamed like the other secondary panels so
+ * switching to the mode never re-runs the page load. Its empty shape keeps the
+ * request's bucket unit, so an empty window still has a well-formed chart.
+ */
+function tokenTypesStream(
+	cached: ReturnType<typeof cachedQueries>,
+	range: ResolvedRange,
+	scope: UsageScope,
+	request: Pick<ReturnType<typeof resolveUsageRequest>, 'bucket' | 'unit' | 'filters'>
+): Promise<Streamed<GroupedSeriesResult>> {
+	const { bucket, unit, filters } = request;
+	return streamed(
+		cached('tokenTypes', range, { filters, bucket }, () =>
+			orgUsageTokenTypesSeries(range, { ...scope, unit: bucket, filters })
+		),
+		{ unit, buckets: [], series: [], hasOthers: false },
+		'tokenTypes'
+	);
+}
+
+/**
  * Builds the entire cost-analysis payload for a page, given the request and an
- * optional scope. Shared by /app/usage (org-wide), the service-detail page
- * (scoped to one service) and the token-detail page (scoped to one token), so
+ * optional scope. Shared by /app/usage (org-wide), the project-detail page
+ * (scoped to one project) and the token-detail page (scoped to one token), so
  * all three genuinely render the same workbench instead of the org page getting
  * the good one and the detail pages keeping a cut-down copy.
  *
  * `dimensions` is what the caller allows grouping and filtering by. A
- * service-detail page drops the `service` dimension because it would collapse
- * to a single row, and a token page drops both `service` and `token` for the
+ * project-detail page drops the `project` dimension because it would collapse
+ * to a single row, and a token page drops both `project` and `token` for the
  * same reason — a dimension with one value is a label, not an analysis.
  *
  * Only what the first paint needs is awaited (headline totals, the sparkline
@@ -175,15 +227,20 @@ export async function loadUsageAnalysis(
 	event: RequestEvent,
 	opts: {
 		dimensions?: readonly UsageDimension[];
-		serviceId?: string;
+		projectId?: string;
 		tokenId?: string;
+		/** the scope switcher's selection, applied on top of the visibility restriction */
+		narrow?: UsageNarrow;
 		/** donut panels; defaults to the first three allowed dimensions */
 		donutDims?: readonly UsageDimension[];
 	} = {}
 ): Promise<UsageAnalysis> {
 	const dimensions = opts.dimensions ?? USAGE_DIMENSIONS.map((d) => d.key);
 	const donutDims = opts.donutDims ?? dimensions.slice(0, 3);
-	const scope = { serviceId: opts.serviceId, tokenId: opts.tokenId };
+	// only the teams the reader may see feed the figures, so a member's workbench
+	// never includes another team's traffic
+	const visible = visibilityOf(await requireOrg(event));
+	const scope = usageScope(visible, opts);
 	const request = resolveUsageRequest(event, dimensions);
 	const { range, prevRange, bucket, unit, groupBy, filters } = request;
 	const cached = cachedQueries({ range, prevRange, scope, fresh: request.fresh });
@@ -283,7 +340,8 @@ export async function loadUsageAnalysis(
 			),
 			[],
 			'efficiency'
-		)
+		),
+		tokenTypes: tokenTypesStream(cached, range, scope, request)
 	};
 
 	const [totals, grouped, breakdown, series] = await firstPaint;

@@ -6,10 +6,10 @@
  * longest-prefix resolver, so analytics and enforcement can never disagree
  * about which rate card a model is on.
  */
-import type { MeterRates } from '$lib/features/usage/meters';
-import { resolvePrice, type ModelPrice } from '$lib/server/providers';
+import type { MeterRates } from '#lib/features/usage/meters.ts';
+import { resolvePrice, type ModelPrice } from '#lib/server/providers.ts';
 
-export { getEffectivePriceMap as loadRateCards } from '$lib/server/pricing';
+export { getEffectivePriceMap as loadRateCards } from '#lib/server/pricing.ts';
 
 /**
  * A model price as meter rates for one context tier.

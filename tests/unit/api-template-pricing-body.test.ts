@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '$lib/server/api/errors';
-import { parsePolicyCreate, parsePolicyPatch } from '$lib/server/api/policy-body';
-import { parsePricingCreate, parsePricingPatch } from '$lib/server/api/pricing-body';
+import { ApiError } from '#lib/server/api/errors.ts';
+import { parseTemplateCreate, parseTemplatePatch } from '#lib/server/api/template-body.ts';
+import { parsePricingCreate, parsePricingPatch } from '#lib/server/api/pricing-body.ts';
 
 function apiError(fn: () => unknown): ApiError {
 	try {
@@ -13,9 +13,9 @@ function apiError(fn: () => unknown): ApiError {
 	throw new Error('expected an ApiError');
 }
 
-describe('parsePolicyCreate', () => {
+describe('parseTemplateCreate', () => {
 	it('applies defaults for absent limits', () => {
-		expect(parsePolicyCreate({ name: ' openai-only ', allowedProviders: ['openai'] })).toEqual({
+		expect(parseTemplateCreate({ name: ' openai-only ', allowedProviders: ['openai'] })).toEqual({
 			name: 'openai-only',
 			allowedProviders: ['openai'],
 			allowedModels: [],
@@ -27,9 +27,9 @@ describe('parsePolicyCreate', () => {
 		});
 	});
 
-	it('accepts every policy field', () => {
+	it('accepts every template field', () => {
 		expect(
-			parsePolicyCreate({
+			parseTemplateCreate({
 				name: 'p',
 				allowedModels: ['gpt-4o'],
 				preferredProvider: 'azure',
@@ -49,23 +49,23 @@ describe('parsePolicyCreate', () => {
 	});
 
 	it('rejects invalid values instead of coercing them to 0', () => {
-		expect(apiError(() => parsePolicyCreate({})).field).toBe('name');
-		expect(apiError(() => parsePolicyCreate({ name: 'p', rateLimitPerMinute: 'abc' })).field).toBe(
-			'rateLimitPerMinute'
-		);
-		expect(apiError(() => parsePolicyCreate({ name: 'p', dailyBudgetUsd: -1 })).field).toBe(
+		expect(apiError(() => parseTemplateCreate({})).field).toBe('name');
+		expect(
+			apiError(() => parseTemplateCreate({ name: 'p', rateLimitPerMinute: 'abc' })).field
+		).toBe('rateLimitPerMinute');
+		expect(apiError(() => parseTemplateCreate({ name: 'p', dailyBudgetUsd: -1 })).field).toBe(
 			'dailyBudgetUsd'
 		);
-		expect(apiError(() => parsePolicyCreate({ name: 'p', allowedProviders: 'openai' })).field).toBe(
-			'allowedProviders'
-		);
+		expect(
+			apiError(() => parseTemplateCreate({ name: 'p', allowedProviders: 'openai' })).field
+		).toBe('allowedProviders');
 	});
 });
 
-describe('parsePolicyPatch', () => {
+describe('parseTemplatePatch', () => {
 	it('keeps only whitelisted fields that are present', () => {
 		expect(
-			parsePolicyPatch({
+			parseTemplatePatch({
 				name: 'renamed',
 				rateLimitPerMinute: 10,
 				cacheTtlSeconds: null,
@@ -84,24 +84,26 @@ describe('parsePolicyPatch', () => {
 			'dailyBudgetUsd',
 			'monthlyBudgetUsd'
 		]) {
-			expect(apiError(() => parsePolicyPatch({ [key]: null })).field).toBe(key);
+			expect(apiError(() => parseTemplatePatch({ [key]: null })).field).toBe(key);
 		}
 	});
 
 	it('rejects model patterns with * before the end, on create and patch', () => {
-		const create = apiError(() => parsePolicyCreate({ name: 'p', allowedModels: ['gpt-*-mini'] }));
+		const create = apiError(() =>
+			parseTemplateCreate({ name: 'p', allowedModels: ['gpt-*-mini'] })
+		);
 		expect(create.field).toBe('allowedModels');
 		expect(create.message).toContain('only allowed at the end');
-		expect(apiError(() => parsePolicyPatch({ allowedModels: ['*mini'] })).field).toBe(
+		expect(apiError(() => parseTemplatePatch({ allowedModels: ['*mini'] })).field).toBe(
 			'allowedModels'
 		);
-		expect(parsePolicyPatch({ allowedModels: ['gpt-4o*'] })).toEqual({
+		expect(parseTemplatePatch({ allowedModels: ['gpt-4o*'] })).toEqual({
 			allowedModels: ['gpt-4o*']
 		});
 	});
 
 	it('rejects a body without any accepted field', () => {
-		expect(apiError(() => parsePolicyPatch({ id: 'x' })).message).toBe(
+		expect(apiError(() => parseTemplatePatch({ id: 'x' })).message).toBe(
 			'No updatable fields provided'
 		);
 	});

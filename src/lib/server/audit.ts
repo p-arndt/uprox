@@ -1,11 +1,14 @@
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { ContextTier } from '$lib/server/providers';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import type { ContextTier } from '#lib/server/providers.ts';
 
 export interface AuditEntry {
 	action: string;
 	status: 'allow' | 'deny' | 'error' | 'ok';
-	serviceId?: string | null;
+	projectId?: string | null;
+	/** the project's team when the row was written, so team spend sums stay index-only */
+	teamId?: string | null;
+	environmentId?: string | null;
 	tokenId?: string | null;
 	provider?: string | null;
 	model?: string | null;
@@ -27,10 +30,18 @@ export interface AuditEntry {
 	latencyMs?: number | null;
 	ip?: string | null;
 	detail?: string | null;
+	/**
+	 * The signed-in user behind an admin action. Gateway traffic and system jobs
+	 * leave it NULL, which is what the Activity table reads as "System".
+	 */
+	actorUserId?: string | null;
 }
 
 /** Anything that can run the audit insert: the pool itself or an open transaction. */
 export type AuditExecutor = Pick<typeof db, 'insert'>;
+
+/** An optional column value, stored as NULL when absent. */
+const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
 
 /**
  * Append a row to the audit trail through `executor`, throwing on failure.
@@ -44,23 +55,26 @@ export async function insertAudit(executor: AuditExecutor, entry: AuditEntry): P
 		.values({
 			action: entry.action,
 			status: entry.status,
-			serviceId: entry.serviceId ?? null,
-			tokenId: entry.tokenId ?? null,
-			provider: entry.provider ?? null,
-			model: entry.model ?? null,
-			statusCode: entry.statusCode ?? null,
+			projectId: orNull(entry.projectId),
+			teamId: orNull(entry.teamId),
+			environmentId: orNull(entry.environmentId),
+			tokenId: orNull(entry.tokenId),
+			provider: orNull(entry.provider),
+			model: orNull(entry.model),
+			statusCode: orNull(entry.statusCode),
 			costUsd: entry.costUsd != null ? entry.costUsd.toFixed(6) : null,
 			savedUsd: entry.savedUsd != null ? entry.savedUsd.toFixed(6) : null,
-			inputTokens: entry.inputTokens ?? null,
-			outputTokens: entry.outputTokens ?? null,
-			savedInputTokens: entry.savedInputTokens ?? null,
-			savedOutputTokens: entry.savedOutputTokens ?? null,
-			providerCachedTokens: entry.providerCachedTokens ?? null,
-			cacheWriteTokens: entry.cacheWriteTokens ?? null,
-			contextTier: entry.contextTier ?? null,
-			latencyMs: entry.latencyMs ?? null,
-			ip: entry.ip ?? null,
-			detail: entry.detail ?? null
+			inputTokens: orNull(entry.inputTokens),
+			outputTokens: orNull(entry.outputTokens),
+			savedInputTokens: orNull(entry.savedInputTokens),
+			savedOutputTokens: orNull(entry.savedOutputTokens),
+			providerCachedTokens: orNull(entry.providerCachedTokens),
+			cacheWriteTokens: orNull(entry.cacheWriteTokens),
+			contextTier: orNull(entry.contextTier),
+			latencyMs: orNull(entry.latencyMs),
+			ip: orNull(entry.ip),
+			detail: orNull(entry.detail),
+			actorUserId: orNull(entry.actorUserId)
 		})
 		.returning({ id: auditLog.id });
 	if (!row) throw new Error('Audit insert returned no row');

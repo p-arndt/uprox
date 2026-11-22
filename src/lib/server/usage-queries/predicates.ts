@@ -1,31 +1,65 @@
 /** The shared usage predicate and the dimension to column mapping. */
-import { eq, gte, lt, sql } from 'drizzle-orm';
-import { service, machineToken, auditLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { NULL_VALUE, type UsageDimension, type UsageFilter } from '$lib/features/usage/group';
-import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '$lib/features/pricing/pricing';
+import { gte, lt, sql, type SQL } from 'drizzle-orm';
+import { project, machineToken, auditLog } from '#lib/server/db/schema.ts';
+import { inVisibleAudit } from '#lib/server/visibility.ts';
+import type { Visibility } from '#lib/permissions.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import { NULL_VALUE, type UsageDimension, type UsageFilter } from '#lib/features/usage/group.ts';
+import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
+
+/** What the caller may read; see visibilityOf. Every usage query takes one. */
+export type { Visibility } from '#lib/permissions.ts';
+
+/**
+ * What a usage query is narrowed to on top of the caller's visibility: the scope
+ * switcher's team, environment and project, and the detail pages' project or
+ * token. Each id is a plain filter on the audit row, so a scope is just one more
+ * predicate and never a separate query. Null or undefined leaves the axis open.
+ */
+export interface UsageNarrow {
+	teamId?: string | null;
+	environmentId?: string | null;
+	projectId?: string | null;
+	tokenId?: string | null;
+}
+
+/** The narrowing as SQL predicates on `audit_log`, one per id that is set. */
+export function narrowConds(narrow: UsageNarrow): SQL[] {
+	const conds: SQL[] = [];
+	if (narrow.teamId) conds.push(sql`${auditLog.teamId} = ${narrow.teamId}::uuid`);
+	if (narrow.environmentId) {
+		conds.push(sql`${auditLog.environmentId} = ${narrow.environmentId}::uuid`);
+	}
+	if (narrow.projectId) conds.push(sql`${auditLog.projectId} = ${narrow.projectId}::uuid`);
+	if (narrow.tokenId) conds.push(sql`${auditLog.tokenId} = ${narrow.tokenId}::uuid`);
+	return conds;
+}
 
 /**
  * The shared filter for the usage breakdowns: gateway traffic inside a resolved
- * time window, optionally narrowed to one service and/or one machine token.
+ * time window, narrowed by `narrow`, and always restricted to the visible teams.
  * Rolling windows carry no `end`; calendar buckets bound the upper edge
- * exclusively. Pass the result to `and(...)` — `undefined` legs are ignored by
- * drizzle.
+ * exclusively. Pass the result to `and(...)` — `undefined` legs are ignored by drizzle.
  */
 export function usageConds(
 	range: ResolvedRange,
-	serviceId?: string,
-	tokenId?: string,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {},
 	filters?: UsageFilter[]
-) {
+): (SQL | undefined)[] {
 	return [
 		sql`${auditLog.action} like 'gateway.%'`,
 		gte(auditLog.createdAt, range.start),
 		range.end ? lt(auditLog.createdAt, range.end) : undefined,
-		serviceId ? eq(auditLog.serviceId, serviceId) : undefined,
-		tokenId ? eq(auditLog.tokenId, tokenId) : undefined,
+		inVisibleAudit(visible),
+		...narrowConds(narrow),
 		...(filters ?? []).map(filterCond)
 	];
+}
+
+/** The visibility restriction as raw SQL, for the queries built with `db.execute`. */
+export function visibleTeamsSql(visible: Visibility | null) {
+	return sql`${inVisibleAudit(visible) ?? sql`true`}`;
 }
 
 /**
@@ -37,7 +71,7 @@ export function usageConds(
  *
  * `value` is compared and grouped as text — including for the uuid columns — so
  * a hand-edited filter value can't blow up the query with a uuid cast error, and
- * so NULLs (a deleted service, a denial that never resolved a model) collapse to
+ * so NULLs (a deleted project, a denial that never resolved a model) collapse to
  * one addressable `NULL_VALUE` bucket instead of vanishing from the grouping.
  */
 /**
@@ -53,9 +87,9 @@ export const DIMENSION_SQL: Record<
 	SqlDimension,
 	{ value: ReturnType<typeof sql>; label: ReturnType<typeof sql>; hint?: ReturnType<typeof sql> }
 > = {
-	service: {
-		value: sql`coalesce(${auditLog.serviceId}::text, ${NULL_VALUE})`,
-		label: sql`max(${service.name})`
+	project: {
+		value: sql`coalesce(${auditLog.projectId}::text, ${NULL_VALUE})`,
+		label: sql`max(${project.name})`
 	},
 	model: {
 		value: sql`coalesce(${auditLog.model}, ${NULL_VALUE})`,
@@ -90,11 +124,11 @@ export const DIMENSION_SQL: Record<
 
 /**
  * The join a dimension needs to resolve its human-readable label. Only the id
- * dimensions need one — a query grouping by model shouldn't pay for the service
+ * dimensions need one — a query grouping by model shouldn't pay for the project
  * join. Empty fragments are a no-op when interpolated.
  */
 export const DIMENSION_JOIN: Record<SqlDimension, ReturnType<typeof sql>> = {
-	service: sql`left join ${service} on ${service.id} = ${auditLog.serviceId}`,
+	project: sql`left join ${project} on ${project.id} = ${auditLog.projectId}`,
 	token: sql`left join ${machineToken} on ${machineToken.id} = ${auditLog.tokenId}`,
 	model: sql``,
 	provider: sql``,
@@ -126,12 +160,27 @@ export function filterCond(f: UsageFilter) {
  * as ISO strings cast with `::timestamp` — discarding the `Z` and staying
  * UTC-aligned — because a raw template can't bind a JS `Date`.
  */
-export function usageCondsSql(range: ResolvedRange, filters?: UsageFilter[]) {
+export function usageCondsSql(
+	range: ResolvedRange,
+	visible: Visibility | null,
+	filters?: UsageFilter[],
+	narrow: UsageNarrow = {}
+) {
 	const parts = [
 		sql`${auditLog.action} like 'gateway.%'`,
 		sql`${auditLog.createdAt} >= ${range.start.toISOString()}::timestamp`,
 		...(range.end ? [sql`${auditLog.createdAt} < ${range.end.toISOString()}::timestamp`] : []),
+		visibleTeamsSql(visible),
+		...narrowConds(narrow),
 		...(filters ?? []).map(filterCond)
 	];
 	return sql.join(parts, sql` and `);
+}
+
+/** The narrowing as an ` and …` raw-SQL suffix, for a join condition built with `db.execute`. */
+export function narrowSql(narrow: UsageNarrow): SQL {
+	return sql.join(
+		narrowConds(narrow).map((c) => sql` and ${c}`),
+		sql``
+	);
 }

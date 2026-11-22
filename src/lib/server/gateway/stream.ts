@@ -1,7 +1,7 @@
 /** Streamed responses: the SSE pass-through tap and background usage recording. */
-import type { NormalizedUsage } from '$lib/server/usage';
-import type { ProviderDef } from '$lib/server/providers';
-import { isRecord } from '$lib/server/json';
+import type { NormalizedUsage } from '#lib/server/usage.ts';
+import type { ProviderDef } from '#lib/server/providers.ts';
+import { isRecord } from '#lib/server/json.ts';
 import type { RequestContext } from './context';
 import { recordCompletion, type CacheTarget, type UsageExtractor } from './record-usage';
 

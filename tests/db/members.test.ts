@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { invitation, user } from '$lib/server/db/schema';
-import { hasValidInvitation } from '$lib/server/members';
+import { db } from '#lib/server/db/index.ts';
+import { invitation, user } from '#lib/server/db/schema.ts';
+import { hasValidInvitation } from '#lib/server/members.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -58,9 +58,9 @@ describe('actionToast', () => {
 
 describe('withoutSearchParam', () => {
 	it('drops one param and keeps the rest', () => {
-		const url = new URL('https://x.test/app/tokens?service=abc&q=1');
-		expect(withoutSearchParam(url, 'service').href).toBe('https://x.test/app/tokens?q=1');
+		const url = new URL('https://x.test/app/tokens?project=abc&q=1');
+		expect(withoutSearchParam(url, 'project').href).toBe('https://x.test/app/tokens?q=1');
 		// the original is untouched
-		expect(url.searchParams.get('service')).toBe('abc');
+		expect(url.searchParams.get('project')).toBe('abc');
 	});
 });

@@ -1,22 +1,22 @@
 /** Flat usage time series behind the headline sparklines and trend charts. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { BUCKET_STEP } from '$lib/server/usage-queries/buckets';
-import { usageCondsSql } from '$lib/server/usage-queries/predicates';
-import type { UsageSeries } from '$lib/features/usage/types';
+} from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import { BUCKET_STEP } from '#lib/server/usage-queries/buckets.ts';
+import { usageCondsSql, type Visibility } from '#lib/server/usage-queries/predicates.ts';
+import type { UsageSeries } from '#lib/features/usage/types.ts';
 
 /**
  * Time-series of gateway traffic across the resolved window, bucketed hourly,
- * daily, weekly, or monthly and optionally scoped to one service. The bucket is
+ * daily, weekly, or monthly and optionally scoped to one project. The bucket is
  * picked by `resolveSeriesBucket` from the operator's `unit` choice (default
- * `'auto'`). Powers the "trend over time" chart on the usage and service-detail
+ * `'auto'`). Powers the "trend over time" chart on the usage and project-detail
  * pages. `generate_series` fills empty buckets so the chart keeps a steady width;
  * the query mirrors the `orgDailyStats` shape (oldest-first, denied broken out).
  *
@@ -29,22 +29,21 @@ import type { UsageSeries } from '$lib/features/usage/types';
 export async function orgUsageSeries(
 	range: ResolvedRange,
 	opts: {
-		serviceId?: string;
-		tokenId?: string;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
 		unit?: BucketChoice;
 		/** dimension filters from the cost-analysis toolbar */
 		filters?: UsageFilter[];
-	} = {}
+	}
 ): Promise<UsageSeries> {
 	const unit = resolveSeriesBucket(range, opts.unit ?? 'auto');
 	const step = BUCKET_STEP[unit];
 	const startIso = range.start.toISOString();
 	// open-ended rolling windows run up to "now"
 	const upperIso = (range.end ?? new Date()).toISOString();
-	const serviceFilter = opts.serviceId
-		? sql`and ${auditLog.serviceId} = ${opts.serviceId}::uuid`
-		: sql``;
-	const tokenFilter = opts.tokenId ? sql`and ${auditLog.tokenId} = ${opts.tokenId}::uuid` : sql``;
 
 	const rows = await db.execute<{
 		bucket: string;
@@ -70,9 +69,7 @@ export async function orgUsageSeries(
 			on date_trunc(${unit}, ${auditLog.createdAt}) = g.bucket
 			-- the shared predicate bounds created_at to the window, so the join
 			-- only reads the selected range instead of the whole table
-			and ${usageCondsSql(range, opts.filters)}
-			${serviceFilter}
-			${tokenFilter}
+			and ${usageCondsSql(range, opts.visible, opts.filters, opts)}
 		group by g.bucket
 		order by g.bucket asc
 	`);

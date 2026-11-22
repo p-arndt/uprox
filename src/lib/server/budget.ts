@@ -1,18 +1,20 @@
 /**
  * Spend enforcement, per bucket. A "bucket" is a scope + id: budgets can be set
- * on a *service* (the aggregate ceiling across all its tokens) and on a *token*
- * (that token's personal cap). Both are enforced independently — a request must
- * stay within whichever budgets apply — so the two scopes never share a pool.
+ * on a *team* (the aggregate ceiling across its projects), on a *project* (the
+ * aggregate ceiling across all its tokens), on an *environment* (the same, for
+ * one deployment stage) and on a *token* (that token's personal cap). Each is
+ * enforced independently — a request must stay within whichever budgets apply —
+ * so the scopes never share a pool.
  *
  * Spend is summed from the audit log (the same `costUsd` we already record per
- * request, which carries both serviceId and tokenId), which keeps budgets
+ * request, which carries projectId, environmentId and tokenId), which keeps budgets
  * durable across restarts and consistent with what the dashboard reports.
  * Calendar windows are UTC: "daily" resets at 00:00 UTC, "monthly" on the 1st.
  */
 import { and, eq, gte, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import { startOfUtcDay, startOfUtcMonth } from '$lib/features/budget/budget';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import { startOfUtcDay, startOfUtcMonth } from '#lib/features/budget/budget.ts';
 
 export interface BudgetLimits {
 	dailyBudgetUsd: string | number;
@@ -23,9 +25,18 @@ export type BudgetResult = { ok: true } | { ok: false; reason: string };
 
 /**
  * Which entity a budget is summed against. 'instance' sums *all* gateway spend
- * (no id filter) — the broadest ceiling, above the per-service and per-token ones.
+ * (no id filter) — the broadest ceiling, above the team, project, environment and
+ * token ones.
  */
-export type BudgetScope = 'service' | 'token' | 'instance';
+export type BudgetScope = 'team' | 'project' | 'environment' | 'token' | 'instance';
+
+/** The audit_log column a scope's spend is summed by (instance has none). */
+const SCOPE_COLUMN = {
+	team: auditLog.teamId,
+	project: auditLog.projectId,
+	environment: auditLog.environmentId,
+	token: auditLog.tokenId
+} as const;
 
 /**
  * In-flight spend reservations, keyed by "scope:id" → reserved USD.
@@ -122,10 +133,7 @@ async function spendSince(scope: BudgetScope, id: string, since: Date): Promise<
 	const filter =
 		scope === 'instance'
 			? gte(auditLog.createdAt, since)
-			: and(
-					eq(scope === 'token' ? auditLog.tokenId : auditLog.serviceId, id),
-					gte(auditLog.createdAt, since)
-				);
+			: and(eq(SCOPE_COLUMN[scope], id), gte(auditLog.createdAt, since));
 	const [row] = await db
 		.select({ total: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)` })
 		.from(auditLog)

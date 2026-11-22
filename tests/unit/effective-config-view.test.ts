@@ -12,10 +12,10 @@ import {
 	toInheritedLimits,
 	type ExplainedConfig,
 	type SourcedBudget
-} from '$lib/features/policies/effective-config-view';
+} from '#lib/features/templates/effective-config-view.ts';
 
-const svc = { layer: 'service', name: 'billing' } as const;
-const preset = { layer: 'servicePreset', name: 'Default' } as const;
+const svc = { layer: 'project', name: 'billing' } as const;
+const env = { layer: 'environment', name: 'staging' } as const;
 
 const budget = (daily: number, monthly: number, source = svc): SourcedBudget => ({
 	daily: { value: daily, source: daily ? source : null },
@@ -25,15 +25,14 @@ const budget = (daily: number, monthly: number, source = svc): SourcedBudget => 
 describe('source labels', () => {
 	it('names every layer', () => {
 		expect(sourceLabel({ layer: 'token', name: 'ci' })).toBe('token');
-		expect(sourceLabel({ layer: 'tokenPreset', name: 'Strict' })).toBe('token preset Strict');
-		expect(sourceLabel(svc)).toBe('service billing');
-		expect(sourceLabel(preset)).toBe('service preset Default');
+		expect(sourceLabel(env)).toBe('environment staging');
+		expect(sourceLabel(svc)).toBe('project billing');
 		expect(sourceLabel({ layer: 'instance', name: null })).toBe('instance default');
-		expect(sourceLabel({ layer: 'service', name: null })).toBe('service');
+		expect(sourceLabel({ layer: 'project', name: null })).toBe('project');
 	});
 
 	it('prefixes "from" and falls back when unset', () => {
-		expect(fromLabel(svc)).toBe('from service billing');
+		expect(fromLabel(svc)).toBe('from project billing');
 		expect(fromLabel(null)).toBe('not set anywhere');
 	});
 
@@ -42,9 +41,9 @@ describe('source labels', () => {
 		expect(
 			narrowedByLabel([
 				{ values: ['a'], source: { layer: 'token', name: null } },
-				{ values: ['a'], source: preset }
+				{ values: ['a'], source: env }
 			])
-		).toBe('narrowed by token, service preset Default');
+		).toBe('narrowed by token, environment staging');
 	});
 });
 
@@ -61,13 +60,13 @@ describe('value formatting', () => {
 	});
 
 	it('splits the budget source only when the windows differ', () => {
-		expect(budgetSourceLabel(budget(5, 10))).toBe('from service billing');
+		expect(budgetSourceLabel(budget(5, 10))).toBe('from project billing');
 		const mixed: SourcedBudget = {
 			daily: { value: 5, source: svc },
-			monthly: { value: 10, source: preset }
+			monthly: { value: 10, source: env }
 		};
 		expect(budgetSourceLabel(mixed)).toBe(
-			'daily from service billing; monthly from service preset Default'
+			'daily from project billing; monthly from environment staging'
 		);
 	});
 
@@ -83,7 +82,7 @@ describe('intersectLists', () => {
 		expect(
 			intersectLists([
 				{ values: ['openai', 'azure'], source: svc },
-				{ values: ['azure', 'anthropic'], source: preset }
+				{ values: ['azure', 'anthropic'], source: env }
 			])
 		).toEqual(['azure']);
 	});
@@ -92,12 +91,14 @@ describe('intersectLists', () => {
 describe('toInheritedLimits', () => {
 	const config: ExplainedConfig = {
 		providers: [{ values: ['openai'], source: svc }],
-		models: [{ values: ['gpt-4o*'], source: preset }],
+		models: [{ values: ['gpt-4o*'], source: env }],
 		preferredProvider: { value: 'azure', source: svc },
 		rateLimitPerMinute: { value: 60, source: svc },
 		cacheTtlSeconds: { value: 120, source: { layer: 'instance', name: null } },
 		tokenBudget: budget(1, 2),
-		serviceBudget: budget(50, 500),
+		environmentBudget: null,
+		projectBudget: budget(50, 500),
+		teamBudget: null,
 		instanceBudget: budget(0, 0)
 	};
 
@@ -111,7 +112,7 @@ describe('toInheritedLimits', () => {
 			allowedProviders: ['openai'],
 			allowedModels: [['gpt-4o*']]
 		});
-		expect(toInheritedLimits(config, 'service').dailyBudgetUsd).toBe(50);
+		expect(toInheritedLimits(config, 'project').dailyBudgetUsd).toBe(50);
 	});
 
 	it('treats a missing token budget as unlimited', () => {
@@ -123,52 +124,54 @@ describe('effectiveConfigRows', () => {
 	const config: ExplainedConfig = {
 		providers: [
 			{ values: ['openai', 'azure'], source: { layer: 'token', name: 'ci' } },
-			{ values: ['azure'], source: preset }
+			{ values: ['azure'], source: env }
 		],
 		models: [],
 		preferredProvider: { value: null, source: null },
 		rateLimitPerMinute: { value: 60, source: svc },
 		cacheTtlSeconds: { value: 0, source: { layer: 'instance', name: null } },
 		tokenBudget: budget(0, 0),
-		serviceBudget: budget(50, 0),
+		environmentBudget: null,
+		projectBudget: budget(50, 0),
+		teamBudget: null,
 		instanceBudget: budget(0, 0)
 	};
 	const byKey = (rows: ReturnType<typeof effectiveConfigRows>) =>
 		Object.fromEntries(rows.map((r) => [r.key, r]));
 
-	it('spells out the per-token rate and the shared service budget for a token', () => {
+	it('spells out the per-token rate and the shared project budget for a token', () => {
 		const rows = byKey(
 			effectiveConfigRows(config, {
 				subject: 'token',
-				serviceName: 'billing',
+				projectName: 'billing',
 				providerLabels: { azure: 'Azure OpenAI' }
 			})
 		);
 		expect(rows['Rate limit']).toEqual({
 			key: 'Rate limit',
 			value: '60 req/min per token',
-			source: 'from service billing'
+			source: 'from project billing'
 		});
-		expect(rows['Service budget']?.value).toBe(
-			'$50.00/day shared by all tokens of service billing'
+		expect(rows['Project budget']?.value).toBe(
+			'$50.00/day shared by all tokens of project billing'
 		);
 		expect(rows['Token budget']?.value).toBe('Unlimited');
 		expect(rows['Providers']).toMatchObject({
 			value: 'Azure OpenAI',
-			source: 'narrowed by token, service preset Default'
+			source: 'narrowed by token, environment staging'
 		});
 		expect(rows['Models']?.value).toBe('All models');
 		expect(rows['Cache TTL']).toMatchObject({ value: 'Off', source: 'from instance default' });
 	});
 
-	it('omits the token budget and notes per-token counting for a service', () => {
-		const rows = effectiveConfigRows({ ...config, tokenBudget: null }, { subject: 'service' });
+	it('omits the token budget and notes per-token counting for a project', () => {
+		const rows = effectiveConfigRows({ ...config, tokenBudget: null }, { subject: 'project' });
 		expect(rows.map((r) => r.key)).not.toContain('Token budget');
 		expect(byKey(rows)['Rate limit']?.source).toBe(
-			'from service billing · each token counted separately'
+			'from project billing · each token counted separately'
 		);
-		expect(byKey(rows)['Service budget']?.value).toBe(
-			'$50.00/day shared by all tokens of this service'
+		expect(byKey(rows)['Project budget']?.value).toBe(
+			'$50.00/day shared by all tokens of this project'
 		);
 	});
 });

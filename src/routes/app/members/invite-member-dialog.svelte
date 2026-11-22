@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { roleOptions } from './member-roles';
 
@@ -14,11 +15,22 @@
 	// It reads the result of its own submit, so errors from other member
 	// actions on the page never show up in here.
 
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let {
+		open = $bindable(false),
+		teams = []
+	}: { open?: boolean; teams?: { id: string; name: string; slug: string }[] } = $props();
 
 	let role = $state('member');
+	// new members join the Default team as plain members unless the admin picks another team
+	let teamId = $state(untrack(() => teams.find((t) => t.slug === 'default')?.id ?? ''));
+	let teamRole = $state('member');
 	let pending = $state(false);
 	let message = $state<string | null>(null);
+
+	const teamOptions = $derived([
+		{ value: '', label: 'No team' },
+		...teams.map((t) => ({ value: t.id, label: t.name }))
+	]);
 
 	$effect(() => {
 		if (!open) message = null;
@@ -64,6 +76,7 @@
 					if (result.type === 'success') {
 						toast.success(`Invitation sent to ${result.data?.email ?? 'the new member'}`);
 						role = 'member';
+						teamRole = 'member';
 						open = false;
 					}
 				};
@@ -78,6 +91,23 @@
 					<Label for="role">Role</Label>
 					<SelectField id="role" name="role" bind:value={role} options={roleOptions} />
 				</div>
+				{#if teams.length > 0}
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_10rem]">
+						<div class="space-y-2">
+							<Label for="teamId">Team</Label>
+							<SelectField id="teamId" name="teamId" bind:value={teamId} options={teamOptions} />
+						</div>
+						<div class="space-y-2">
+							<Label for="teamRole">Team role</Label>
+							<SelectField
+								id="teamRole"
+								name="teamRole"
+								bind:value={teamRole}
+								options={roleOptions}
+							/>
+						</div>
+					</div>
+				{/if}
 			</fieldset>
 			<FormError {message} />
 			<Dialog.Footer>

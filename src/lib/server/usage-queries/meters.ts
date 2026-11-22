@@ -1,9 +1,9 @@
 /** Token meter decomposition of spend. */
 import { and, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { BucketChoice, ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import type { BucketChoice, ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -14,13 +14,13 @@ import {
 	emptyMeterValues,
 	sumMeterValues,
 	type MeterTokenSums
-} from '$lib/features/usage/meters';
-import { usageConds } from '$lib/server/usage-queries/predicates';
-import type { GroupedSeries, GroupedSeriesResult } from '$lib/features/usage/types';
-import { METER_SUM_SELECT, meterLabel } from '$lib/server/usage-queries/meter-sql';
-import { ALL_LINES, bucketedMeterCells } from '$lib/server/usage-queries/meter-cells';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
-import type { TokenMeter, TokenMeterBreakdown } from '$lib/features/usage/meter-types';
+} from '#lib/features/usage/meters.ts';
+import { usageConds, type Visibility } from '#lib/server/usage-queries/predicates.ts';
+import type { GroupedSeries, GroupedSeriesResult } from '#lib/features/usage/types.ts';
+import { METER_SUM_SELECT, meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { ALL_LINES, bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
+import type { TokenMeter, TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
 
 /**
  * Decompose the window's token volume into its billing meters, with the cost
@@ -33,9 +33,16 @@ import type { TokenMeter, TokenMeterBreakdown } from '$lib/features/usage/meter-
  */
 export async function orgTokenMeters(
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; serviceId?: string; tokenId?: string } = {}
+	opts: {
+		filters?: UsageFilter[];
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
+	}
 ): Promise<TokenMeterBreakdown> {
-	const conds = usageConds(range, opts.serviceId, opts.tokenId, opts.filters);
+	const conds = usageConds(range, opts.visible, opts, opts.filters);
 
 	const rows = await db
 		.select({
@@ -114,9 +121,12 @@ export async function orgTokenMetersSeries(
 	opts: {
 		unit?: BucketChoice;
 		filters?: UsageFilter[];
-		serviceId?: string;
-		tokenId?: string;
-	} = {}
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
+	}
 ): Promise<GroupedSeriesResult> {
 	const { unit, buckets, cells } = await bucketedMeterCells(range, opts);
 

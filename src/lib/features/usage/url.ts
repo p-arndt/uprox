@@ -1,5 +1,5 @@
 /**
- * Client-safe URL builder shared by the usage, service-detail, and token-detail
+ * Client-safe URL builder shared by the usage, project-detail, and token-detail
  * pages. Each page's range/granularity controls navigate by href so the window
  * survives a reload and is shareable; this helper centralizes the
  * preserve-the-other-params logic (range + bucket + custom from/to) that was
@@ -13,8 +13,9 @@ import {
 	serializeFilters,
 	type UsageDimension,
 	type UsageFilter
-} from '$lib/features/usage/group';
-import { DEFAULT_METRIC, type UsageMetric } from '$lib/features/usage/metric';
+} from '#lib/features/usage/group.ts';
+import { DEFAULT_METRIC, type UsageMetric } from '#lib/features/usage/metric.ts';
+import { DEFAULT_USAGE_TAB, type UsageTab } from '#lib/features/usage/tabs.ts';
 
 /** The window params a usage page round-trips through the query string. */
 export interface UsageUrlState {
@@ -29,6 +30,10 @@ export interface UsageUrlState {
 	filters?: UsageFilter[];
 	/** the chart's plotted figure; client-only, the loader never reads it */
 	metric?: UsageMetric;
+	/** the open tab under the chart; client-only, carried through every link */
+	tab?: UsageTab;
+	/** the scope switcher's params as a query string; carried through so a change keeps the scope */
+	scope?: string;
 }
 
 export interface UsageUrlOverrides {
@@ -40,6 +45,15 @@ export interface UsageUrlOverrides {
 	/** replaces the whole filter set — pass `[]` to clear it */
 	filters?: UsageFilter[];
 	metric?: UsageMetric;
+	tab?: UsageTab;
+}
+
+/** The client-only view state (chart metric, open tab); each is omitted at its default. */
+function setViewParams(p: URLSearchParams, current: UsageUrlState, overrides: UsageUrlOverrides) {
+	const metric = overrides.metric ?? current.metric;
+	if (metric && metric !== DEFAULT_METRIC) p.set('metric', metric);
+	const tab = overrides.tab ?? current.tab;
+	if (tab && tab !== DEFAULT_USAGE_TAB) p.set('tab', tab);
 }
 
 /**
@@ -52,7 +66,7 @@ export function buildUsageHref(
 	current: UsageUrlState,
 	overrides: UsageUrlOverrides = {}
 ): string {
-	const p = new URLSearchParams();
+	const p = new URLSearchParams(current.scope);
 	const range = overrides.range ?? current.range;
 	p.set('range', range);
 	if (range === 'custom') {
@@ -65,7 +79,7 @@ export function buildUsageHref(
 	if (bucket && bucket !== 'auto') p.set('bucket', bucket);
 
 	// Analysis params. Both are omitted at their defaults so the plain
-	// /app/usage URL stays clean, and so the pages that don't group (service and
+	// /app/usage URL stays clean, and so the pages that don't group (project and
 	// token detail) never grow params they'd ignore on the way back in.
 	const groupBy = overrides.groupBy ?? current.groupBy;
 	if (groupBy && groupBy !== DEFAULT_GROUP_BY) p.set('group', groupBy);
@@ -74,8 +88,7 @@ export function buildUsageHref(
 	// one repeated `f=<dim>:<value>` per value — see parseFilters for why
 	for (const entry of serializeFilters(filters ?? [])) p.append('f', entry);
 
-	const metric = overrides.metric ?? current.metric;
-	if (metric && metric !== DEFAULT_METRIC) p.set('metric', metric);
+	setViewParams(p, current, overrides);
 
 	return `${basePath}?${p}`;
 }

@@ -1,27 +1,27 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { budgetLevel, budgetRows, type BudgetStatus } from '$lib/features/budget/budget';
-	import { formatUsd } from '$lib/format';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { budgetLevel, budgetRows, type BudgetStatus } from '#lib/features/budget/budget.ts';
+	import { formatUsd } from '#lib/format.ts';
 
 	// Always-on spend-vs-ceiling gauges (cf. the OpenAI "June spend $2.44 / $10.00"
-	// card). Distinct from budget-alert.svelte, which only shouts once a service is
-	// at/over the warn threshold — this stays visible for any service carrying a
+	// card). Distinct from budget-alert.svelte, which only shouts once a project is
+	// at/over the warn threshold — this stays visible for any project carrying a
 	// daily or monthly ceiling, so the headroom is glanceable before it's a problem.
 	// Renders nothing when no ceilings are configured.
 
 	let {
 		statuses,
 		threshold,
-		showServiceName = true,
+		showProjectName = true,
 		title = 'Budgets',
-		description = 'Spend against policy ceilings this period'
+		description = 'Spend against template ceilings this period'
 	}: {
 		statuses: BudgetStatus[];
 		/** matches the org's configured alert threshold; defaults to the shared 80% */
 		threshold?: number;
-		/** drop the service name when the surrounding page already identifies it */
-		showServiceName?: boolean;
-		/** card heading + subtext, so the same gauge serves service & instance scopes */
+		/** drop the project name when the surrounding page already identifies it */
+		showProjectName?: boolean;
+		/** card heading + subtext, so the same gauge serves project & instance scopes */
 		title?: string;
 		description?: string;
 	} = $props();
@@ -29,7 +29,7 @@
 	const rows = $derived(budgetRows(statuses));
 
 	// Healthy → calm green; approaching → amber; over → destructive, matching the
-	// alert banner's semantics so a service reads the same in both places.
+	// alert banner's semantics so a project reads the same in both places.
 	const FILL: Record<string, string> = {
 		ok: 'bg-emerald-500',
 		warn: 'bg-amber-500',
@@ -50,8 +50,8 @@
 				<div>
 					<div class="flex items-baseline justify-between gap-2 text-sm">
 						<span class="flex min-w-0 items-baseline gap-2">
-							{#if showServiceName}
-								<span class="truncate font-medium">{r.serviceName}</span>
+							{#if showProjectName}
+								<span class="truncate font-medium">{r.projectName}</span>
 							{/if}
 							<span class="shrink-0 text-xs text-muted-foreground capitalize">{r.window}</span>
 						</span>

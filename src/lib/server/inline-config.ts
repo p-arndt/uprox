@@ -1,7 +1,7 @@
-/** Inline limit & access override columns shared by services and tokens. */
+/** Inline limit & access override columns shared by projects and tokens. */
 
 /**
- * Inline limit & access overrides settable directly on a service or token —
+ * Inline limit & access overrides settable directly on a project or token —
  * the higher-priority layers of the effective-config cascade (see
  * effective-config.ts). Every field is optional and nullable: omit to leave
  * unchanged, pass `null` to clear the override (revert to inherit).

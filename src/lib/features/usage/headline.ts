@@ -2,12 +2,14 @@
  * The headline band's cells, built from window totals. Pure so the deltas and
  * notes are testable without the card.
  */
-import { cacheRate, type CacheRateInput } from '$lib/features/usage/cache-rate';
-import { formatCount, formatTokens, formatUsd } from '$lib/format';
+import type { CacheRateInput } from '#lib/features/usage/cache-rate.ts';
+import { formatCount, formatTokens, formatUsd } from '#lib/format.ts';
 
 export interface HeadlineTotals extends CacheRateInput {
 	requests: number;
 	costUsd: number;
+	/** USD uprox's response cache avoided, exact */
+	savedUsd: number;
 	errors: number;
 	denied: number;
 	latencyP50: number | null;
@@ -30,6 +32,8 @@ export interface HeadlineCell {
 	/** true for cells that compare against the previous window (even while it loads) */
 	compares?: boolean;
 	tone?: 'cost' | 'neutral';
+	/** the headline figure of the strip; it gets the double-width cell */
+	primary?: boolean;
 	/** the figure itself is a problem worth colouring (error rate past the threshold) */
 	alert?: boolean;
 	/** the qualifier under the figure — where the number came from */
@@ -41,7 +45,7 @@ export interface HeadlineCell {
 /**
  * Share of requests that failed or were denied from which the errors cell turns
  * destructive. A few percent is normal background (clients retrying, the odd
- * policy denial); past this, something is systematically wrong.
+ * template denial); past this, something is systematically wrong.
  */
 export const FAILURE_RATE_ALERT = 0.05;
 
@@ -79,6 +83,7 @@ export function headlineCells(
 			compares: true,
 			...delta(totals.costUsd, (t) => t.costUsd),
 			tone: 'cost',
+			primary: true,
 			note: `${formatUsd(avgCostPerReq)} avg / request`,
 			spark: points.map((p) => p.costUsd)
 		},
@@ -87,7 +92,8 @@ export function headlineCells(
 			value: formatCount(totals.requests),
 			compares: true,
 			...delta(totals.requests, (t) => t.requests),
-			note: `${formatCount(totals.requests - failed)} succeeded`,
+			alert: failureRate >= FAILURE_RATE_ALERT,
+			note: `${formatCount(totals.errors)} errors · ${formatCount(totals.denied)} denied`,
 			spark: points.map((p) => p.requests)
 		},
 		{
@@ -99,20 +105,9 @@ export function headlineCells(
 			spark: points.map((p) => p.inputTokens + p.outputTokens)
 		},
 		{
-			label: 'Errors & denials',
-			value: `${(failureRate * 100).toFixed(1)}%`,
-			alert: failureRate >= FAILURE_RATE_ALERT,
-			note: `${formatCount(totals.errors)} errors · ${formatCount(totals.denied)} denied`
-		},
-		{
-			label: 'Cache rate',
-			value: `${(cacheRate(totals).rate * 100).toFixed(1)}%`,
-			note: `${formatTokens(totals.savedInputTokens)} uprox · ${formatTokens(totals.providerCachedTokens)} provider`
-		},
-		{
-			label: 'Latency p95',
-			value: formatLatencyMs(totals.latencyP95),
-			note: `p50 ${formatLatencyMs(totals.latencyP50)}`
+			label: 'Cache savings',
+			value: formatUsd(totals.savedUsd),
+			note: `${formatTokens(totals.savedInputTokens)} replayed · ${formatTokens(totals.providerCachedTokens)} provider cache reads`
 		}
 	];
 }

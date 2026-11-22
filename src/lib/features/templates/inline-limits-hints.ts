@@ -1,7 +1,7 @@
-import type { InheritedLimits } from '$lib/features/policies/effective-config-view';
+import type { InheritedLimits } from '#lib/features/templates/effective-config-view.ts';
 
-/** Which layer an inline limits form edits: a reusable preset or a token/service override. */
-export type InlineLimitScope = 'token' | 'service' | 'policy';
+/** Which form an inline limits block belongs to: a saved template or a layer's own override. */
+export type InlineLimitScope = 'token' | 'environment' | 'project' | 'team' | 'template';
 
 /** Hover-hint text for each inline limits field; one short string each. */
 export interface InlineLimitHints {
@@ -14,30 +14,36 @@ export interface InlineLimitHints {
 }
 
 /**
- * The hint text for a scope. A policy is the base layer (concrete values, no
- * inherit); a token or service only narrows / overrides its preset.
+ * The hint text for a scope. A template holds concrete values (no inherit); the
+ * other scopes inherit blank fields and only narrow or override them.
  */
 export function inlineLimitHints(scope: InlineLimitScope): InlineLimitHints {
-	const isPolicy = scope === 'policy';
-	const budgetScope = isPolicy
-		? 'Spend ceiling for whatever inherits this preset.'
+	const isTemplate = scope === 'template';
+	const budgetScope = isTemplate
+		? 'Spend ceiling copied into any form that applies this template.'
 		: scope === 'token'
-			? "This token's spend cap, on top of the service ceiling."
-			: 'Aggregate ceiling across all of this service’s tokens.';
+			? "This token's spend cap, on top of the project ceiling."
+			: scope === 'environment'
+				? 'Aggregate ceiling across all tokens of this environment.'
+				: scope === 'team'
+					? 'Aggregate ceiling across everything this team spends.'
+					: 'Aggregate ceiling across all of this project’s tokens.';
 	return {
-		providers: isPolicy
+		providers: isTemplate
 			? 'None checked = all providers allowed.'
-			: 'None checked = inherits. Only narrows — never widens the preset.',
-		models: isPolicy
+			: 'None checked = inherits. Only narrows — never widens what it inherits.',
+		models: isTemplate
 			? 'Comma-separated, trailing * matches a prefix. Blank = all models.'
 			: 'Comma-separated, trailing * matches a prefix. Blank = inherits.',
 		preferred:
 			'When both OpenAI and Azure are set, which one serves shared models (gpt-*, o-series).',
-		rate: isPolicy ? '0 = unlimited.' : 'Blank = inherit, 0 = unlimited.',
+		rate: isTemplate ? '0 = unlimited.' : 'Blank = inherit, 0 = unlimited.',
 		budget:
 			budgetScope +
-			(isPolicy ? ' 0 = unlimited. UTC windows.' : ' Blank = inherit, 0 = unlimited. UTC windows.'),
-		cache: isPolicy
+			(isTemplate
+				? ' 0 = unlimited. UTC windows.'
+				: ' Blank = inherit, 0 = unlimited. UTC windows.'),
+		cache: isTemplate
 			? 'Overrides the instance default. Blank = instance default, 0 = off, >0 = TTL.'
 			: 'Blank = inherit, 0 = force off, >0 = TTL.'
 	};
@@ -45,7 +51,7 @@ export function inlineLimitHints(scope: InlineLimitScope): InlineLimitHints {
 
 /**
  * Always-visible helper lines under the fields whose meaning is easy to get
- * wrong: the rate limit counts per token even on a service, a service budget is
+ * wrong: the rate limit counts per token even on a project, a project budget is
  * one pot shared by all of its tokens, and lists narrow while numbers override.
  */
 export interface InlineLimitHelp {
@@ -59,28 +65,32 @@ export interface InlineLimitHelp {
 }
 
 export function inlineLimitHelp(scope: InlineLimitScope): InlineLimitHelp {
-	const isPolicy = scope === 'policy';
+	const isTemplate = scope === 'template';
 	return {
-		cascade: 'Lists only narrow across preset → service → token; numbers override.',
-		providers: isPolicy
+		cascade: 'Lists only narrow across team → project → environment → token; numbers override.',
+		providers: isTemplate
 			? 'None checked = all providers allowed.'
 			: 'None checked = no extra restriction here.',
-		models: isPolicy
+		models: isTemplate
 			? 'None = all models allowed. A trailing * matches a prefix, e.g. gpt-4o*.'
 			: 'None = no extra restriction here. A trailing * matches a prefix, e.g. gpt-4o*.',
 		rate:
-			scope === 'service'
-				? 'Counted per token: each token of this service gets this many. 0 = unlimited.'
-				: isPolicy
+			scope === 'project' || scope === 'environment' || scope === 'team'
+				? 'Counted per token: each token of this layer gets this many. 0 = unlimited.'
+				: isTemplate
 					? 'Always counted per token. 0 = unlimited.'
 					: 'Counted per token. 0 = unlimited.',
 		budget:
-			scope === 'service'
-				? 'One budget shared by all of this service’s tokens. 0 = unlimited.'
-				: scope === 'token'
-					? 'This token’s own spend; the service budget applies on top. 0 = unlimited.'
-					: 'Attached to a service: one budget shared by its tokens. Attached to a token: that token’s cap. 0 = unlimited.',
-		cache: isPolicy ? 'Blank = instance default, 0 = off.' : '0 = off.'
+			scope === 'project'
+				? 'One budget shared by all of this project’s tokens. 0 = unlimited.'
+				: scope === 'environment'
+					? 'One budget shared by all tokens of this environment. 0 = unlimited.'
+					: scope === 'team'
+						? 'One budget shared by everything this team spends. 0 = unlimited.'
+						: scope === 'token'
+							? 'This token’s own spend; the project budget applies on top. 0 = unlimited.'
+							: 'Attached to a project: one budget shared by its tokens. Attached to a token: that token’s cap. 0 = unlimited.',
+		cache: isTemplate ? 'Blank = instance default, 0 = off.' : '0 = off.'
 	};
 }
 

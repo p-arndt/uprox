@@ -1,13 +1,28 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
-import { db } from '$lib/server/db';
-import { machineToken, service, policy } from '$lib/server/db/schema';
-import { sha256 } from '$lib/server/crypto';
-import { getSettings } from '$lib/server/settings';
-import { resolveEffectiveConfig, type EffectiveConfig } from '$lib/server/effective-config';
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { environment, machineToken, project, team } from '#lib/server/db/schema.ts';
+import { sha256 } from '#lib/server/crypto.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { resolveEffectiveConfig, type EffectiveConfig } from '#lib/server/effective-config.ts';
+import { SANDBOX_TYPE } from '#lib/server/sandbox.ts';
 
 export const TOKEN_PREFIX = 'uprox_live_';
+
+/**
+ * Scope marker on the Playground's internal token. Not a gateway capability: it
+ * only lets the Tokens lists hide the row. The token's real scope ("chat") sits
+ * beside it, so the marker never grants or narrows access.
+ */
+export const INTERNAL_TOKEN_SCOPE = 'internal:playground';
+
+/**
+ * Keeps the Playground's internal token out of every count and list a user sees,
+ * so it never inflates a token figure or shows up as something to manage.
+ */
+export function notInternalToken(): SQL {
+	return sql`not (${machineToken.scopes} @> ARRAY[${INTERNAL_TOKEN_SCOPE}]::text[])`;
+}
 
 export interface IssuedToken {
 	/** The raw secret — shown to the user exactly once, never stored. */
@@ -34,49 +49,70 @@ export function issueToken(): IssuedToken {
 
 export interface ResolvedToken {
 	tokenId: string;
-	serviceId: string;
-	serviceName: string;
+	/** the team the project belongs to; audit rows are written under it */
+	teamId: string | null;
+	teamName: string | null;
+	projectId: string;
+	projectName: string;
+	/** the token lives in a personal sandbox (a project with no team) */
+	isSandbox: boolean;
+	/** whether the instance runs sandboxes at all; a disabled sandbox token is refused */
+	sandboxEnabled: boolean;
+	environmentId: string;
+	environmentName: string;
+	/** the person a token is about: its creator, or a sandbox's owner. Notifications go to them. */
+	subjectUserId?: string | null;
 	scopes: string[];
-	/** the upstream secret this service is pinned to, or null for the default */
+	/** the upstream secret this environment is pinned to, or null for the default */
 	providerSecretId: string | null;
 	/**
-	 * The resolved limits & access for this request, merged across the token, its
-	 * preset, the service, the service's preset, and the instance defaults. See
+	 * The resolved limits & access for this request, merged across the token, the
+	 * environment, the project, the team and the instance defaults. See
 	 * effective-config.ts for the cascade rules.
 	 */
 	effective: EffectiveConfig;
 }
 
 /**
- * Look up an active machine token by its raw value and resolve the service +
- * policy it grants access to. Returns null when the token is unknown, revoked,
- * or expired. Updates `lastUsedAt` as a side effect on success.
+ * Look up an active machine token by its raw value and resolve the environment,
+ * project and team it grants access to. Returns null when the token is
+ * unknown, revoked, or expired. Updates `lastUsedAt` as a side effect on success.
  */
 export async function resolveToken(plaintext: string): Promise<ResolvedToken | null> {
 	if (!plaintext.startsWith(TOKEN_PREFIX)) return null;
-	const hashed = sha256(plaintext);
+	return resolveTokenWhere(eq(machineToken.hashedToken, sha256(plaintext)));
+}
 
-	// Two preset joins: the service's preset and the token's own. Both feed the
-	// effective-config cascade (token preset outranks the service's).
-	const tokenPolicy = alias(policy, 'token_policy');
+/**
+ * The same resolution as {@link resolveToken}, keyed by the token's row id. For
+ * callers inside the server that run the pipeline with a token they hold no
+ * plaintext for (the Playground's internal token is hash-only).
+ */
+export function resolveTokenById(tokenId: string): Promise<ResolvedToken | null> {
+	return resolveTokenWhere(eq(machineToken.id, tokenId));
+}
+
+async function resolveTokenWhere(match: SQL): Promise<ResolvedToken | null> {
+	// The team join is in the same query so the gateway never needs a second round trip.
 	const rows = await db
 		.select({
 			token: machineToken,
-			service: service,
-			servicePolicy: policy,
-			tokenPolicy: tokenPolicy
+			environment: environment,
+			project: project,
+			team: team
 		})
 		.from(machineToken)
-		.innerJoin(service, eq(service.id, machineToken.serviceId))
-		.leftJoin(policy, eq(policy.id, service.policyId))
-		.leftJoin(tokenPolicy, eq(tokenPolicy.id, machineToken.policyId))
-		// reject tokens of a retired (soft-deleted) service, even if a token row
-		// somehow outlived deleteService's revoke step
+		.innerJoin(environment, eq(environment.id, machineToken.environmentId))
+		.innerJoin(project, eq(project.id, machineToken.projectId))
+		.leftJoin(team, eq(team.id, project.teamId))
+		// reject tokens of a retired (soft-deleted) project or environment, even if
+		// a token row somehow outlived the revoke step of their deletion
 		.where(
 			and(
-				eq(machineToken.hashedToken, hashed),
+				match,
 				isNull(machineToken.revokedAt),
-				isNull(service.deletedAt)
+				isNull(project.deletedAt),
+				isNull(environment.deletedAt)
 			)
 		)
 		.limit(1);
@@ -100,15 +136,22 @@ export async function resolveToken(plaintext: string): Promise<ResolvedToken | n
 
 	return {
 		tokenId: row.token.id,
-		serviceId: row.service.id,
-		serviceName: row.service.name,
+		teamId: row.project.teamId,
+		teamName: row.team?.name ?? null,
+		projectId: row.project.id,
+		projectName: row.project.name,
+		isSandbox: row.project.type === SANDBOX_TYPE,
+		sandboxEnabled: instance.sandboxEnabled,
+		environmentId: row.environment.id,
+		environmentName: row.environment.name,
+		subjectUserId: row.project.ownerUserId ?? row.token.createdByUserId,
 		scopes: row.token.scopes ?? [],
-		providerSecretId: row.service.providerSecretId,
+		providerSecretId: row.environment.providerSecretId,
 		effective: resolveEffectiveConfig({
 			token: row.token,
-			service: row.service,
-			tokenPolicy: row.tokenPolicy,
-			servicePolicy: row.servicePolicy,
+			environment: row.environment,
+			project: row.project,
+			team: row.team,
 			defaults: {
 				cacheTtlSeconds: instance.cacheTtlSeconds,
 				dailyBudgetUsd: instance.dailyBudgetUsd ?? 0,

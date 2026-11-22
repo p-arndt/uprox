@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { issueToken, TOKEN_PREFIX } from '$lib/server/tokens';
-import { sha256, encrypt, decrypt } from '$lib/server/crypto';
+import { issueToken, TOKEN_PREFIX } from '#lib/server/tokens.ts';
+import { sha256, encrypt, decrypt } from '#lib/server/crypto.ts';
 
 describe('issueToken', () => {
 	it('mints a plaintext behind the recognizable prefix', () => {

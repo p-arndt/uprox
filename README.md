@@ -7,7 +7,7 @@
 **One OpenAI-compatible endpoint for all your AI workloads — with auth, policy, and cost control built in.**
 
 Point your apps and agents at uprox instead of OpenAI. Hand out revocable tokens instead of
-raw provider keys, enforce per-service limits and budgets, and log every request.
+raw provider keys, enforce per-project limits and budgets, and log every request.
 
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-2-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -19,7 +19,7 @@ raw provider keys, enforce per-service limits and budgets, and log every request
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/cost-analysis.png" alt="uprox cost analysis" /></td>
-    <td width="50%"><img src="docs/screenshots/services.png" alt="uprox services" /></td>
+    <td width="50%"><img src="docs/screenshots/projects.png" alt="uprox projects" /></td>
   </tr>
 </table>
 
@@ -64,16 +64,16 @@ shows a ready-to-copy snippet for each of these (also under **Gateway → Connec
 
 ## What you get
 
-|                    |                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| **Machine tokens** | Revocable `uprox_live_…` tokens per service. Stored as a hash; shown once.               |
-| **Multi-provider** | OpenAI, Anthropic, Azure OpenAI, and Google Gemini behind one endpoint, routed by model. |
-| **Policies**       | Limit which providers/models a service may call, plus per-token rate limits.             |
-| **Budgets**        | Daily/monthly USD ceilings per service — over budget returns `402`.                      |
-| **Response cache** | Exact-match cache (streaming included) replays responses at zero cost.                   |
-| **Encrypted keys** | Provider keys sealed with AES-256-GCM; never exposed to clients.                         |
-| **Audit log**      | Every request logged with status, cost, and latency.                                     |
-| **Teams & SSO**    | Invite-only orgs and roles, with email/password or OIDC sign-in.                         |
+|                    |                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| **Machine tokens** | Revocable `uprox_live_…` tokens per project. Stored as a hash; shown once.                     |
+| **Multi-provider** | OpenAI, Anthropic, Azure OpenAI, and Google Gemini behind one endpoint, routed by model.       |
+| **Templates**      | Reusable limit sets (providers, models, rate, budgets). Forms copy them; nothing stays linked. |
+| **Budgets**        | Daily/monthly USD ceilings per project — over budget returns `402`.                            |
+| **Response cache** | Exact-match cache (streaming included) replays responses at zero cost.                         |
+| **Encrypted keys** | Provider keys sealed with AES-256-GCM; never exposed to clients.                               |
+| **Audit log**      | Every request logged with status, cost, and latency.                                           |
+| **Teams & SSO**    | Invite-only orgs and roles, with email/password or OIDC sign-in.                               |
 
 ## Quick start
 
@@ -89,7 +89,7 @@ pnpm dev
 
 Open <http://localhost:5173>. On first run you'll land on a one-time **`/setup`** wizard to
 create the administrator account (it becomes owner of the first organization). After that the
-dashboard walks you through it: **add a provider key → create a service → issue a token → make
+dashboard walks you through it: **add a provider key → create a project → issue a token → make
 your first request.** New teammates join by invitation — see [Authentication](#authentication).
 
 ```sh
@@ -154,10 +154,10 @@ when your org has Azure credentials configured (Azure accepts arbitrary deployme
 names; see provider settings).
 
 **Multiple Azure resources.** A provider can hold several keys — add one per Azure
-resource (each its own endpoint + key + label) on the Providers page. Each service
-then pins which key it uses via the "Upstream key" picker; services left on
+resource (each its own endpoint + key + label) on the Providers page. Each project
+then pins which key it uses via the "Upstream key" picker; projects left on
 _Automatic_ use the provider's highest-`priority` key. This lets you point different
-services at different Azure resources (regions, quotas, subscriptions) without
+projects at different Azure resources (regions, quotas, subscriptions) without
 changing any client code.
 
 ### Native Google Gemini SDK clients
@@ -195,13 +195,13 @@ Gemini models also work on the OpenAI-compatible `/v1/*` surface above (e.g.
 the OpenAI and Gemini shapes. Use the native ingress when you want Gemini-specific
 request/response fields.
 
-Everything else (services, tokens, providers, policies, audit) is managed in the dashboard or
+Everything else (projects, tokens, providers, templates, audit) is managed in the dashboard or
 via the session-authenticated REST API under `/api`.
 
 ## Tokens & security
 
 - Machine tokens are opaque (`uprox_live_…`) and stored **only as a sha256 hash** — like a
-  password. The plaintext is shown once at creation; revoking one fails its services instantly.
+  password. The plaintext is shown once at creation; revoking one fails its projects instantly.
 - Provider keys are encrypted at rest with **AES-256-GCM**; only the last 4 chars are kept for
   display, and the gateway swaps the token for the real key server-side — clients never see it.
 
@@ -236,16 +236,16 @@ SSO then only admits existing members and invited addresses.
 
 Every organization has three roles, backed by better-auth's organization plugin:
 
-| Role       | Can do                                                                   |
-| ---------- | ------------------------------------------------------------------------ |
-| **owner**  | everything, including org-level actions                                  |
-| **admin**  | manage providers, policies, services, tokens, pricing, settings, members |
-| **member** | read-only — unless an admin grants token/service permissions in Settings |
+| Role       | Can do                                                                    |
+| ---------- | ------------------------------------------------------------------------- |
+| **owner**  | everything, including org-level actions                                   |
+| **admin**  | manage providers, templates, projects, tokens, pricing, settings, members |
+| **member** | read-only — unless an admin grants token/project permissions in Settings  |
 
 ## Architecture & contributing
 
 Thin routes call server modules grouped by domain. Business logic lives in pure, unit-tested
-modules, and client code never value-imports `$lib/server`. Tests come in three layers: unit,
+modules, and client code never value-imports `#lib/server`. Tests come in three layers: unit,
 real-SQL on PGlite, and E2E. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the
 structure, rules, and query performance conventions.
 The admin REST API is documented in [`docs/API.md`](docs/API.md).

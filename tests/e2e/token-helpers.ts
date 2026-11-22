@@ -1,19 +1,19 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** Seeding helpers for the machine-token and service E2E tests. */
+/** Seeding helpers for the machine-token and project E2E tests. */
 
 export interface Entity {
 	id: string;
 	name: string;
 }
 
-/** Create a service over the admin API (the page's session cookie authenticates it). */
-export async function apiCreateService(
+/** Create a project over the admin API (the page's session cookie authenticates it). */
+export async function apiCreateProject(
 	page: Page,
 	name: string,
 	extra: Record<string, unknown> = {}
 ): Promise<Entity> {
-	const res = await page.request.post('/api/services', { data: { name, ...extra } });
+	const res = await page.request.post('/api/projects', { data: { name, ...extra } });
 	expect(res.status(), await res.text()).toBe(201);
 	return (await res.json()) as Entity;
 }
@@ -21,7 +21,7 @@ export async function apiCreateService(
 /** Create a hash-only token over the admin API; the API cannot make re-copyable ones. */
 export async function apiCreateToken(
 	page: Page,
-	data: { name: string; serviceId?: string; scopes?: string[] }
+	data: { name: string; projectId?: string; scopes?: string[] }
 ): Promise<Entity> {
 	const res = await page.request.post('/api/tokens', { data });
 	expect(res.status(), await res.text()).toBe(201);

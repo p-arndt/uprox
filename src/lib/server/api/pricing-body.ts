@@ -2,7 +2,7 @@
  * Request body parsing for /api/pricing. Only the fields listed here are read;
  * any other key in the body (e.g. `id`, `isDefault`) is ignored.
  */
-import type { ModelPriceInput, updateOrgModelPrice } from '$lib/server/pricing';
+import type { ModelPriceInput, updateOrgModelPrice } from '#lib/server/pricing.ts';
 import {
 	definedOnly,
 	optionalNumber,
@@ -11,7 +11,7 @@ import {
 	requiredNumber,
 	requiredString,
 	type JsonBody
-} from '$lib/server/api/fields';
+} from '#lib/server/api/fields.ts';
 
 export type PricingPatch = Parameters<typeof updateOrgModelPrice>[1];
 

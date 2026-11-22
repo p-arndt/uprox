@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { budgetRows, type BudgetStatus } from '$lib/features/budget/budget';
+import { budgetRows, type BudgetStatus } from '#lib/features/budget/budget.ts';
 
 const status = (over: Partial<BudgetStatus>): BudgetStatus => ({
-	serviceId: 's1',
-	serviceName: 'Support',
-	policyName: 'Default',
+	projectId: 's1',
+	projectName: 'Support',
+	limitLabel: 'Default',
 	daily: null,
 	monthly: null,
 	...over
@@ -21,7 +21,7 @@ describe('budgetRows', () => {
 		expect(rows).toEqual([
 			{
 				key: 's1-daily',
-				serviceName: 'Support',
+				projectName: 'Support',
 				window: 'daily',
 				spentUsd: 5,
 				budgetUsd: 10,
@@ -29,7 +29,7 @@ describe('budgetRows', () => {
 			},
 			{
 				key: 's1-monthly',
-				serviceName: 'Support',
+				projectName: 'Support',
 				window: 'monthly',
 				spentUsd: 120,
 				budgetUsd: 100,

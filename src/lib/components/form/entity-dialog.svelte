@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 
 	// A dialog whose open state is "an entity is selected": the page holds the
 	// entity (or null) and gets told when the dialog is dismissed, so it can clear

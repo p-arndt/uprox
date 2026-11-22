@@ -5,16 +5,16 @@ import {
 	randomBytes,
 	timingSafeEqual
 } from 'node:crypto';
-import { env } from '$env/dynamic/private';
+
+import { ENCRYPTION_KEY } from '$app/env/private';
 
 const ALGO = 'aes-256-gcm';
-
 let cachedKey: Buffer | null = null;
 
 /** Resolve and validate the 32-byte master key from the environment. */
 function masterKey(): Buffer {
 	if (cachedKey) return cachedKey;
-	const raw = env.ENCRYPTION_KEY;
+	const raw = ENCRYPTION_KEY;
 	if (!raw) throw new Error('ENCRYPTION_KEY is not set');
 	const key = Buffer.from(raw, 'base64');
 	if (key.length !== 32) {

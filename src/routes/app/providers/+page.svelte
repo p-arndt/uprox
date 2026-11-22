@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Alert from '$lib/components/ui/alert/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { invalidateAll } from '$app/navigation';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import ProviderSecretRow from '$lib/features/providers/components/provider-secret-row.svelte';
-	import ProviderKeyDialog from '$lib/features/providers/components/provider-key-dialog.svelte';
-	import RotateKeyDialog from '$lib/features/providers/components/rotate-key-dialog.svelte';
-	import EditMetaDialog from '$lib/features/providers/components/edit-meta-dialog.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import ProviderSecretRow from '#lib/features/providers/components/provider-secret-row.svelte';
+	import ProviderKeyDialog from '#lib/features/providers/components/provider-key-dialog.svelte';
+	import RotateKeyDialog from '#lib/features/providers/components/rotate-key-dialog.svelte';
+	import EditMetaDialog from '#lib/features/providers/components/edit-meta-dialog.svelte';
 	import {
 		credentialNoun,
 		savedToast,
@@ -18,12 +18,13 @@
 		type ProviderMetaDraft,
 		type ProviderSecret,
 		type RotateKeyDraft
-	} from '$lib/features/providers/providers';
-	import { can } from '$lib/permissions';
+	} from '#lib/features/providers/providers.ts';
+	import { can } from '#lib/permissions.ts';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Plug from '@lucide/svelte/icons/plug';
 	import Plus from '@lucide/svelte/icons/plus';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
 
 	let { data, form } = $props();
 
@@ -45,7 +46,7 @@
 	);
 	const configured = $derived(data.providers.filter((p) => byProvider.has(p.id)));
 	const unconfigured = $derived(data.providers.filter((p) => !byProvider.has(p.id)));
-	const canManage = $derived(can(data.role, 'providers:manage', data.memberPermissions));
+	const canManage = $derived(can(data.actor, 'providers:manage'));
 
 	// A dismissed dialog must not reopen with its old error, so its result is
 	// marked stale until the next submission replaces `form`.
@@ -86,26 +87,53 @@
 				const message = savedToast(f.action, 'tested' in f ? f.tested : undefined);
 				if (message) toast.success(message);
 				closeDialogs();
-				invalidateAll();
+				refreshAll();
 				return;
 			}
 			if (!f.message) return;
+
 			const dialogOpen =
 				(f.action === 'create' && adding) ||
 				(f.action === 'rotate' && rotating) ||
 				(f.action === 'editMeta' && editingMeta);
+
 			// an open dialog shows its own error inline
 			if (!dialogOpen) toast.error(f.message);
 		});
 	});
 </script>
 
+{#snippet picker()}
+	<div class="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+		{#each unconfigured as p (p.id)}
+			{#if canManage}
+				<button
+					type="button"
+					class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					onclick={() => openAdd(p)}
+				>
+					<Plus class="size-4 shrink-0 text-muted-foreground" />
+					<span class="min-w-0 truncate font-medium">
+						<span class="sr-only">Add </span>{p.label}<span class="sr-only">
+							{credentialNoun(p.requiresEndpoint)}</span
+						>
+					</span>
+				</button>
+			{:else}
+				<div class="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+					{p.label}
+				</div>
+			{/if}
+		{/each}
+	</div>
+{/snippet}
+
 <PageShell width="default">
 	<PageHeader title="Providers">
 		{#snippet description()}
 			Upstream API keys, encrypted at rest with AES-256-GCM. The gateway decrypts them only to proxy
 			a request. A provider can hold several keys — e.g. one per Azure OpenAI resource — and a
-			service picks which one it uses.
+			project picks which one it uses.
 		{/snippet}
 	</PageHeader>
 
@@ -116,10 +144,11 @@
 			<Alert.Description>
 				<p>Your apps authenticate to uprox with a machine token, then point their SDK at it.</p>
 				<div class="mt-2 flex flex-wrap gap-2">
-					<Button href={resolve('/app/tokens')} size="sm">Create a machine token</Button>
-					<Button href={resolve('/app/connect')} size="sm" variant="outline">
-						Then connect a client
-					</Button>
+					<Button href={resolve('app/tokens')} size="sm">Create a machine token</Button>
+
+					<Button href={resolve('app/connect')} size="sm" variant="outline"
+						>Then connect a client</Button
+					>
 				</div>
 			</Alert.Description>
 		</Alert.Root>
@@ -182,44 +211,24 @@
 			</Card.Root>
 		{/each}
 
-		{#if unconfigured.length > 0}
+		{#if unconfigured.length > 0 && configured.length === 0}
+			<EmptyState
+				icon={Plug}
+				title="Connect your first provider"
+				description={canManage
+					? 'The gateway has nowhere to send requests until a provider key exists. Pick the provider your apps call.'
+					: 'The gateway has nowhere to send requests until an admin adds a provider key.'}
+			>
+				{@render picker()}
+			</EmptyState>
+		{:else if unconfigured.length > 0}
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="text-base">
-						{configured.length === 0 ? 'Connect your first provider' : 'Add a provider'}
-					</Card.Title>
-					<Card.Description>
-						{#if configured.length === 0}
-							No provider is connected yet, so the gateway has nowhere to send requests.
-							{canManage ? 'Pick the one your apps call.' : 'Ask an admin to add a key.'}
-						{:else}
-							Not configured yet.
-						{/if}
-					</Card.Description>
+					<Card.Title class="text-base">Add a provider</Card.Title>
+					<Card.Description>Not configured yet.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{#each unconfigured as p (p.id)}
-							{#if canManage}
-								<button
-									type="button"
-									class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-									onclick={() => openAdd(p)}
-								>
-									<Plus class="size-4 shrink-0 text-muted-foreground" />
-									<span class="min-w-0 truncate font-medium">
-										<span class="sr-only">Add </span>{p.label}<span class="sr-only">
-											{credentialNoun(p.requiresEndpoint)}</span
-										>
-									</span>
-								</button>
-							{:else}
-								<div class="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
-									{p.label}
-								</div>
-							{/if}
-						{/each}
-					</div>
+					{@render picker()}
 				</Card.Content>
 			</Card.Root>
 		{/if}
@@ -238,4 +247,5 @@
 	connectionFailed={connectionFailedFor('rotate')}
 	onClose={closeDialogs}
 />
+
 <EditMetaDialog {editingMeta} message={errorFor('editMeta')} onClose={closeDialogs} />

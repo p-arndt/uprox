@@ -7,16 +7,16 @@ const secrets = [
 	{ provider: 'gemini', baseUrl: null, encryptedSecret: 'g-key' }
 ];
 
-vi.mock('$lib/server/db', () => ({
+vi.mock('#lib/server/db/index.ts', () => ({
 	db: { select: () => ({ from: async () => secrets }) }
 }));
-vi.mock('$lib/server/crypto', () => ({ decrypt: (s: string) => s }));
-vi.mock('$lib/server/audit', () => ({ audit: vi.fn() }));
-vi.mock('$lib/server/policy', () => ({ evaluatePolicy: () => ({ allow: true }) }));
-vi.mock('$lib/server/gateway', () => ({
+vi.mock('#lib/server/crypto.ts', () => ({ decrypt: (s: string) => s }));
+vi.mock('#lib/server/audit.ts', () => ({ audit: vi.fn() }));
+vi.mock('#lib/server/template.ts', () => ({ evaluateTemplate: () => ({ allow: true }) }));
+vi.mock('#lib/server/gateway/index.ts', () => ({
 	authenticateGateway: async () => ({
 		ok: true,
-		auth: { token: { serviceId: 's', tokenId: 't' }, ip: '127.0.0.1' }
+		auth: { token: { projectId: 's', tokenId: 't' }, ip: '127.0.0.1' }
 	})
 }));
 

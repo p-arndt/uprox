@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { GroupedSeries } from '$lib/features/usage/types';
-	import type { SeriesBucket } from '$lib/features/usage/range';
-	import { colorForSeries } from '$lib/features/usage/colors';
-	import { formatMetric, type UsageMetric } from '$lib/features/usage/metric';
+	import type { GroupedSeries } from '#lib/features/usage/types.ts';
+	import type { SeriesBucket } from '#lib/features/usage/range.ts';
+	import { colorForSeries } from '#lib/features/usage/colors.ts';
+	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
 	import {
 		areaPath,
 		axisLabel,
@@ -16,7 +16,7 @@
 		topSegmentIndex,
 		valueMatrix,
 		type ChartMode
-	} from '$lib/features/usage/chart-math';
+	} from '#lib/features/usage/chart-math.ts';
 
 	// The cost-analysis chart: traffic over time, split into a coloured band per
 	// series. Bars are real DOM elements rather than SVG rects because the mark
@@ -61,7 +61,13 @@
 	const vis = $derived(
 		series.map((s, rank) => ({ s, rank })).filter(({ s }) => !hidden.includes(s.key))
 	);
-	const colors = $derived(vis.map(({ s, rank }) => colorForSeries(dim, s.key, rank)));
+	// A chart with one series is drawn in the chart accent; the categorical
+	// palette only earns its keep when colour has to tell series apart.
+	const colors = $derived(
+		vis.map(({ s, rank }) =>
+			series.length === 1 ? 'var(--chart-1)' : colorForSeries(dim, s.key, rank)
+		)
+	);
 
 	const values = $derived(
 		valueMatrix(

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { openAiEnvelope, geminiEnvelope } from '$lib/server/gateway';
-import { multipartUpstreamUrl, v1Query } from '$lib/server/gateway/pipeline';
-import { PROVIDERS } from '$lib/server/providers';
+import { openAiEnvelope, geminiEnvelope } from '#lib/server/gateway/index.ts';
+import { multipartUpstreamUrl, v1Query } from '#lib/server/gateway/pipeline.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 describe('error envelopes', () => {
 	it('builds the OpenAI error shape with the mapped error type', async () => {

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import { keyPlaceholder, type RotateKeyDraft } from '$lib/features/providers/providers';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import { keyPlaceholder, type RotateKeyDraft } from '#lib/features/providers/providers.ts';
 
 	let {
 		rotating,

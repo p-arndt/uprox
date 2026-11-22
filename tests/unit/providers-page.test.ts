@@ -6,9 +6,8 @@ import {
 	labelPlaceholder,
 	maskedHint,
 	savedToast
-} from '$lib/features/providers/providers';
-import { setupChecklistRedirect } from '$lib/server/setup-progress';
-import { NAV_SECTIONS } from '$lib/nav';
+} from '#lib/features/providers/providers.ts';
+import { setupChecklistRedirect } from '#lib/server/setup-progress.ts';
 
 describe('provider key form hints', () => {
 	it('shapes the key placeholder like the provider keys', () => {
@@ -61,21 +60,5 @@ describe('setupChecklistRedirect', () => {
 
 	it('never redirects when the checklist is asked for explicitly', () => {
 		expect(setupChecklistRedirect(new URL('http://x/app?setup'))).toBeNull();
-	});
-});
-
-describe('nav', () => {
-	it('puts the cost analysis, the start page, first', () => {
-		expect(NAV_SECTIONS[0]?.items[0]?.href).toBe('/app/usage');
-	});
-
-	it('lists the gateway pages in setup order', () => {
-		const gateway = NAV_SECTIONS.find((s) => s.label === 'Gateway');
-		expect(gateway?.items.map((i) => i.href)).toEqual([
-			'/app/providers',
-			'/app/services',
-			'/app/tokens',
-			'/app/connect'
-		]);
 	});
 });

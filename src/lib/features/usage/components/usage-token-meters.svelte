@@ -1,9 +1,9 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import type { TokenMeterBreakdown } from '$lib/features/usage/meter-types';
-	import { formatTokens, formatUsd, formatPct } from '$lib/format';
-	import { METER_COLOR } from '$lib/features/usage/colors';
-	import { cacheSavings, meterRows } from '$lib/features/usage/token-meters';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import type { TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
+	import { formatTokens, formatUsd, formatPct } from '#lib/format.ts';
+	import { METER_COLOR } from '#lib/features/usage/colors.ts';
+	import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
 	import Info from '@lucide/svelte/icons/info';
 
 	// Token volume decomposed into its billing meters, the way a cloud bill

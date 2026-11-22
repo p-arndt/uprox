@@ -1,32 +1,32 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { invalidateAll, replaceState } from '$app/navigation';
+	import { refreshAll, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import * as Table from '$lib/components/ui/table/index.js';
-	import * as Select from '$lib/components/ui/select/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SortableHeader from '$lib/components/form/sortable-header.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import StatCard from '$lib/components/layout/stat-card.svelte';
-	import TokenRow from '$lib/features/tokens/components/token-row.svelte';
-	import CreateTokenDialog from '$lib/features/tokens/components/create-token-dialog.svelte';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SortableHeader from '#lib/components/form/sortable-header.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import TokenRow from '#lib/features/tokens/components/token-row.svelte';
+	import CreateTokenDialog from '#lib/features/tokens/components/create-token-dialog.svelte';
 	import EditTokenDialog, {
 		type EditTokenValues
-	} from '$lib/features/tokens/components/edit-token-dialog.svelte';
-	import SecretDialog from '$lib/features/tokens/components/secret-dialog.svelte';
-	import { tokenStats, type RevealedSecret, type Token } from '$lib/features/tokens/tokens';
+	} from '#lib/features/tokens/components/edit-token-dialog.svelte';
+	import SecretDialog from '#lib/features/tokens/components/secret-dialog.svelte';
+	import { tokenStats, type RevealedSecret, type Token } from '#lib/features/tokens/tokens.ts';
 	import {
 		actionToast,
 		dialogMessage,
 		withoutSearchParam,
 		type TokenAction
-	} from '$lib/features/tokens/action-feedback';
-	import { inlineLimitsFromRow } from '$lib/features/policies/inline-limits';
+	} from '#lib/features/tokens/action-feedback.ts';
+	import { inlineLimitsFromRow } from '#lib/features/templates/inline-limits.ts';
+	import { SANDBOX_CHOICE } from '#lib/features/tokens/token-helpers.ts';
 	import {
 		GROUPING_OPTIONS,
 		STATUS_FILTER_OPTIONS,
@@ -37,13 +37,12 @@
 		matchesStatus,
 		type TokenGrouping,
 		type TokenStatusFilter
-	} from '$lib/features/tokens/token-table';
-	import { createTableState } from '$lib/state/table.svelte';
-	import { relativeTime } from '$lib/format';
-	import { can } from '$lib/permissions';
+	} from '#lib/features/tokens/token-table.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
+	import { can } from '#lib/permissions.ts';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import X from '@lucide/svelte/icons/x';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
 
 	let { data, form } = $props();
 	let createOpen = $state(false);
@@ -51,33 +50,46 @@
 	// forever" and "you can reveal this again later".
 	let secret = $state<RevealedSecret | null>(null);
 	let editing = $state<EditTokenValues | null>(null);
-	// the service a ?service= link asked for; held here because the param itself
+	// the project a ?project= link asked for; held here because the param itself
 	// is dropped from the URL right away
-	let presetServiceId = $state<string | null>(null);
+	let preselectedProjectId = $state<string | null>(null);
 
-	const canManage = $derived(can(data.role, 'tokens:manage', data.memberPermissions));
-	const canManageServices = $derived(can(data.role, 'services:manage', data.memberPermissions));
+	const canManage = $derived(can(data.actor, 'tokens:manage'));
+	// the team column only earns its width when the org has more than one team
+	const showTeam = $derived(data.teams.length > 1);
+	// the scope switcher's project, as the create form's starting choice; a sandbox is its own choice
+	const scopedProjectChoice = $derived.by(() => {
+		const id = data.scope.projectId;
+		if (!id) return undefined;
+		return data.projects.find((p) => p.id === id)?.type === 'sandbox' ? SANDBOX_CHOICE : id;
+	});
+	const canManageProjects = $derived(can(data.actor, 'projects:manage'));
+	// members with no team to file under still issue tokens, into their sandbox
+	const canIssue = $derived(canManage || data.sandboxDays !== undefined);
+	// the sandbox is a project of its own; the dialogs offer it as "My sandbox"
+	const teamProjects = $derived(data.projects.filter((p) => p.type !== 'sandbox'));
 
 	// One-shot params: consumed once, then removed so a reload doesn't replay
 	// them. Deferred because replaceState throws until the router has started,
 	// which is after the first effects run on a full page load.
 	function dropSearchParam(key: string) {
-		const { pathname, search } = withoutSearchParam(page.url, key);
+		const { pathname, search } = withoutSearchParam(new URL(page.url.href), key);
 		// page.url already carries the base path, so this is resolved as-is
 		const href = `${pathname}${search}` as ResolvedPathname;
-		setTimeout(() => replaceState(href, page.state));
+		setTimeout(() => goto(href, { shallow: true, replace: true, state: page.state }));
 	}
 
-	// ?service=<id> (linked from a service page) opens the create dialog on that service
+	// ?issue=<id> (linked from a project page) opens the create dialog on that project.
+	// Not `project`: that param is the scope switcher's and must stay in the URL.
 	$effect(() => {
-		const requested = page.url.searchParams.get('service');
+		const requested = page.url.searchParams.get('issue');
 		if (!requested) return;
 		untrack(() => {
-			if (canManage) {
-				presetServiceId = requested;
+			if (canIssue) {
+				preselectedProjectId = requested;
 				createOpen = true;
 			}
-			dropSearchParam('service');
+			dropSearchParam('issue');
 		});
 	});
 
@@ -104,15 +116,23 @@
 	$effect(() => {
 		const result = form;
 		untrack(() => {
-			const t = actionToast(result, openDialogAction());
+			// a rotate error renders in the row's dialog, which is never tracked here
+			const t = actionToast(
+				result,
+				openDialogAction() ?? (result?.action === 'rotate' ? 'rotate' : null)
+			);
 			if (t) toast[t.kind](t.message);
 			if (result?.created) {
 				secret = result.created;
 				createOpen = false;
-				presetServiceId = null;
+				preselectedProjectId = null;
 			}
 			if (result?.revealed) {
 				secret = { ...result.revealed, recopyable: true };
+			}
+			// a rotation reveals the replacement in the same dialog a create does
+			if (result?.rotated) {
+				secret = result.rotated;
 			}
 			if (result?.action === 'update' && result.success) editing = null;
 		});
@@ -121,7 +141,7 @@
 	const stats = $derived(tokenStats(data.tokens));
 
 	let statusFilter = $state<TokenStatusFilter>('current');
-	let serviceFilter = $state('all');
+	let projectFilter = $state('all');
 	let grouping = $state<TokenGrouping>('none');
 
 	const table = createTableState({
@@ -129,8 +149,8 @@
 		matches: matchesQuery,
 		predicate: () => {
 			const status = statusFilter;
-			const service = serviceFilter;
-			return (t) => matchesStatus(t, status) && (service === 'all' || t.serviceId === service);
+			const project = projectFilter;
+			return (t) => matchesStatus(t, status) && (project === 'all' || t.projectId === project);
 		},
 		sorters: TOKEN_SORTERS,
 		initialSort: 'created',
@@ -138,42 +158,51 @@
 		dirFor: (key) => (key === 'lastUsed' || key === 'created' ? 'desc' : 'asc')
 	});
 	const groups = $derived(groupTokens(table.visible, grouping));
+	// the default "Not revoked" filter hides revoked rows; the count says so and offers a way back
+	const revokedHidden = $derived(hiddenRevokedCount(data.tokens, statusFilter));
 
-	const serviceOptions = $derived([
-		{ value: 'all', label: 'All services' },
-		...data.services.map((s) => ({ value: s.id, label: s.name }))
+	const projectOptions = $derived([
+		{ value: 'all', label: 'All projects' },
+		...data.projects.map((s) => ({ value: s.id, label: s.name }))
 	]);
 	const labelOf = (options: { value: string; label: string }[], value: string) =>
 		options.find((o) => o.value === value)?.label ?? '';
+	// short forms for the 32px trigger, which carries a muted prefix
+	const GROUP_SHORT: Record<TokenGrouping, string> = {
+		none: 'None',
+		project: 'Project',
+		status: 'Status'
+	};
 
-	const hasFilters = $derived(
-		table.query.trim() !== '' || statusFilter !== 'current' || serviceFilter !== 'all'
+	const projectShort = $derived(
+		projectFilter === 'all' ? 'All' : labelOf(projectOptions, projectFilter)
 	);
+	const hasFilters = $derived(
+		table.query.trim() !== '' || statusFilter !== 'current' || projectFilter !== 'all'
+	);
+
 	function clearFilters() {
 		table.query = '';
 		statusFilter = 'current';
-		serviceFilter = 'all';
+		projectFilter = 'all';
 	}
 
 	const COLUMNS = [
 		{ key: 'name', label: 'Name', class: '' },
-		{ key: null, label: 'Token', class: 'hidden md:table-cell' },
-		{ key: 'service', label: 'Service', class: '' },
-		{ key: null, label: 'Endpoint access', class: '' },
-		{ key: null, label: 'Preset / Models', class: 'hidden md:table-cell' },
-		{ key: 'lastUsed', label: 'Last used', class: 'hidden md:table-cell' },
+		{ key: 'project', label: 'Scope', class: '' },
+		{ key: null, label: 'Endpoints', class: '' },
+		{ key: null, label: 'Expires', class: 'hidden md:table-cell' },
+		{ key: 'lastUsed', label: 'Last used', class: '' },
 		{ key: 'status', label: 'Status', class: '' }
 	] as const;
-
-	const revokedHidden = $derived(hiddenRevokedCount(data.tokens, statusFilter));
 
 	function startEdit(t: Token) {
 		editing = {
 			id: t.id,
 			name: t.name,
-			serviceId: t.serviceId,
+			projectId: t.isSandbox && data.sandboxDays !== undefined ? SANDBOX_CHOICE : t.projectId,
+			environmentId: t.environmentId,
 			scopes: [...t.scopes],
-			policyId: t.policyId ?? '',
 			...inlineLimitsFromRow(t),
 			expiresAt: t.expiresAt,
 			recopyable: t.recopyable
@@ -183,25 +212,34 @@
 
 <PageShell width="default">
 	<PageHeader
-		title="Machine Tokens"
-		description="Opaque bearer tokens your services use to authenticate to the gateway. Stored as a hash, plus an encrypted copy only if re-copying is allowed."
+		title="Tokens"
+		description="Bearer tokens your projects use to authenticate to the gateway."
 	>
+		{#snippet meta()}
+			{stats.total} tokens · {stats.active} active · {stats.inactive} expired/revoked
+		{/snippet}
 		{#snippet action()}
-			{#if canManage}
+			{#if canIssue}
 				<CreateTokenDialog
 					bind:open={
 						() => createOpen,
 						(v) => {
 							createOpen = v;
-							if (!v) presetServiceId = null;
+							if (!v) preselectedProjectId = null;
 						}
 					}
-					serviceId={presetServiceId}
-					services={data.services}
-					canCreateService={canManageServices}
+					projectId={preselectedProjectId ?? scopedProjectChoice}
+					teamId={data.scope.teamId}
+					environmentId={data.scope.environmentId}
+					projects={teamProjects}
+					teams={data.teams}
+					sandboxDays={data.sandboxDays}
+					teamToken={canManage}
+					environments={data.environments}
+					canCreateProject={canManageProjects}
 					defaults={data.defaults}
 					modelSuggestions={data.modelSuggestions}
-					policies={data.policies}
+					templates={data.templates}
 					providers={data.providers}
 					recopyDefault={data.recopyDefault}
 					message={dialogMessage(form, 'create')}
@@ -215,53 +253,38 @@
 			icon={KeyRound}
 			title="No tokens yet"
 			description={canManage
-				? 'Issue a token to start calling the gateway. New tokens land in the Default service — organise them into services later.'
-				: 'Only owners and admins can issue tokens here — ask one of them for a token.'}
+				? 'Issue a token to start calling the gateway. New tokens land in the Default project — organise them into projects later.'
+				: data.sandboxDays !== undefined
+					? 'Issue a test token in your sandbox to try the gateway. Promote it into a project later.'
+					: 'Only owners and admins can issue tokens here — ask one of them for a token.'}
 		>
-			{#if canManage}
+			{#if canIssue}
 				<Button onclick={() => (createOpen = true)}>+ New token</Button>
 			{/if}
 		</EmptyState>
 	{:else}
-		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-			<StatCard label="Total" value={stats.total} />
-			<StatCard label="Active">
-				<p class="mt-1 flex items-center gap-2 text-2xl font-semibold tabular-nums">
-					<span class="dot-pulse size-2 rounded-full bg-emerald-500"></span>
-					{stats.active}
-				</p>
-			</StatCard>
-			<StatCard
-				label="Expired / revoked"
-				value={stats.inactive}
-				valueClass="text-2xl text-muted-foreground"
-			/>
-			<StatCard
-				label="Last used"
-				value={relativeTime(stats.lastUsed ? new Date(stats.lastUsed) : null)}
-				valueClass="text-lg"
-			/>
-		</div>
-
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+		<div class="flex flex-wrap items-center gap-2">
 			<SearchInput
 				bind:value={table.query}
-				placeholder="Search name, service, preset, model…"
-				class="flex-1"
+				placeholder="Search name, project, model…"
+				class="w-full sm:w-72 sm:shrink-0"
 			/>
-			<Select.Root type="single" bind:value={serviceFilter}>
-				<Select.Trigger class="w-full sm:w-44"
-					>{labelOf(serviceOptions, serviceFilter)}</Select.Trigger
-				>
+			<Select.Root type="single" bind:value={projectFilter}>
+				<Select.Trigger size="sm" class="rounded-lg">
+					<span class="text-muted-foreground">Project:</span>&nbsp;{projectShort}
+				</Select.Trigger>
 				<Select.Content>
-					{#each serviceOptions as o (o.value)}
+					{#each projectOptions as o (o.value)}
 						<Select.Item value={o.value} label={o.label}>{o.label}</Select.Item>
 					{/each}
 				</Select.Content>
 			</Select.Root>
 			<Select.Root type="single" bind:value={statusFilter}>
-				<Select.Trigger class="w-full sm:w-36">
-					{labelOf(STATUS_FILTER_OPTIONS, statusFilter)}
+				<Select.Trigger size="sm" class="rounded-lg">
+					<span class="text-muted-foreground">Status:</span>&nbsp;{labelOf(
+						STATUS_FILTER_OPTIONS,
+						statusFilter
+					)}
 				</Select.Trigger>
 				<Select.Content>
 					{#each STATUS_FILTER_OPTIONS as o (o.value)}
@@ -270,8 +293,9 @@
 				</Select.Content>
 			</Select.Root>
 			<Select.Root type="single" bind:value={grouping}>
-				<Select.Trigger class="w-full sm:w-44">{labelOf(GROUPING_OPTIONS, grouping)}</Select.Trigger
-				>
+				<Select.Trigger size="sm" class="rounded-lg">
+					<span class="text-muted-foreground">Group:</span>&nbsp;{GROUP_SHORT[grouping]}
+				</Select.Trigger>
 				<Select.Content>
 					{#each GROUPING_OPTIONS as o (o.value)}
 						<Select.Item value={o.value} label={o.label}>{o.label}</Select.Item>
@@ -279,29 +303,28 @@
 				</Select.Content>
 			</Select.Root>
 			{#if hasFilters}
-				<Button variant="ghost" size="sm" onclick={clearFilters} class="shrink-0">
+				<Button variant="ghost" size="sm" onclick={clearFilters} class="h-8">
 					<X class="size-4" /> Clear
 				</Button>
 			{/if}
+			<span
+				class="ml-auto flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+			>
+				<span>{table.visible.length} of {data.tokens.length}</span>
+				{#if revokedHidden > 0}
+					<span aria-hidden="true">·</span>
+					<span>{revokedHidden} revoked hidden</span>
+					<Button
+						variant="link"
+						size="sm"
+						class="h-auto p-0 font-mono text-xs text-brand-ink"
+						onclick={() => (statusFilter = 'all')}>Show all</Button
+					>
+				{/if}
+			</span>
 		</div>
 
-		<p class="text-xs text-muted-foreground">
-			Showing <span class="font-medium text-foreground tabular-nums">{table.visible.length}</span>
-			of {data.tokens.length} tokens
-			{#if revokedHidden > 0}
-				· {revokedHidden} revoked hidden
-				<Button
-					variant="link"
-					size="sm"
-					class="h-auto p-0 text-xs"
-					onclick={() => (statusFilter = 'all')}
-				>
-					Show all
-				</Button>
-			{/if}
-		</p>
-
-		<div class="overflow-hidden rounded-xl border">
+		<div class="data-table">
 			<div class="overflow-x-auto">
 				<Table.Root>
 					<Table.Header>
@@ -313,14 +336,14 @@
 										label={c.label}
 										active={table.sortKey === key}
 										dir={table.sortDir}
-										class="h-12 px-3 whitespace-nowrap {c.class}"
+										class="px-3 whitespace-nowrap {c.class}"
 										onclick={() => table.toggleSort(key)}
 									/>
 								{:else}
 									<Table.Head class={c.class}>{c.label}</Table.Head>
 								{/if}
 							{/each}
-							<Table.Head class="w-10"></Table.Head>
+							<Table.Head class="w-10" />
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -339,9 +362,9 @@
 							{#if grouping !== 'none'}
 								<Table.Row class="bg-muted/40 hover:bg-muted/40">
 									<Table.Cell colspan={COLUMNS.length + 1} class="py-2 text-xs font-medium">
-										{#if g.serviceId}
+										{#if g.projectId}
 											<a
-												href={resolve('/app/services/[id]', { id: g.serviceId })}
+												href={resolve('/app/projects/[id]', { id: g.projectId })}
 												class="hover:underline">{g.label}</a
 											>
 										{:else}
@@ -352,7 +375,14 @@
 								</Table.Row>
 							{/if}
 							{#each g.tokens as t (t.id)}
-								<TokenRow token={t} {canManage} onEdit={startEdit} />
+								<TokenRow
+									token={t}
+									{canManage}
+									onEdit={startEdit}
+									series={data.requestDaily[t.id] ?? []}
+									{showTeam}
+									rotateMessage={dialogMessage(form, 'rotate')}
+								/>
 							{/each}
 						{/each}
 					</Table.Body>
@@ -367,18 +397,21 @@
 	{secret}
 	onClose={() => {
 		secret = null;
-		invalidateAll();
+		refreshAll();
 	}}
 />
 
 <EditTokenDialog
 	{editing}
 	onClose={() => (editing = null)}
-	policies={data.policies}
+	templates={data.templates}
 	providers={data.providers}
-	services={data.services}
-	canCreateService={canManageServices}
+	projects={teamProjects}
+	teams={data.teams}
+	environments={data.environments}
+	canCreateProject={canManageProjects}
 	defaults={data.defaults}
 	modelSuggestions={data.modelSuggestions}
+	sandboxDays={data.sandboxDays}
 	message={dialogMessage(form, 'update')}
 />

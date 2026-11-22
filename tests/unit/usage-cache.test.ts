@@ -5,8 +5,8 @@ import {
 	cacheWindow,
 	createUsageCache,
 	usageCacheKey
-} from '$lib/server/usage-cache';
-import type { ResolvedRange } from '$lib/features/usage/range';
+} from '#lib/server/usage-cache.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
 
 function clock(start = 1_000_000) {
 	let t = start;
@@ -151,13 +151,15 @@ describe('usageCacheKey', () => {
 			usageCacheKey(base),
 			usageCacheKey({ ...base, query: 'series' }),
 			usageCacheKey({ ...base, window: { ...window, id: 'rolling:30d' } }),
-			usageCacheKey({ ...base, serviceId: 's' }),
-			usageCacheKey({ ...base, tokenId: 's' }),
+			usageCacheKey({ ...base, narrow: { projectId: 's' } }),
+			usageCacheKey({ ...base, narrow: { tokenId: 's' } }),
+			usageCacheKey({ ...base, narrow: { teamId: 's' } }),
+			usageCacheKey({ ...base, narrow: { environmentId: 's' } }),
 			usageCacheKey({ ...base, dim: 'provider' }),
 			usageCacheKey({ ...base, bucket: 'day' }),
 			usageCacheKey({ ...base, filters: [{ dim: 'model', values: ['a'] }] }),
 			usageCacheKey({ ...base, extra: ['model'] })
 		]);
-		expect(keys.size).toBe(9);
+		expect(keys.size).toBe(11);
 	});
 });

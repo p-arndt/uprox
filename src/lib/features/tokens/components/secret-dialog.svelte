@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import ConnectSnippets from '$lib/features/tokens/components/connect-snippets.svelte';
-	import type { RevealedSecret } from '$lib/features/tokens/tokens';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import ConnectSnippets from '#lib/features/tokens/components/connect-snippets.svelte';
+	import type { RevealedSecret } from '#lib/features/tokens/tokens.ts';
 	import Copy from '@lucide/svelte/icons/copy';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 

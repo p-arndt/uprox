@@ -4,15 +4,15 @@
  * in a key or endpoint shows up in the dialog instead of on the first proxied
  * request.
  */
-import { getAdapter } from '$lib/server/adapters';
+import { getAdapter } from '#lib/server/adapters/index.ts';
 import {
 	authHeaders,
 	providerSupports,
 	resolveBaseUrl,
 	type ProviderDef
-} from '$lib/server/providers';
+} from '#lib/server/providers.ts';
 
-import type { ConnectionTestOutcome } from '$lib/features/providers/providers';
+import type { ConnectionTestOutcome } from '#lib/features/providers/providers.ts';
 
 /** `skipped` means the provider can't be probed (no model listing / no endpoint); not an error. */
 export type ConnectionTestResult = ConnectionTestOutcome;

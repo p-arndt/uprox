@@ -1,5 +1,5 @@
 /**
- * Seed the database with demo data: a default user, a policy, services with
+ * Seed the database with demo data: a default user, a template, projects with
  * machine tokens, and a large, realistic audit-log history covering EVERY
  * OpenAI model in the built-in price list across every billing shape —
  * standard vs. long-context rate card, provider prompt-cache reads, cache
@@ -40,6 +40,9 @@ const TOTAL_REQUESTS = Number(args.get('requests') ?? 25_000);
 const USER_EMAIL = args.get('email') ?? 'admin@admin.local';
 const USER_PASSWORD = args.get('password') ?? 'admin';
 const USER_NAME = 'Demo Admin';
+// a plain member, so the sandbox and the member view have a user to show them to
+const MEMBER_EMAIL = 'member@admin.local';
+const MEMBER_NAME = 'Demo Member';
 const RESET = args.has('reset') || args.has('only-reset');
 const ONLY_RESET = args.has('only-reset');
 
@@ -221,18 +224,58 @@ const reportsCacheWrites = (price: ModelPrice) =>
 
 // ---------------------------------------------------------------- fixtures
 
-// Budgets stay mostly out of the way: only one policy carries a ceiling, so the
+// Budgets stay mostly out of the way: only one template carries a ceiling, so the
 // demo data isn't dominated by budget enforcement.
-const POLICIES = [
-	{ name: 'openai-standard', rateLimit: 600, daily: '0.0000', monthly: '0.0000' },
-	{ name: 'openai-capped', rateLimit: 300, daily: '0.0000', monthly: '500.0000' }
+const TEMPLATES = [
+	{ name: 'openai-standard', models: [], rateLimit: 600, daily: '0.0000', monthly: '0.0000' },
+	{
+		name: 'openai-capped',
+		models: ['gpt-5.5*', 'gpt-5.6*'],
+		rateLimit: 300,
+		daily: '0.0000',
+		monthly: '500.0000'
+	}
 ];
 
-const SERVICES = [
-	{ name: 'support-copilot', type: 'agent', policy: 'openai-standard', cacheTtl: 300 },
-	{ name: 'docs-indexer', type: 'workload', policy: 'openai-standard', cacheTtl: 3600 },
-	{ name: 'long-context-research', type: 'agent', policy: 'openai-standard', cacheTtl: 0 },
-	{ name: 'internal-playground', type: 'app', policy: 'openai-capped', cacheTtl: 0 }
+/** Teams the demo data lives in. Default comes with every database; Research is seeded here. */
+const TEAMS = [
+	{ name: 'Default', slug: 'default' },
+	{ name: 'Research', slug: 'research' }
+];
+
+// `copiedFrom` names the template whose values the project was given, as the
+// "Apply template" form would have copied them. Nothing is linked to it.
+const PROJECTS = [
+	// the one demo project with a staging environment next to production
+	{
+		name: 'support-copilot',
+		type: 'agent',
+		copiedFrom: 'openai-standard',
+		team: 'default',
+		cacheTtl: 300,
+		staging: true
+	},
+	{
+		name: 'docs-indexer',
+		type: 'workload',
+		copiedFrom: 'openai-standard',
+		team: 'default',
+		cacheTtl: 3600
+	},
+	{
+		name: 'long-context-research',
+		type: 'agent',
+		copiedFrom: 'openai-standard',
+		team: 'research',
+		cacheTtl: 0
+	},
+	{
+		name: 'internal-playground',
+		type: 'app',
+		copiedFrom: 'openai-capped',
+		team: 'research',
+		cacheTtl: 0
+	}
 ];
 
 const IPS = ['10.4.1.17', '10.4.2.31', '52.18.44.9', '81.169.145.66', '203.0.113.42'];
@@ -240,19 +283,23 @@ const IPS = ['10.4.1.17', '10.4.2.31', '52.18.44.9', '81.169.145.66', '203.0.113
 // ---------------------------------------------------------------- reset
 
 async function reset(): Promise<void> {
-	const services = await sql<{ id: string }[]>`
-		select id from service where description = ${SEED_TAG}
+	const projects = await sql<{ id: string }[]>`
+		select id from project where description = ${SEED_TAG}
 	`;
-	const ids = services.map((s) => s.id);
+	const ids = projects.map((s) => s.id);
 	if (ids.length > 0) {
-		await sql`delete from audit_log where service_id in ${sql(ids)}`;
-		await sql`delete from machine_token where service_id in ${sql(ids)}`;
-		await sql`delete from service where id in ${sql(ids)}`;
+		await sql`delete from audit_log where project_id in ${sql(ids)}`;
+		await sql`delete from machine_token where project_id in ${sql(ids)}`;
+		await sql`delete from project where id in ${sql(ids)}`;
 	}
-	await sql`delete from policy where name in ${sql(POLICIES.map((p) => p.name))}`;
+	// the Research team goes once its demo projects are gone; Default is kept
+	await sql`delete from team_member where team_id in (select id from team where slug = 'research')`;
+	await sql`delete from team where slug = 'research'`;
+	await sql`delete from template where name in ${sql(TEMPLATES.map((p) => p.name))}`;
 	await sql`delete from provider_secret where label = ${SEED_TAG}`;
-	await sql`delete from "user" where email = ${USER_EMAIL}`;
-	console.log(`reset: removed ${ids.length} seeded service(s) and the demo user`);
+	// deleting the users cascades to their memberships and their sandboxes
+	await sql`delete from "user" where email in ${sql([USER_EMAIL, MEMBER_EMAIL])}`;
+	console.log(`reset: removed ${ids.length} seeded project(s) and the demo users`);
 }
 
 // ---------------------------------------------------------------- seeding
@@ -292,6 +339,73 @@ async function seedPrices(): Promise<void> {
 	console.log(`prices: ${rows.length} OpenAI default rows`);
 }
 
+/** The demo member, a plain member of Research with a sandbox that holds one test token. */
+async function seedMember(
+	teamIds: Map<string, string>
+): Promise<{ userId: string; plaintext: string }> {
+	const [existing] = await sql<
+		{ id: string }[]
+	>`select id from "user" where email = ${MEMBER_EMAIL}`;
+	const userId =
+		existing?.id ??
+		(
+			await sql<{ id: string }[]>`
+				insert into "user" (name, email, email_verified, role, updated_at)
+				values (${MEMBER_NAME}, ${MEMBER_EMAIL}, true, 'member', now())
+				returning id
+			`
+		)[0].id;
+	if (!existing) {
+		await sql`
+			insert into account (account_id, provider_id, user_id, password, updated_at)
+			values (${userId}, 'credential', ${userId}, ${await hashPassword(USER_PASSWORD)}, now())
+		`;
+	}
+	await sql`
+		insert into team_member (team_id, user_id, role)
+		values (${teamIds.get('research')!}, ${userId}, 'member')
+		on conflict (team_id, user_id) do nothing
+	`;
+
+	const [sandbox] = await sql<{ id: string }[]>`
+		insert into project (name, type, description, owner_user_id, team_id, monthly_budget_usd)
+		values (${`${MEMBER_NAME}'s sandbox`}, 'sandbox', 'Personal sandbox for test tokens.',
+			${userId}, null, '10')
+		on conflict (owner_user_id) where type = 'sandbox' and deleted_at is null do nothing
+		returning id
+	`.then((rows) =>
+		rows.length > 0
+			? rows
+			: sql<{ id: string }[]>`
+		select id from project where owner_user_id = ${userId} and type = 'sandbox' and deleted_at is null
+	`
+	);
+	const [env] = await sql<{ id: string }[]>`
+		insert into environment (project_id, name, slug, is_default)
+		values (${sandbox.id}, 'sandbox', 'sandbox', true)
+		on conflict do nothing
+		returning id
+	`.then((rows) =>
+		rows.length > 0
+			? rows
+			: sql<{ id: string }[]>`
+		select id from environment where project_id = ${sandbox.id} and is_default
+	`
+	);
+	const secret = randomBytes(32).toString('base64url');
+	const plaintext = `uprox_live_${secret}`;
+	await sql`
+		insert into machine_token (project_id, environment_id, name, display, hashed_token, scopes,
+			allowed_models, created_by_user_id, expires_at)
+		values (${sandbox.id}, ${env.id}, 'sandbox-test',
+			${`uprox_live_${secret.slice(0, 6)}…${secret.slice(-4)}`}, ${sha256(plaintext)},
+			${sql.array(['chat', 'responses', 'embeddings', 'models'])}, ${sql.array([])},
+			${userId}, now() + interval '7 days')
+	`;
+	console.log(`member: ${MEMBER_EMAIL} with a sandbox and one test token`);
+	return { userId, plaintext };
+}
+
 /**
  * The default user, with a better-auth credential account so the password
  * actually works at the sign-in form. The first user of an instance is its
@@ -320,9 +434,8 @@ async function seedUser(): Promise<string> {
 
 async function seedSettings(): Promise<void> {
 	await sql`
-		insert into settings (id, cache_ttl_seconds, 
-			members_can_manage_tokens, members_can_manage_services)
-		values (1, 300, true, false)
+		insert into settings (id, cache_ttl_seconds)
+		values (1, 300)
 		on conflict (id) do nothing
 	`;
 }
@@ -344,49 +457,91 @@ async function seedProviderSecret(userId: string): Promise<void> {
 
 interface SeededToken {
 	id: string;
-	serviceId: string;
+	projectId: string;
+	environmentId: string;
 	plaintext: string;
 }
 
-async function seedServicesAndTokens(userId: string): Promise<SeededToken[]> {
-	const policyIds = new Map<string, string>();
-	for (const p of POLICIES) {
+/**
+ * The demo teams, keyed by slug, and the demo user as an admin of Default. Teams
+ * are inserted if missing, so a re-run keeps the rows it already has.
+ */
+async function seedTeams(userId: string): Promise<Map<string, string>> {
+	const teamIds = new Map<string, string>();
+	for (const t of TEAMS) {
 		const [row] = await sql<{ id: string }[]>`
-			insert into policy (name, allowed_providers, allowed_models, preferred_provider,
-				rate_limit_per_minute, daily_budget_usd, monthly_budget_usd, cache_ttl_seconds)
-			values (${p.name}, ${sql.array(['openai'])},
-				${sql.array(p.name === 'openai-capped' ? ['gpt-5.5*', 'gpt-5.6*'] : [])},
-				'openai', ${p.rateLimit}, ${p.daily}, ${p.monthly}, null)
+			insert into team (name, slug) values (${t.name}, ${t.slug})
+			on conflict (slug) do update set name = excluded.name
 			returning id
 		`;
-		policyIds.set(p.name, row.id);
+		teamIds.set(t.slug, row.id);
+	}
+	await sql`
+		insert into team_member (team_id, user_id, role)
+		values (${teamIds.get('default')!}, ${userId}, 'admin')
+		on conflict (team_id, user_id) do nothing
+	`;
+	return teamIds;
+}
+
+async function seedProjectsAndTokens(userId: string): Promise<SeededToken[]> {
+	const teamIds = await seedTeams(userId);
+	for (const p of TEMPLATES) {
+		await sql`
+			insert into template (name, allowed_providers, allowed_models, preferred_provider,
+				rate_limit_per_minute, daily_budget_usd, monthly_budget_usd, cache_ttl_seconds)
+			values (${p.name}, ${sql.array(['openai'])}, ${sql.array(p.models)},
+				'openai', ${p.rateLimit}, ${p.daily}, ${p.monthly}, null)
+		`;
 	}
 
 	const tokens: SeededToken[] = [];
-	for (const s of SERVICES) {
-		const [service] = await sql<{ id: string }[]>`
-			insert into service (name, type, description, policy_id, allowed_providers, cache_ttl_seconds, created_at)
-			values (${s.name}, ${s.type}, ${SEED_TAG}, ${policyIds.get(s.policy)!},
-				${sql.array(['openai'])}, ${s.cacheTtl}, now() - ${`${DAYS + 5} days`}::interval)
+	for (const s of PROJECTS) {
+		const copied = TEMPLATES.find((t) => t.name === s.copiedFrom)!;
+		const [project] = await sql<{ id: string }[]>`
+			insert into project (name, type, description, team_id, allowed_providers, allowed_models,
+				preferred_provider, rate_limit_per_minute, daily_budget_usd, monthly_budget_usd,
+				cache_ttl_seconds, created_at)
+			values (${s.name}, ${s.type}, ${SEED_TAG}, ${teamIds.get(s.team)!},
+				${sql.array(['openai'])}, ${sql.array(copied.models)}, 'openai',
+				${copied.rateLimit}, ${copied.daily}, ${copied.monthly},
+				${s.cacheTtl}, now() - ${`${DAYS + 5} days`}::interval)
 			returning id
 		`;
-		for (const suffix of ['prod', 'staging']) {
+		const envNames = s.staging ? ['production', 'staging'] : ['production'];
+		const environmentIds = new Map<string, string>();
+		for (const name of envNames) {
+			const [env] = await sql<{ id: string }[]>`
+				insert into environment (project_id, name, slug, is_default, created_at)
+				values (${project.id}, ${name}, ${name}, ${name === 'production'},
+					now() - ${`${DAYS + 5} days`}::interval)
+				returning id
+			`;
+			environmentIds.set(name, env.id);
+		}
+		for (const envName of envNames) {
+			const suffix = envName === 'production' ? 'prod' : 'staging';
 			const secret = randomBytes(32).toString('base64url');
 			const plaintext = `uprox_live_${secret}`;
 			const [token] = await sql<{ id: string }[]>`
-				insert into machine_token (service_id, name, display, hashed_token, scopes,
+				insert into machine_token (project_id, environment_id, name, display, hashed_token, scopes,
 					allowed_models, created_by_user_id, created_at)
-				values (${service.id}, ${`${s.name}-${suffix}`},
+				values (${project.id}, ${environmentIds.get(envName)!}, ${`${s.name}-${suffix}`},
 					${`uprox_live_${secret.slice(0, 6)}…${secret.slice(-4)}`},
 					${sha256(plaintext)},
 					${sql.array(['chat', 'responses', 'embeddings', 'models'])},
 					${sql.array([])}, ${userId}, now() - ${`${DAYS + 5} days`}::interval)
 				returning id
 			`;
-			tokens.push({ id: token.id, serviceId: service.id, plaintext });
+			tokens.push({
+				id: token.id,
+				projectId: project.id,
+				environmentId: environmentIds.get(envName)!,
+				plaintext
+			});
 		}
 	}
-	console.log(`services: ${SERVICES.length}, tokens: ${tokens.length}`);
+	console.log(`projects: ${PROJECTS.length}, tokens: ${tokens.length}`);
 	return tokens;
 }
 
@@ -395,7 +550,8 @@ async function seedServicesAndTokens(userId: string): Promise<SeededToken[]> {
 type CacheMode = 'none' | 'provider-read' | 'provider-write' | 'provider-mixed' | 'uprox-hit';
 
 interface AuditRow {
-	service_id: string;
+	project_id: string;
+	environment_id: string;
 	token_id: string;
 	action: string;
 	provider: string;
@@ -457,7 +613,8 @@ function buildRequest(
 	}
 
 	const base = {
-		service_id: token.serviceId,
+		project_id: token.projectId,
+		environment_id: token.environmentId,
 		token_id: token.id,
 		action: `gateway.${scope}`,
 		provider: 'openai',
@@ -512,7 +669,8 @@ function buildFailure(token: SeededToken, model: string, dayIndex: number): Audi
 	const kind = pick(['deny-model', 'deny-budget', 'deny-rate', 'error-upstream', 'error-timeout']);
 	const scope = scopeForModel(model);
 	const shared = {
-		service_id: token.serviceId,
+		project_id: token.projectId,
+		environment_id: token.environmentId,
 		token_id: token.id,
 		provider: 'openai',
 		model,
@@ -536,7 +694,7 @@ function buildFailure(token: SeededToken, model: string, dayIndex: number): Audi
 				status: 'deny',
 				status_code: 403,
 				latency_ms: randInt(1, 8),
-				detail: `model "${model}" not allowed by policy`
+				detail: `model "${model}" not allowed`
 			};
 		case 'deny-budget':
 			return {
@@ -681,7 +839,8 @@ async function main(): Promise<void> {
 	const userId = await seedUser();
 	await seedSettings();
 	await seedProviderSecret(userId);
-	const tokens = await seedServicesAndTokens(userId);
+	const tokens = await seedProjectsAndTokens(userId);
+	const member = await seedMember(await seedTeams(userId));
 
 	const { weights, total } = dailyWeights();
 	const rows = [
@@ -689,6 +848,8 @@ async function main(): Promise<void> {
 		...buildTraffic(tokens, TOTAL_REQUESTS, weights, total)
 	].sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
 	const ids = await insertAuditRows(rows);
+	// the rows carry no team; each takes its project's team, as the gateway would write it
+	await sql`update audit_log a set team_id = p.team_id from project p where p.id = a.project_id and a.team_id is null`;
 	console.log(`audit log: ${ids.length} rows over ${DAYS} days, ${OPENAI_MODELS.length} models`);
 
 	const spend = rows.reduce((sum, r) => sum + Number(r.cost_usd ?? 0), 0);
@@ -698,6 +859,7 @@ async function main(): Promise<void> {
 	console.log(`  ${USER_EMAIL} / ${USER_PASSWORD}`);
 	console.log('\nmachine tokens (shown once):');
 	for (const t of tokens) console.log(`  ${t.plaintext}`);
+	console.log(`  ${MEMBER_EMAIL} sandbox: ${member.plaintext}`);
 }
 
 main()

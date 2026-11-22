@@ -1,6 +1,5 @@
 /** Pure filter / group / sort logic behind the machine-token table. */
 import { tokenStatus, type Token } from './tokens';
-import { tokenPresetLabel } from './token-helpers';
 
 /** 'current' hides revoked tokens: they are kept for the audit trail but dead. */
 export type TokenStatusFilter = 'current' | 'active' | 'expired' | 'revoked' | 'all';
@@ -22,44 +21,33 @@ export function matchesStatus(t: Token, filter: TokenStatusFilter): boolean {
 
 /** Free-text match over everything a row displays; `q` is already lowercased. */
 export function matchesQuery(t: Token, q: string): boolean {
-	const preset = tokenPresetLabel(t);
-	return [
-		t.name,
-		t.display,
-		t.serviceName,
-		preset.source === 'none' ? '' : preset.name,
-		...t.scopes,
-		...t.allowedModels
-	]
+	return [t.name, t.display, t.projectName, t.environmentName, ...t.scopes, ...t.allowedModels]
 		.join(' ')
 		.toLowerCase()
 		.includes(q);
 }
 
-export type TokenGrouping = 'none' | 'service' | 'status' | 'preset';
+export type TokenGrouping = 'none' | 'project' | 'status';
 
 export const GROUPING_OPTIONS: { value: TokenGrouping; label: string }[] = [
 	{ value: 'none', label: 'No grouping' },
-	{ value: 'service', label: 'Group by service' },
-	{ value: 'status', label: 'Group by status' },
-	{ value: 'preset', label: 'Group by preset' }
+	{ value: 'project', label: 'Group by project' },
+	{ value: 'status', label: 'Group by status' }
 ];
 
 export interface TokenGroup {
 	key: string;
 	label: string;
-	/** set when the group is a service, so the header can link to it */
-	serviceId?: string;
+	/** set when the group is a project, so the header can link to it */
+	projectId?: string;
 	tokens: Token[];
 }
 
 const STATUS_ORDER = ['active', 'expired', 'revoked'];
-const NO_PRESET = 'No preset';
 
 /**
  * Splits already-sorted rows into groups, keeping the row order inside each
- * group. Groups are ordered by label, except status (lifecycle order) and the
- * "no preset" bucket (last, since it is the absence of a grouping value).
+ * group. Groups are ordered by label, except status (lifecycle order).
  */
 export function groupTokens(tokens: Token[], by: TokenGrouping): TokenGroup[] {
 	if (by === 'none') return [{ key: 'all', label: '', tokens }];
@@ -68,20 +56,15 @@ export function groupTokens(tokens: Token[], by: TokenGrouping): TokenGroup[] {
 	for (const t of tokens) {
 		let key: string;
 		let label: string;
-		let serviceId: string | undefined;
-		if (by === 'service') {
-			key = t.serviceId;
-			label = t.serviceName;
-			serviceId = t.serviceId;
-		} else if (by === 'status') {
-			key = label = tokenStatus(t).label;
+		let projectId: string | undefined;
+		if (by === 'project') {
+			key = t.projectId;
+			label = t.projectName;
+			projectId = t.projectId;
 		} else {
-			// The effective preset (token's own, else the service's) is what
-			// actually constrains the token, so that is what it groups under.
-			const preset = tokenPresetLabel(t);
-			key = label = preset.source === 'none' ? NO_PRESET : preset.name;
+			key = label = tokenStatus(t).label;
 		}
-		const group = groups.get(key) ?? { key, label, serviceId, tokens: [] };
+		const group = groups.get(key) ?? { key, label, projectId, tokens: [] };
 		group.tokens.push(t);
 		groups.set(key, group);
 	}
@@ -90,19 +73,14 @@ export function groupTokens(tokens: Token[], by: TokenGrouping): TokenGroup[] {
 	if (by === 'status') {
 		return list.sort((a, b) => STATUS_ORDER.indexOf(a.key) - STATUS_ORDER.indexOf(b.key));
 	}
-	return list.sort((a, b) => {
-		if (by === 'preset' && (a.key === NO_PRESET) !== (b.key === NO_PRESET)) {
-			return a.key === NO_PRESET ? 1 : -1;
-		}
-		return a.label.localeCompare(b.label);
-	});
+	return list.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 const time = (v: Date | string | null) => (v ? new Date(v).getTime() : 0);
 
 export const TOKEN_SORTERS: Record<string, (a: Token, b: Token) => number> = {
 	name: (a, b) => a.name.localeCompare(b.name),
-	service: (a, b) => a.serviceName.localeCompare(b.serviceName) || a.name.localeCompare(b.name),
+	project: (a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name),
 	lastUsed: (a, b) => time(a.lastUsedAt) - time(b.lastUsedAt),
 	status: (a, b) =>
 		STATUS_ORDER.indexOf(tokenStatus(a).label) - STATUS_ORDER.indexOf(tokenStatus(b).label),

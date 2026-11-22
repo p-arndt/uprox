@@ -6,7 +6,7 @@ let row: Record<string, unknown> | undefined;
 let selects = 0;
 let inserted: { values: unknown; set: unknown } | undefined;
 
-vi.mock('$lib/server/db', () => {
+vi.mock('#lib/server/db/index.ts', () => {
 	const select = () => {
 		selects++;
 		const builder = {
@@ -27,7 +27,7 @@ vi.mock('$lib/server/db', () => {
 	return { db: { select, insert } };
 });
 
-import { getSettings, invalidateSettingsCache, updateSettings } from '$lib/server/settings';
+import { getSettings, invalidateSettingsCache, updateSettings } from '#lib/server/settings.ts';
 
 beforeEach(() => {
 	row = undefined;
@@ -44,15 +44,16 @@ describe('getSettings', () => {
 	it('falls back to defaults when no row exists', async () => {
 		expect(await getSettings()).toEqual({
 			cacheTtlSeconds: 0,
-			membersCanManageTokens: false,
-			membersCanManageServices: false,
 			tokensRecopyableDefault: false,
 			dailyBudgetUsd: null,
 			monthlyBudgetUsd: null,
 			budgetAlertsEnabled: false,
 			budgetAlertThresholdPct: 80,
 			budgetAlertEmail: null,
-			ssoSignupEnabled: true
+			ssoSignupEnabled: true,
+			sandboxEnabled: true,
+			sandboxMonthlyBudgetUsd: 10,
+			sandboxTokenTtlDays: 7
 		});
 	});
 
@@ -60,7 +61,6 @@ describe('getSettings', () => {
 		row = {
 			id: 1,
 			cacheTtlSeconds: 60,
-			membersCanManageTokens: true,
 			dailyBudgetUsd: '12.50',
 			monthlyBudgetUsd: null,
 			budgetAlertThresholdPct: 90,
@@ -69,8 +69,6 @@ describe('getSettings', () => {
 
 		expect(await getSettings()).toMatchObject({
 			cacheTtlSeconds: 60,
-			membersCanManageTokens: true,
-			membersCanManageServices: false,
 			dailyBudgetUsd: 12.5,
 			monthlyBudgetUsd: null,
 			budgetAlertThresholdPct: 90,

@@ -1,8 +1,13 @@
 import type { RequestHandler } from './$types';
-import { requireOrgApi } from '$lib/server/org';
-import { orgUsageByDimension, orgUsageSeriesGrouped } from '$lib/server/usage-queries/by-dimension';
-import { resolveUsageRange, normalizeBucket } from '$lib/features/usage/range';
-import { normalizeGroupBy, parseFilters, dimensionLabel } from '$lib/features/usage/group';
+import { requireOrgApi } from '#lib/server/org.ts';
+import { visibilityOf } from '#lib/permissions.ts';
+import {
+	orgUsageByDimension,
+	orgUsageSeriesGrouped
+} from '#lib/server/usage-queries/by-dimension.ts';
+import { resolveUsageRange, normalizeBucket } from '#lib/features/usage/range.ts';
+import { normalizeGroupBy, parseFilters, dimensionLabel } from '#lib/features/usage/group.ts';
+import { resolveScope } from '#lib/server/scope.ts';
 
 /**
  * CSV export of whatever the usage page is currently showing. The query string
@@ -15,7 +20,9 @@ import { normalizeGroupBy, parseFilters, dimensionLabel } from '$lib/features/us
  *   ?shape=timeseries          — one row per (bucket, series), for a pivot table
  */
 export const GET: RequestHandler = async (event) => {
-	await requireOrgApi(event);
+	const actor = await requireOrgApi(event);
+	const visible = visibilityOf(actor);
+	const scope = await resolveScope(event.url, event.cookies, actor);
 
 	const params = event.url.searchParams;
 	const range = resolveUsageRange(params.get('range'), {
@@ -31,6 +38,8 @@ export const GET: RequestHandler = async (event) => {
 
 	if (shape === 'timeseries') {
 		const grouped = await orgUsageSeriesGrouped(range, groupBy, {
+			visible,
+			...scope,
 			unit: normalizeBucket(params.get('bucket')),
 			filters
 		});
@@ -51,7 +60,7 @@ export const GET: RequestHandler = async (event) => {
 		}
 		csv = rows.map(toCsvRow).join('\r\n');
 	} else {
-		const breakdown = await orgUsageByDimension(range, groupBy, { filters });
+		const breakdown = await orgUsageByDimension(range, groupBy, { visible, ...scope, filters });
 		const rows: string[][] = [
 			[
 				dimHeader,
@@ -84,7 +93,7 @@ export const GET: RequestHandler = async (event) => {
 	const stamp = new Date().toISOString().slice(0, 10);
 	return new Response(
 		// UTF-8 BOM: without it Excel decodes the file as the local ANSI codepage
-		// and mangles any non-ASCII service or model name.
+		// and mangles any non-ASCII project or model name.
 		'\ufeff' + csv,
 		{
 			headers: {

@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** A shadcn card containing `text` (presets, settings sections). */
-export function cardWith(page: Page, text: string): Locator {
-	return page.locator('[data-slot="card"]').filter({ hasText: text });
+/** A data-table row containing `text` (templates, projects). */
+export function rowWith(page: Page, text: string): Locator {
+	return page.locator('tbody tr').filter({ hasText: text });
 }
 
 /** A sonner toast with exactly this message. */
@@ -14,7 +14,8 @@ export function toast(page: Page, message: string): Locator {
 export async function pickOption(page: Page, trigger: Locator, option: string) {
 	await trigger.click();
 	await page.getByRole('option', { name: option, exact: true }).click();
-	await expect(trigger).toHaveText(option);
+	// the trigger carries a muted prefix ("Status Denied"), so match the option inside it
+	await expect(trigger).toContainText(option);
 }
 
 /**

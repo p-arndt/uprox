@@ -1,18 +1,18 @@
 import { test, expect } from '@playwright/test';
-import { signInAdmin, uniqueSuffix } from './helpers';
+import { shellLink, signInAdmin, uniqueSuffix } from './helpers';
 import { MOCK_ENDPOINT, MOCK_PASSWORD, MOCK_PORT, MOCK_USERNAME } from './mock-upstream';
 
 /**
  * The core operator journey: configure an upstream provider key (against the
  * local mock upstream, see mock-upstream.ts), create a
- * service (machine identity), then issue a machine token and see its one-time
+ * project (machine identity), then issue a machine token and see its one-time
  * secret. All tests share the one instance owner, so every created entity gets a
  * unique name.
  */
 test.describe('dashboard CRUD', () => {
 	test('configures a provider endpoint, verified against the upstream', async ({ page }) => {
 		await signInAdmin(page);
-		await page.getByRole('link', { name: 'Providers', exact: true }).click();
+		await (await shellLink(page, 'Platform', 'Providers')).click();
 		await expect(page).toHaveURL(/\/app\/providers$/);
 
 		// Ollama sits in the "Add a provider" grid until it has a key, and in its own
@@ -72,22 +72,22 @@ test.describe('dashboard CRUD', () => {
 		await row.getByRole('button', { name: 'Test' }).click();
 		await expect(row.getByText('Test failed')).toBeVisible();
 
-		// remove it again so it can never become some service's default key
+		// remove it again so it can never become some project's default key
 		await row.getByRole('button', { name: 'Remove key' }).click();
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Remove key' }).click();
 		await expect(page.getByText(label)).toHaveCount(0);
 	});
 
-	test('creates a service', async ({ page }) => {
+	test('creates a project', async ({ page }) => {
 		const name = `support-agent-${uniqueSuffix()}`;
 		await signInAdmin(page);
-		await page.getByRole('link', { name: 'Services', exact: true }).click();
+		await page.goto('/app/projects');
 
-		await page.getByRole('button', { name: 'New service' }).click();
+		await page.getByRole('button', { name: 'New project' }).first().click();
 		await page.getByLabel('Name').fill(name);
-		await page.getByRole('button', { name: 'Create service' }).click();
+		await page.getByRole('button', { name: 'Create project' }).click();
 
-		// the name cell holds a link to the service; the actions cell's buttons are
+		// the name cell holds a link to the project; the actions cell's buttons are
 		// labelled "Edit <name>" / "Delete <name>", so match the link exactly
 		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 	});
@@ -96,8 +96,8 @@ test.describe('dashboard CRUD', () => {
 		const tokenName = `production-${uniqueSuffix()}`;
 		await signInAdmin(page);
 
-		await page.getByRole('link', { name: 'Machine Tokens', exact: true }).click();
-		await page.getByRole('button', { name: 'New token' }).click();
+		await page.goto('/app/tokens');
+		await page.getByRole('button', { name: 'New token' }).first().click();
 		await page.getByLabel('Token name').fill(tokenName);
 		await page.getByRole('button', { name: 'Create token' }).click();
 

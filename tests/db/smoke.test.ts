@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import { orgDailyStats } from '$lib/server/usage-queries/overview';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import { orgDailyStats } from '#lib/server/usage-queries/overview.ts';
 
 /** A `created_at` value `days` whole days before now, computed by the database clock. */
 const daysAgo = (days: number) => sql`now() - make_interval(days => ${days})`;
@@ -13,7 +13,7 @@ describe('orgDailyStats (real SQL)', () => {
 	});
 
 	it('returns one zero-filled row per day when there is no traffic', async () => {
-		const stats = await orgDailyStats(7);
+		const stats = await orgDailyStats(7, null);
 
 		expect(stats).toHaveLength(7);
 		expect(stats.every((d) => d.requests === 0 && d.denied === 0 && d.costUsd === 0)).toBe(true);
@@ -30,7 +30,7 @@ describe('orgDailyStats (real SQL)', () => {
 			{ action: 'gateway.chat', status: 'ok', costUsd: '9.000000', createdAt: daysAgo(30) }
 		]);
 
-		const stats = await orgDailyStats(14);
+		const stats = await orgDailyStats(14, null);
 
 		expect(stats).toHaveLength(14);
 		// oldest-first, ISO dates

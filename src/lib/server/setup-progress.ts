@@ -1,21 +1,30 @@
 /** How far an org has got through setting up the gateway, for onboarding hints. */
-import { isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { machineToken, providerSecret } from '$lib/server/db/schema';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { machineToken, project, providerSecret } from '#lib/server/db/schema.ts';
+import { inVisibleProjects } from '#lib/server/visibility.ts';
+import { notInternalToken } from '#lib/server/tokens.ts';
+import type { Visibility } from '#lib/server/usage-queries/predicates.ts';
 
 export interface SetupProgress {
 	providerKeys: number;
 	activeTokens: number;
 }
 
-/** Counts of the two prerequisites for a first proxied request. */
-export async function setupProgress(): Promise<SetupProgress> {
+/**
+ * Counts of the two prerequisites for a first proxied request. Tokens are counted
+ * for the visible teams only, so a member's checklist never reveals other teams.
+ */
+export async function setupProgress(visible: Visibility | null): Promise<SetupProgress> {
 	const [[keys], [tokens]] = await Promise.all([
 		db.select({ count: sql<number>`count(*)::int` }).from(providerSecret),
 		db
 			.select({ count: sql<number>`count(*)::int` })
 			.from(machineToken)
-			.where(isNull(machineToken.revokedAt))
+			.innerJoin(project, eq(project.id, machineToken.projectId))
+			.where(
+				and(isNull(machineToken.revokedAt), notInternalToken(), inVisibleProjects(project, visible))
+			)
 	]);
 	return { providerKeys: Number(keys?.count ?? 0), activeTokens: Number(tokens?.count ?? 0) };
 }

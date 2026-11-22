@@ -1,5 +1,5 @@
 import { assert, describe, it, expect } from 'vitest';
-import { encrypt, decrypt, sha256, safeEqualHex } from '$lib/server/crypto';
+import { encrypt, decrypt, sha256, safeEqualHex } from '#lib/server/crypto.ts';
 
 describe('encrypt / decrypt', () => {
 	it('round-trips plaintext', () => {

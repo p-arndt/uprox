@@ -3,7 +3,10 @@
  * five layers, merged field-by-field so you can set a single limit anywhere
  * without duplicating everything else. Priority, most specific first:
  *
- *   token inline  →  token preset  →  service inline  →  service preset  →  default
+ *   token inline  →  environment inline  →  project inline  →  team inline  →  default
+ *
+ * Templates are not a layer: applying one copies its values into the inline
+ * fields of a form, so nothing here refers to them.
  *
  * Two field kinds behave differently:
  *
@@ -12,16 +15,16 @@
  *
  *   • Allowlist INTERSECTION (providers, models): every layer that sets a
  *     non-empty allowlist restricts further — a value must satisfy ALL of them.
- *     This keeps the long-standing "a token can only narrow, never widen"
- *     guarantee and extends it to services and presets.
+ *     A token can only narrow, never widen, what its project allows.
  *
- * Budgets are the exception to the cascade: the token cap, the service-wide
- * ceiling, and the instance-wide ceiling are different aggregation scopes (one
- * token vs all of a service's tokens vs all traffic), so all three are resolved
- * and all three are enforced — a request must stay within each that is set; see
- * resolveBudget / the gateway. The token and service budgets cascade only within
- * their own scope (inline → preset); the instance budget is a single value from
- * the settings singleton, carried straight through.
+ * Budgets are the exception to the cascade: the token cap, the environment
+ * ceiling, the project-wide ceiling, the team-wide ceiling and the instance-wide
+ * ceiling are different aggregation scopes (one token vs all of an environment's
+ * tokens vs all of a project's tokens vs all of a team's projects vs all traffic),
+ * so all of them are resolved and all of them are enforced — a request must stay
+ * within each that is set; see the gateway. Each budget is its own pool with no
+ * cascade: the instance budget is a single value from the settings singleton,
+ * carried straight through.
  *
  * explainEffectiveConfig is the one implementation; it also records which layer
  * supplied each value so the UI can show where a limit comes from. It lives
@@ -36,7 +39,7 @@ import {
 	type Sourced,
 	type SourcedBudget,
 	type SourcedList
-} from '$lib/features/policies/effective-config-view';
+} from '#lib/features/templates/effective-config-view.ts';
 
 export interface InstanceDefaults {
 	cacheTtlSeconds: number;
@@ -69,13 +72,15 @@ export interface ConfigLayerRow {
 
 /**
  * Input for {@link explainEffectiveConfig}. Without a token it explains a
- * service on its own (service inline → service preset → instance default).
+ * project (or an environment) on its own: environment inline → project inline →
+ * team inline → instance default.
  */
 export interface ExplainInput {
 	token?: ConfigLayerRow | null;
-	tokenPolicy?: ConfigLayerRow | null;
-	service: ConfigLayerRow;
-	servicePolicy: ConfigLayerRow | null;
+	environment?: ConfigLayerRow | null;
+	project: ConfigLayerRow;
+	/** the project's team; sits between the project and the instance defaults */
+	team?: ConfigLayerRow | null;
 	defaults: InstanceDefaults;
 }
 
@@ -119,7 +124,7 @@ function sourcedLists(
 	});
 }
 
-/** One budget scope: inline value first, then its preset; unset = 0 (unlimited). */
+/** One budget scope: its inline value; unset = 0 (unlimited). */
 function resolveBudget(layers: Layer[]): SourcedBudget {
 	return {
 		daily: firstNumber(layers, (r) => r.dailyBudgetUsd) ?? { value: 0, source: null },
@@ -134,11 +139,15 @@ function resolveBudget(layers: Layer[]): SourcedBudget {
 export function explainEffectiveConfig(input: ExplainInput): ExplainedConfig {
 	const { defaults } = input;
 	const tokenLayer = layer('token', input.token);
-	const tokenPresetLayer = layer('tokenPreset', input.tokenPolicy);
-	const serviceLayer = layer('service', input.service);
-	const servicePresetLayer = layer('servicePreset', input.servicePolicy);
+	const environmentLayer = layer('environment', input.environment);
+	// the project always exists, so its layer is never absent
+	const projectLayer: Layer = {
+		row: input.project,
+		source: { layer: 'project', name: input.project.name ?? null }
+	};
+	const teamLayer = layer('team', input.team);
 	// most specific first; the order decides the scalar overrides
-	const all = present([tokenLayer, tokenPresetLayer, serviceLayer, servicePresetLayer]);
+	const all = present([tokenLayer, environmentLayer, projectLayer, teamLayer]);
 	const instance: ConfigSource = { layer: 'instance', name: null };
 
 	return {
@@ -157,8 +166,12 @@ export function explainEffectiveConfig(input: ExplainInput): ExplainedConfig {
 			source: instance
 		},
 		// a token-level cap only exists when a token is in scope
-		tokenBudget: tokenLayer ? resolveBudget(present([tokenLayer, tokenPresetLayer])) : null,
-		serviceBudget: resolveBudget(present([serviceLayer, servicePresetLayer])),
+		tokenBudget: tokenLayer ? resolveBudget([tokenLayer]) : null,
+		// an environment pool only exists when an environment is in scope
+		environmentBudget: environmentLayer ? resolveBudget([environmentLayer]) : null,
+		projectBudget: resolveBudget([projectLayer]),
+		// a team pool only exists when the project has a team in scope
+		teamBudget: teamLayer ? resolveBudget([teamLayer]) : null,
 		// not a cascade — a single instance-wide value carried straight through
 		instanceBudget: {
 			daily: { value: defaults.dailyBudgetUsd, source: instance },
@@ -180,16 +193,31 @@ export const blankLayer = (name: string | null = null): ConfigLayerRow => ({
 });
 
 /**
- * What a token's or service's inline fields fall back to when left blank: the
- * cascade with that layer's inline values cleared (its preset still applies).
- * Feed the result through toInheritedLimits for the limits form.
+ * What a layer's inline fields fall back to when left blank: the cascade with
+ * that layer's inline values cleared. Feed the result through toInheritedLimits
+ * for the limits form.
  */
-export function explainInherited(input: ExplainInput, scope: 'token' | 'service'): ExplainedConfig {
-	if (scope === 'service') {
+export function explainInherited(
+	input: ExplainInput,
+	scope: 'token' | 'environment' | 'project' | 'team'
+): ExplainedConfig {
+	if (scope === 'project') {
 		return explainEffectiveConfig({
-			service: blankLayer(input.service.name),
-			servicePolicy: input.servicePolicy,
+			project: blankLayer(input.project.name),
+			team: input.team,
 			defaults: input.defaults
+		});
+	}
+	if (scope === 'team') {
+		return explainEffectiveConfig({
+			project: blankLayer(),
+			defaults: input.defaults
+		});
+	}
+	if (scope === 'environment') {
+		return explainEffectiveConfig({
+			...input,
+			environment: input.environment ? blankLayer(input.environment.name) : input.environment
 		});
 	}
 	return explainEffectiveConfig({
@@ -199,13 +227,16 @@ export function explainInherited(input: ExplainInput, scope: 'token' | 'service'
 }
 
 /**
- * A service row as the forms receive it: its inline layer plus its preset link.
- * Config columns are optional so callers holding only id/name still type-check;
- * a missing column counts as unset.
+ * A project row as the forms receive it: its inline layer plus its team. Config
+ * columns are optional so callers holding only id/name still type-check; a
+ * missing column counts as unset.
  */
-export type ServiceLayerRow = Partial<ConfigLayerRow> & { id: string; policyId?: string | null };
-/** A preset row as the forms receive it (same partial rule as ServiceLayerRow). */
-export type PresetLayerRow = Partial<ConfigLayerRow> & { id: string };
+export type ProjectLayerRow = Partial<ConfigLayerRow> & {
+	id: string;
+	teamId?: string | null;
+};
+/** A parent row (team or environment) as the forms receive it (same partial rule). */
+export type ParentLayerRow = Partial<ConfigLayerRow> & { id: string };
 
 function byId<T extends { id: string }>(
 	rows: T[],
@@ -216,24 +247,26 @@ function byId<T extends { id: string }>(
 }
 
 /**
- * What a token form's blank fields inherit for the currently selected service
- * and token preset. An unknown or blank service id (the server will create the
- * Default service) contributes nothing, so only the presets and instance apply.
+ * What a token form's blank fields inherit for the currently selected
+ * environment and project. An unknown or blank id (the server will create the
+ * Default project, or use its production environment) contributes nothing, so
+ * only the team and instance defaults apply.
  */
 export function inheritedForTokenForm(sel: {
-	serviceId: string;
-	policyId: string;
-	services: ServiceLayerRow[];
-	policies: PresetLayerRow[];
+	projectId: string;
+	environmentId?: string;
+	projects: ProjectLayerRow[];
+	environments?: ParentLayerRow[];
+	teams?: ParentLayerRow[];
 	defaults: InstanceDefaults;
 }): InheritedLimits {
-	const service = byId(sel.services, sel.serviceId);
+	const project = byId(sel.projects, sel.projectId);
 	const config = explainInherited(
 		{
 			token: blankLayer(),
-			tokenPolicy: byId(sel.policies, sel.policyId),
-			service: service ?? blankLayer(),
-			servicePolicy: byId(sel.policies, service?.policyId),
+			environment: byId(sel.environments ?? [], sel.environmentId),
+			project: project ?? blankLayer(),
+			team: byId(sel.teams ?? [], project?.teamId),
 			defaults: sel.defaults
 		},
 		'token'
@@ -241,19 +274,46 @@ export function inheritedForTokenForm(sel: {
 	return toInheritedLimits(config, 'token');
 }
 
-/** What a service form's blank fields inherit for the currently selected preset. */
-export function inheritedForServiceForm(sel: {
-	policyId: string;
-	policies: PresetLayerRow[];
+/**
+ * What an environment form's blank fields inherit: the project's inline limits,
+ * its team, then the instance defaults.
+ */
+export function inheritedForEnvironmentForm(sel: {
+	project: ProjectLayerRow;
+	teams?: ParentLayerRow[];
 	defaults: InstanceDefaults;
 }): InheritedLimits {
 	const config = explainInherited(
 		{
-			service: blankLayer(),
-			servicePolicy: byId(sel.policies, sel.policyId),
+			environment: blankLayer(),
+			project: { ...blankLayer(), ...sel.project },
+			team: byId(sel.teams ?? [], sel.project.teamId),
 			defaults: sel.defaults
 		},
-		'service'
+		'environment'
 	);
-	return toInheritedLimits(config, 'service');
+	return toInheritedLimits(config, 'environment');
+}
+
+/** What a team form's blank fields inherit: a team sits directly under the org, so the instance defaults. */
+export function inheritedForTeamForm(sel: { defaults: InstanceDefaults }): InheritedLimits {
+	const config = explainInherited({ project: blankLayer(), defaults: sel.defaults }, 'team');
+	return toInheritedLimits(config, 'team');
+}
+
+/** What a project form's blank fields inherit: its team, then the instance defaults. */
+export function inheritedForProjectForm(sel: {
+	teamId?: string;
+	teams?: ParentLayerRow[];
+	defaults: InstanceDefaults;
+}): InheritedLimits {
+	const config = explainInherited(
+		{
+			project: blankLayer(),
+			team: byId(sel.teams ?? [], sel.teamId),
+			defaults: sel.defaults
+		},
+		'project'
+	);
+	return toInheritedLimits(config, 'project');
 }

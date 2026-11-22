@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inlineFromForm, splitList } from '$lib/server/parse-config';
+import { inlineFromForm, splitList } from '#lib/server/parse-config.ts';
 
 function form(entries: [string, string][]): FormData {
 	const fd = new FormData();

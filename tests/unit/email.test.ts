@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml } from '$lib/server/email';
+import { escapeHtml } from '#lib/server/email.ts';
 
 /**
  * Regression for the email HTML-injection fix: values interpolated into the
  * invitation/budget-alert HTML bodies (inviter display name, org name, role,
- * service name, URLs) must be HTML-escaped so an attacker-influenceable name
+ * project name, URLs) must be HTML-escaped so an attacker-influenceable name
  * can't inject markup into the rendered email.
  */
 describe('escapeHtml (email HTML-injection guard)', () => {

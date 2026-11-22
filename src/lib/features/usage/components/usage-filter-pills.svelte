@@ -6,8 +6,8 @@
 		type UsageDimension,
 		type UsageFilter,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
-	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
+	} from '#lib/features/usage/group.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import X from '@lucide/svelte/icons/x';
 
 	// Active filter pills. Each removes just its own value; "Clear all" only

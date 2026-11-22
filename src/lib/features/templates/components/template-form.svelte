@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import { Separator } from '$lib/components/ui/separator/index.js';
-	import { Spinner } from '$lib/components/ui/spinner/index.js';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import InlineLimitsFields from '$lib/features/policies/components/inline-limits-fields.svelte';
-	import type { InlineLimitValues } from '$lib/features/policies/inline-limits';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Separator } from '#lib/components/ui/separator/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import InlineLimitsFields from '#lib/features/templates/components/inline-limits-fields.svelte';
+	import type { InlineLimitValues } from '#lib/features/templates/inline-limits.ts';
 
-	export interface PolicyFormValues {
+	export interface TemplateFormValues {
 		id?: string;
 		name: string;
 		allowedProviders: string[];
@@ -38,7 +38,7 @@
 		providers: { id: string; label: string }[];
 		action: string;
 		submitLabel: string;
-		values: PolicyFormValues;
+		values: TemplateFormValues;
 		/** prefixes field ids so create & edit forms don't collide in the DOM */
 		idPrefix: string;
 		/** known model ids for the allowed-models input */
@@ -51,7 +51,7 @@
 	const id = (field: string) => `${idPrefix}-${field}`;
 	let pending = $state(false);
 
-	// The shared access/limits fields are string-typed; a policy stores its rate &
+	// The shared access/limits fields are string-typed; a template stores its rate &
 	// budgets as numbers, so coerce for the initial render (submission is native).
 	const inlineValues: InlineLimitValues = untrack(() => ({
 		allowedProviders: values.allowedProviders,
@@ -98,7 +98,7 @@
 		values={inlineValues}
 		{idPrefix}
 		{modelSuggestions}
-		scope="policy"
+		scope="template"
 	/>
 
 	<FormError {message} />

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
-	import { formatMetric, type UsageMetric } from '$lib/features/usage/metric';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
+	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
 	import {
 		DONUT_CIRCUMFERENCE,
 		DONUT_RADIUS,
 		donutArcs,
 		donutSlices
-	} from '$lib/features/usage/donut';
+	} from '#lib/features/usage/donut.ts';
 
 	// A dimension's composition over the window: ring on the left, ranked
 	// direct-labelled values on the right. The label column is not decoration —

@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } from '$app/env/private';
 
 /** Escape a string for safe interpolation into an HTML email body/attribute. */
 export function escapeHtml(s: string): string {
@@ -18,17 +18,17 @@ export function escapeHtml(s: string): string {
  * Configure with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
  */
 export function smtpConfigured(): boolean {
-	return Boolean(env.SMTP_HOST);
+	return Boolean(SMTP_HOST);
 }
 
 async function getTransport() {
 	const { createTransport } = await import('nodemailer');
-	const port = Number(env.SMTP_PORT) || 587;
+	const port = Number(SMTP_PORT) || 587;
 	return createTransport({
-		host: env.SMTP_HOST,
+		host: SMTP_HOST,
 		port,
 		secure: port === 465,
-		auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined
+		auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined
 	});
 }
 
@@ -51,7 +51,7 @@ export async function sendInvitationEmail(data: InvitationEmail): Promise<void> 
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: data.to,
 			subject: `Join ${data.orgName} on uprox`,
 			text: `${inviter} to join ${data.orgName} on uprox as ${data.role}.\n\nAccept: ${data.inviteUrl}`,
@@ -70,63 +70,52 @@ export async function sendInvitationEmail(data: InvitationEmail): Promise<void> 
 	}
 }
 
-interface BudgetAlertEmail {
+interface NotificationEmail {
 	to: string[];
-	orgName: string;
-	/** what crossed the budget: a service name, or "Instance" for the org ceiling */
 	subject: string;
-	window: 'daily' | 'monthly';
-	level: 'warn' | 'over';
-	spentUsd: number;
-	budgetUsd: number;
-	pct: number;
-	/** absolute link to the usage dashboard, or null when ORIGIN isn't known */
-	usageUrl?: string | null;
+	/** the one-line headline, also the first line of the body */
+	headline: string;
+	/** optional detail under the headline, e.g. "Spend: $8.00 of $10.00" */
+	detail?: string | null;
+	/** absolute link to open, or null when ORIGIN isn't known */
+	link?: string | null;
 }
 
 /**
- * Notify org admins that a service has crossed its spend threshold. Shares the
- * same graceful-degradation contract as {@link sendInvitationEmail}: no-ops (with
- * a log line) when SMTP isn't configured, so the in-app banner remains the
- * source of truth in local/dev setups.
+ * Send one notification email to a list of recipients. Shares the graceful
+ * degradation contract of {@link sendInvitationEmail}: no-ops (with a log line)
+ * when SMTP isn't configured, so the in-app inbox stays the source of truth in
+ * local and dev setups.
  */
-export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<void> {
+export async function sendNotificationEmail(data: NotificationEmail): Promise<void> {
 	const recipients = data.to.filter(Boolean);
 	if (recipients.length === 0) return;
 
-	const money = (n: number) => `$${n.toFixed(2)}`;
-	const headline =
-		data.level === 'over'
-			? `${data.subject} is over its ${data.window} budget`
-			: `${data.subject} has reached ${data.pct}% of its ${data.window} budget`;
-
 	if (!smtpConfigured()) {
 		console.log(
-			`[email] SMTP not configured; budget alert for ${recipients.join(', ')}: ${headline}`
+			`[email] SMTP not configured; notification for ${recipients.join(', ')}: ${data.headline}`
 		);
 		return;
 	}
 
-	const link = data.usageUrl ? `\n\nView usage: ${data.usageUrl}` : '';
-	const linkHtml = data.usageUrl
-		? `<p><a href="${escapeHtml(data.usageUrl)}">View usage dashboard</a></p>`
-		: '';
+	const detailText = data.detail ? `\n\n${data.detail}` : '';
+	const linkText = data.link ? `\n\nOpen: ${data.link}` : '';
+	const detailHtml = data.detail ? `<p>${escapeHtml(data.detail)}</p>` : '';
+	const linkHtml = data.link ? `<p><a href="${escapeHtml(data.link)}">Open in uprox</a></p>` : '';
 
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: recipients,
-			subject: `[uprox] ${headline}`,
-			text: `${headline} in ${data.orgName}.\n\nSpend: ${money(data.spentUsd)} of ${money(data.budgetUsd)} (${data.pct}%).${link}`,
-			html: `<p><strong>${escapeHtml(headline)}</strong> in ${escapeHtml(data.orgName)}.</p>
-<p>Spend: <strong>${escapeHtml(money(data.spentUsd))}</strong> of ${escapeHtml(money(data.budgetUsd))} (${escapeHtml(String(data.pct))}%).</p>
-${linkHtml}`
+			subject: `[uprox] ${data.subject}`,
+			text: `${data.headline}${detailText}${linkText}`,
+			html: `<p><strong>${escapeHtml(data.headline)}</strong></p>${detailHtml}${linkHtml}`
 		});
 	} catch (err) {
 		const reason = err instanceof Error ? err.message : String(err);
 		console.error(
-			`[email] Failed to send budget alert to ${recipients.join(', ')} (${reason}): ${headline}`
+			`[email] Failed to send notification to ${recipients.join(', ')} (${reason}): ${data.subject}`
 		);
 	}
 }

@@ -3,7 +3,8 @@
  * inline, and which results become toasts instead.
  */
 
-export type TokenAction = 'create' | 'update' | 'reveal' | 'revoke' | 'delete';
+export type TokenAction =
+	'create' | 'update' | 'reveal' | 'revoke' | 'delete' | 'promote' | 'rotate';
 
 /** The shape every token action returns (success or `fail(...)` data). */
 export interface TokenActionResult {
@@ -31,7 +32,10 @@ const SUCCESS: Record<TokenAction, ((name?: string) => string) | null> = {
 	// the secret dialog opening is the feedback; a toast on top would be noise
 	reveal: null,
 	revoke: (name) => (name ? `Token “${name}” revoked` : 'Token revoked'),
-	delete: (name) => (name ? `Token “${name}” deleted` : 'Token deleted')
+	delete: (name) => (name ? `Token “${name}” deleted` : 'Token deleted'),
+	promote: (name) => (name ? `Token “${name}” moved into a project` : 'Token moved into a project'),
+	// the secret dialog that opens with the new token is the feedback
+	rotate: null
 };
 
 export type Toast = { kind: 'success' | 'error'; message: string };
@@ -52,7 +56,7 @@ export function actionToast(
 	return message ? { kind: 'success', message } : null;
 }
 
-/** `url` minus one search param, for dropping one-shot params like `?service=`. */
+/** `url` minus one search param, for dropping one-shot params like `?project=`. */
 export function withoutSearchParam(url: URL, key: string): URL {
 	const next = new URL(url);
 	next.searchParams.delete(key);

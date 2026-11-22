@@ -1,8 +1,9 @@
 /** Period-over-period spend movers. */
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
-import type { DimensionUsageRow, UsageMover } from '$lib/features/usage/types';
-import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
+import type { Visibility } from '#lib/server/usage-queries/predicates.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageDimension, UsageFilter } from '#lib/features/usage/group.ts';
+import type { DimensionUsageRow, UsageMover } from '#lib/features/usage/types.ts';
+import { orgUsageByDimension } from '#lib/server/usage-queries/by-dimension.ts';
 
 /**
  * The series whose spend moved most between the selected window and the
@@ -19,15 +20,25 @@ export async function orgTopMovers(
 	dim: UsageDimension,
 	opts: {
 		filters?: UsageFilter[];
-		serviceId?: string;
-		tokenId?: string;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
 		limit?: number;
 		/** precomputed unlimited rankings for `range` / `prevRange`, when available */
 		current?: DimensionUsageRow[];
 		previous?: DimensionUsageRow[];
-	} = {}
+	}
 ): Promise<UsageMover[]> {
-	const byDim = { filters: opts.filters, serviceId: opts.serviceId, tokenId: opts.tokenId };
+	const byDim = {
+		visible: opts.visible,
+		filters: opts.filters,
+		projectId: opts.projectId,
+		tokenId: opts.tokenId,
+		teamId: opts.teamId,
+		environmentId: opts.environmentId
+	};
 	const [current, previous] = await Promise.all([
 		opts.current ?? orgUsageByDimension(range, dim, byDim),
 		opts.previous ?? orgUsageByDimension(prevRange, dim, byDim)

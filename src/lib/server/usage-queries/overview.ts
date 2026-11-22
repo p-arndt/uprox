@@ -1,21 +1,62 @@
 /** Headline stats and the daily sparkline for the overview page. */
-import { isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { service, machineToken, providerSecret, auditLog } from '$lib/server/db/schema';
-import { mapOrgStats } from '$lib/server/usage-queries/row-mapping';
+import { and, asc, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { project, machineToken, providerSecret, auditLog } from '#lib/server/db/schema.ts';
+import { mapOrgStats } from '#lib/server/usage-queries/row-mapping.ts';
+import {
+	narrowConds,
+	narrowSql,
+	usageConds,
+	visibleTeamsSql,
+	type UsageNarrow,
+	type Visibility
+} from '#lib/server/usage-queries/predicates.ts';
+import { inVisibleProjects, inVisibleAudit } from '#lib/server/visibility.ts';
+import { notInternalToken } from '#lib/server/tokens.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
 
-/** Aggregate dashboard stats for the overview page. */
-export async function orgStats() {
+/**
+ * The project-table predicates of a narrowing. A scope names a team or a project;
+ * an environment always comes with its project, so it needs no column of its own here.
+ */
+function projectNarrowConds(narrow: UsageNarrow) {
+	return [
+		narrow.teamId ? eq(project.teamId, narrow.teamId) : undefined,
+		narrow.projectId ? eq(project.id, narrow.projectId) : undefined
+	];
+}
+
+/** The token-table predicates of a narrowing, for tokens joined to their project. */
+function tokenNarrowConds(narrow: UsageNarrow) {
+	return [
+		narrow.teamId ? eq(project.teamId, narrow.teamId) : undefined,
+		narrow.projectId ? eq(machineToken.projectId, narrow.projectId) : undefined,
+		narrow.environmentId ? eq(machineToken.environmentId, narrow.environmentId) : undefined
+	];
+}
+
+/** Aggregate dashboard stats for the overview page, for the visible teams. */
+export async function orgStats(visible: Visibility | null, narrow: UsageNarrow = {}) {
 	const [counts] = await db
 		.select({
-			services: sql<number>`count(distinct ${service.id})`
+			projects: sql<number>`count(distinct ${project.id})`
 		})
-		.from(service)
-		.where(isNull(service.deletedAt));
+		.from(project)
+		.where(
+			and(
+				isNull(project.deletedAt),
+				inVisibleProjects(project, visible),
+				...projectNarrowConds(narrow)
+			)
+		);
 
 	const [tokenCount] = await db
 		.select({ active: sql<number>`count(*) filter (where ${machineToken.revokedAt} is null)` })
-		.from(machineToken);
+		.from(machineToken)
+		.innerJoin(project, eq(project.id, machineToken.projectId))
+		.where(
+			and(notInternalToken(), inVisibleProjects(project, visible), ...tokenNarrowConds(narrow))
+		);
 
 	const [providerCount] = await db.select({ count: sql<number>`count(*)` }).from(providerSecret);
 
@@ -44,11 +85,17 @@ export async function orgStats() {
 			embeddingInputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}) filter (where ${auditLog.model} ilike '%embedding%'), 0)::bigint`
 		})
 		.from(auditLog)
-		.where(sql`${auditLog.action} like 'gateway.%'`);
+		.where(
+			and(
+				sql`${auditLog.action} like 'gateway.%'`,
+				visibleTeamsSql(visible),
+				...narrowConds(narrow)
+			)
+		);
 
 	return mapOrgStats(
 		{
-			services: counts?.services,
+			projects: counts?.projects,
 			providers: providerCount?.count,
 			activeTokens: tokenCount?.active
 		},
@@ -67,7 +114,11 @@ export interface DailyStat {
  * Per-day gateway traffic for the last `days` days, including empty days so the
  * overview sparkline keeps a steady width. Returned oldest-first.
  */
-export async function orgDailyStats(days = 14): Promise<DailyStat[]> {
+export async function orgDailyStats(
+	days: number,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {}
+): Promise<DailyStat[]> {
 	const rows = await db.execute<{
 		day: string;
 		requests: number;
@@ -87,6 +138,7 @@ export async function orgDailyStats(days = 14): Promise<DailyStat[]> {
 		left join ${auditLog}
 			on ${auditLog.createdAt}::date = d.day::date
 			and ${auditLog.action} like 'gateway.%'
+			and ${visibleTeamsSql(visible)}${narrowSql(narrow)}
 		group by d.day
 		order by d.day asc
 	`);
@@ -97,4 +149,104 @@ export async function orgDailyStats(days = 14): Promise<DailyStat[]> {
 		denied: Number(r.denied ?? 0),
 		costUsd: Number(r.cost ?? 0)
 	}));
+}
+
+/** Cache hits in the window, valued at the upstream cost they avoided. */
+export async function cacheSavedUsd(
+	range: ResolvedRange,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {}
+): Promise<number> {
+	const [row] = await db
+		.select({ saved: sql<string>`coalesce(sum(${auditLog.savedUsd}), 0)::text` })
+		.from(auditLog)
+		.where(and(...usageConds(range, visible, narrow)));
+	return Number(row?.saved ?? 0);
+}
+
+export interface RecentGatewayRow {
+	id: string;
+	createdAt: Date;
+	status: string;
+	statusCode: number | null;
+	projectName: string | null;
+	model: string | null;
+	inputTokens: number | null;
+	outputTokens: number | null;
+	costUsd: string | null;
+	latencyMs: number | null;
+}
+
+/**
+ * The newest gateway requests, newest first. Ordered on `created_at` so the
+ * partial gateway index answers it by walking backwards and stopping at `limit`.
+ */
+export async function recentGatewayRequests(
+	limit: number,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {}
+): Promise<RecentGatewayRow[]> {
+	return db
+		.select({
+			id: auditLog.id,
+			createdAt: auditLog.createdAt,
+			status: auditLog.status,
+			statusCode: auditLog.statusCode,
+			projectName: project.name,
+			model: auditLog.model,
+			inputTokens: auditLog.inputTokens,
+			outputTokens: auditLog.outputTokens,
+			costUsd: sql<string | null>`${auditLog.costUsd}::text`,
+			latencyMs: auditLog.latencyMs
+		})
+		.from(auditLog)
+		.leftJoin(project, eq(project.id, auditLog.projectId))
+		.where(
+			and(sql`${auditLog.action} like 'gateway.%'`, inVisibleAudit(visible), ...narrowConds(narrow))
+		)
+		.orderBy(desc(auditLog.createdAt))
+		.limit(limit);
+}
+
+export interface ExpiringTokenRow {
+	id: string;
+	name: string;
+	expiresAt: Date;
+}
+
+/**
+ * Active tokens of live projects that expire inside `(now, until]`. Revoked and
+ * already expired tokens are left out: the first is handled, the second no longer
+ * works and is not something to renew in advance.
+ */
+export async function tokensExpiringBetween(
+	now: Date,
+	until: Date,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {}
+): Promise<ExpiringTokenRow[]> {
+	const rows = await db
+		.select({
+			id: machineToken.id,
+			name: machineToken.name,
+			expiresAt: machineToken.expiresAt
+		})
+		.from(machineToken)
+		.innerJoin(project, eq(project.id, machineToken.projectId))
+		.where(
+			and(
+				isNull(machineToken.revokedAt),
+				isNull(project.deletedAt),
+				gt(machineToken.expiresAt, now),
+				lte(machineToken.expiresAt, until),
+				notInternalToken(),
+				inVisibleProjects(project, visible),
+				...tokenNarrowConds(narrow)
+			)
+		)
+		.orderBy(asc(machineToken.expiresAt))
+		.limit(50);
+	return rows.flatMap((r) =>
+		r.expiresAt ? [{ id: r.id, name: r.name, expiresAt: r.expiresAt }] : []
+	);
 }

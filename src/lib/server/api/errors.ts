@@ -6,8 +6,8 @@
  * the legacy `message` field SvelteKit used to send, so existing clients that read
  * it keep working.
  */
-import { isHttpError, isRedirect, json, type RequestEvent } from '@sveltejs/kit';
-import { isRecord } from '$lib/server/json';
+import { isHttpError, isRedirect, type RequestEvent } from '@sveltejs/kit';
+import { isRecord } from '#lib/server/json.ts';
 
 export interface ApiErrorBody {
 	error: string;
@@ -38,7 +38,7 @@ export function notFound(message = 'Not found'): ApiError {
 
 /** Postgres SQLSTATE codes that are caused by the request, not the server. */
 const PG_CLIENT_ERRORS: Record<string, { status: number; message: string }> = {
-	// foreign_key_violation: e.g. a policyId that does not exist
+	// foreign_key_violation: e.g. a providerSecretId that does not exist
 	'23503': { status: 400, message: 'Referenced record does not exist' },
 	// unique_violation
 	'23505': { status: 409, message: 'Conflicts with an existing record' },
@@ -57,7 +57,7 @@ export function pgErrorCode(err: unknown): string | undefined {
 }
 
 function body(status: number, payload: ApiErrorBody): Response {
-	return json(payload, { status });
+	return Response.json(payload, { status });
 }
 
 /**

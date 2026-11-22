@@ -1,12 +1,12 @@
-import { building, dev } from '$app/environment';
-import { auth } from '$lib/server/auth';
-import { connectionOptions, db } from '$lib/server/db';
-import { gatewayError } from '$lib/server/gateway';
-import { seedDefaultModelPrices } from '$lib/server/pricing';
-import { isSetupComplete } from '$lib/server/setup';
-import { redirect, text, type Handle } from '@sveltejs/kit';
-import { type ServerInit } from '@sveltejs/kit';
-import { sequence } from '@sveltejs/kit/hooks';
+import { redirect } from '@sveltejs/kit';
+import { building, dev } from '$app/env';
+import { auth } from '#lib/server/auth.ts';
+import { connectionOptions, db } from '#lib/server/db/index.ts';
+import { gatewayError } from '#lib/server/gateway/index.ts';
+import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
+import { isSetupComplete } from '#lib/server/setup.ts';
+import { startNotificationSweep } from '#lib/server/notifications/sweep.ts';
+import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -54,6 +54,9 @@ export const init: ServerInit = async () => {
 	} finally {
 		await lockClient.end({ timeout: 5 });
 	}
+
+	// after migrations: the sweep reads the notification tables and the audit log
+	startNotificationSweep();
 };
 
 /**
@@ -66,7 +69,7 @@ const GATEWAY_PREFIXES = ['/v1/', '/v1beta/', '/openai/'];
 /**
  * Same-origin CSRF guard for the cookie-authenticated dashboard.
  *
- * SvelteKit's built-in origin check is disabled in svelte.config.js
+ * SvelteKit's built-in origin check is disabled in vite.config.ts
  * (`csrf.trustedOrigins: ['*']`) because the gateway surface (/v1, /v1beta, /openai) must
  * accept `multipart/form-data` uploads — e.g. audio transcription — from
  * server-to-server API clients that send no `Origin` header; the built-in guard
@@ -97,7 +100,9 @@ const handleCsrf: Handle = async ({ event, resolve }) => {
 	const { request, url } = event;
 	const isGateway = GATEWAY_PREFIXES.some((p) => url.pathname.startsWith(p));
 	if (!dev && !isGateway && isFormPost(request) && request.headers.get('origin') !== url.origin) {
-		return text(`Cross-site ${request.method} form submissions are forbidden`, { status: 403 });
+		return new Response(`Cross-site ${request.method} form submissions are forbidden`, {
+			status: 403
+		});
 	}
 	return resolve(event);
 };
@@ -211,8 +216,30 @@ const handleGatewayNotFound: Handle = async ({ event, resolve }) => {
 	);
 };
 
+/**
+ * Dashboard pages that were renamed keep their old URLs alive as permanent
+ * redirects. Bookmarks and links in other tools would otherwise hit the 404 page.
+ */
+const LEGACY_PAGE_REDIRECTS: Array<[RegExp, string]> = [
+	[/^\/app\/services(\/.*)?$/, '/app/projects$1'],
+	[/^\/app\/policies(\/.*)?$/, '/app/templates$1'],
+	[/^\/app\/pricing(\/.*)?$/, '/app/models$1']
+];
+
+const handleLegacyPages: Handle = async ({ event, resolve }) => {
+	const { pathname, search } = event.url;
+	for (const [pattern, target] of LEGACY_PAGE_REDIRECTS) {
+		if (pattern.test(pathname)) {
+			const location = pathname.replace(pattern, target) + search;
+			return new Response(null, { status: 308, headers: { location } });
+		}
+	}
+	return resolve(event);
+};
+
 export const handle: Handle = sequence(
 	handleAccessLog,
+	handleLegacyPages,
 	handleCsrf,
 	handleGatewayNotFound,
 	handleSetup,

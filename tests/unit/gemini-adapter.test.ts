@@ -9,7 +9,7 @@ import {
 	mapUsage,
 	streamGeminiToOpenAi,
 	parseGeminiAction
-} from '$lib/server/adapters/gemini';
+} from '#lib/server/adapters/gemini.ts';
 
 /** Build a ReadableStream<Uint8Array> from string chunks (a fake upstream SSE). */
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {

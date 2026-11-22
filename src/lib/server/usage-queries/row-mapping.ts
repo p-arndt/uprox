@@ -3,9 +3,9 @@
  * back as numbers, numeric strings (`numeric`, `bigint`) or NULL; these helpers
  * normalise them in one place, which keeps the query functions about SQL.
  */
-import { cacheRate } from '$lib/features/usage/cache-rate';
-import type { GroupedSeries, UsageTotals } from '$lib/features/usage/types';
-import { latencyPercentiles, type LatencyBucket } from '$lib/server/usage-queries/latency';
+import { cacheRate } from '#lib/features/usage/cache-rate.ts';
+import type { GroupedSeries, UsageTotals } from '#lib/features/usage/types.ts';
+import { latencyPercentiles, type LatencyBucket } from '#lib/server/usage-queries/latency.ts';
 
 /** An aggregate as the driver returns it. */
 export type Aggregate = number | string | null | undefined;
@@ -21,6 +21,7 @@ export interface TotalsRow {
 	inputTokens: Aggregate;
 	outputTokens: Aggregate;
 	savedInputTokens: Aggregate;
+	savedUsd: Aggregate;
 	providerCachedTokens: Aggregate;
 	embeddingInputTokens: Aggregate;
 	embeddingOutputTokens: Aggregate;
@@ -41,6 +42,7 @@ export function mapTotalsRow(
 		inputTokens: num(r.inputTokens),
 		outputTokens: num(r.outputTokens),
 		savedInputTokens: num(r.savedInputTokens),
+		savedUsd: num(r.savedUsd),
 		providerCachedTokens: num(r.providerCachedTokens),
 		embeddingInputTokens: num(r.embeddingInputTokens),
 		embeddingOutputTokens: num(r.embeddingOutputTokens)
@@ -63,7 +65,7 @@ export interface OrgTrafficRow {
 
 /** The overview page's stats from the entity counts and the all-time traffic row. */
 export function mapOrgStats(
-	counts: { services: Aggregate; providers: Aggregate; activeTokens: Aggregate },
+	counts: { projects: Aggregate; providers: Aggregate; activeTokens: Aggregate },
 	traffic: Partial<OrgTrafficRow> | undefined
 ) {
 	const t = traffic ?? {};
@@ -82,7 +84,7 @@ export function mapOrgStats(
 	});
 
 	return {
-		services: num(counts.services),
+		projects: num(counts.projects),
 		providers: num(counts.providers),
 		activeTokens: num(counts.activeTokens),
 		requests: total,

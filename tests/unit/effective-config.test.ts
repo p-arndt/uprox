@@ -5,11 +5,11 @@ import {
 	resolveEffectiveConfig,
 	type ExplainInput,
 	type ResolveInput
-} from '$lib/server/effective-config';
+} from '#lib/server/effective-config.ts';
 
 // Loose row builders — resolveEffectiveConfig only reads the config columns, so
 // we cast partial literals to the row types to keep the cases readable.
-const svc = (over: Record<string, unknown> = {}) =>
+const proj = (over: Record<string, unknown> = {}) =>
 	({
 		allowedProviders: null,
 		allowedModels: null,
@@ -19,7 +19,7 @@ const svc = (over: Record<string, unknown> = {}) =>
 		monthlyBudgetUsd: null,
 		cacheTtlSeconds: null,
 		...over
-	}) as unknown as ResolveInput['service'];
+	}) as unknown as ResolveInput['project'];
 
 const tok = (over: Record<string, unknown> = {}) =>
 	({
@@ -33,17 +33,17 @@ const tok = (over: Record<string, unknown> = {}) =>
 		...over
 	}) as unknown as ResolveInput['token'];
 
-const preset = (over: Record<string, unknown> = {}) =>
+const env = (over: Record<string, unknown> = {}) =>
 	({
-		allowedProviders: [],
-		allowedModels: [],
+		allowedProviders: null,
+		allowedModels: null,
 		preferredProvider: null,
-		rateLimitPerMinute: 0,
-		dailyBudgetUsd: '0',
-		monthlyBudgetUsd: '0',
+		rateLimitPerMinute: null,
+		dailyBudgetUsd: null,
+		monthlyBudgetUsd: null,
 		cacheTtlSeconds: null,
 		...over
-	}) as unknown as NonNullable<ResolveInput['tokenPolicy']>;
+	}) as unknown as ResolveInput['environment'];
 
 const defaults = {
 	cacheTtlSeconds: 60,
@@ -54,9 +54,8 @@ const defaults = {
 const resolve = (over: Partial<ResolveInput> = {}) =>
 	resolveEffectiveConfig({
 		token: tok(),
-		service: svc(),
-		tokenPolicy: null,
-		servicePolicy: null,
+		environment: env(),
+		project: proj(),
 		defaults,
 		...over
 	});
@@ -68,54 +67,47 @@ describe('scalar override cascade (first defined wins)', () => {
 		expect(eff.cacheTtlSeconds).toBe(60);
 	});
 
-	it('a service inline value overrides its preset and the default', () => {
-		const eff = resolve({
-			service: svc({ rateLimitPerMinute: 30 }),
-			servicePolicy: preset({ rateLimitPerMinute: 99 })
-		});
-		expect(eff.rateLimitPerMinute).toBe(30);
-	});
-
-	it('a token inline value outranks everything below it', () => {
+	it('a token inline value outranks the environment and the project', () => {
 		const eff = resolve({
 			token: tok({ rateLimitPerMinute: 10 }),
-			tokenPolicy: preset({ rateLimitPerMinute: 20 }),
-			service: svc({ rateLimitPerMinute: 30 }),
-			servicePolicy: preset({ rateLimitPerMinute: 40 })
+			environment: env({ rateLimitPerMinute: 20 }),
+			project: proj({ rateLimitPerMinute: 30 })
 		});
 		expect(eff.rateLimitPerMinute).toBe(10);
 	});
 
-	it('a token preset outranks the service layers', () => {
+	it('an environment inline value sits between the token and the project', () => {
 		const eff = resolve({
-			tokenPolicy: preset({ rateLimitPerMinute: 20 }),
-			service: svc({ rateLimitPerMinute: 30 })
+			environment: env({ rateLimitPerMinute: 15, preferredProvider: 'azure' }),
+			project: proj({ rateLimitPerMinute: 30, preferredProvider: 'openai' })
 		});
-		expect(eff.rateLimitPerMinute).toBe(20);
+		expect(eff.rateLimitPerMinute).toBe(15);
+		expect(eff.preferredProvider).toBe('azure');
 	});
 
 	it('treats an explicit 0 as a real override (unlimited), not "unset"', () => {
 		const eff = resolve({
 			token: tok({ rateLimitPerMinute: 0 }),
-			service: svc({ rateLimitPerMinute: 30 })
+			project: proj({ rateLimitPerMinute: 30 })
 		});
 		expect(eff.rateLimitPerMinute).toBe(0);
 	});
 
 	it('cache TTL of 0 (force off) overrides the non-zero instance default', () => {
-		const eff = resolve({ service: svc({ cacheTtlSeconds: 0 }) });
+		const eff = resolve({ project: proj({ cacheTtlSeconds: 0 }) });
 		expect(eff.cacheTtlSeconds).toBe(0);
 	});
 });
 
 describe('allowlist intersection', () => {
-	it('collects only the non-empty lists across all layers', () => {
+	it('collects only the non-empty lists across the layers', () => {
 		const eff = resolve({
 			token: tok({ allowedModels: ['gpt-4o'] }),
-			service: svc({ allowedModels: [] }), // empty contributes nothing
-			servicePolicy: preset({ allowedModels: ['gpt-4o', 'gpt-4o-mini'] })
+			environment: env({ allowedProviders: ['azure'] }),
+			project: proj({ allowedModels: [], allowedProviders: ['openai', 'azure'] })
 		});
-		expect(eff.modelLists).toEqual([['gpt-4o'], ['gpt-4o', 'gpt-4o-mini']]);
+		expect(eff.modelLists).toEqual([['gpt-4o']]);
+		expect(eff.providerLists).toEqual([['azure'], ['openai', 'azure']]);
 	});
 
 	it('produces no lists when every layer is empty/null (allow all)', () => {
@@ -125,46 +117,42 @@ describe('allowlist intersection', () => {
 });
 
 describe('dual budgets', () => {
-	it('resolves the token bucket from token inline then token preset', () => {
+	it('resolves the token bucket from the token inline value only', () => {
 		const eff = resolve({
 			token: tok({ dailyBudgetUsd: '5' }),
-			tokenPolicy: preset({ dailyBudgetUsd: '99' }),
-			service: svc({ dailyBudgetUsd: '100' })
+			project: proj({ dailyBudgetUsd: '100' })
 		});
 		expect(eff.tokenBudget.dailyBudgetUsd).toBe(5);
-		// the token bucket never inherits from the service scope
-		expect(eff.serviceBudget.dailyBudgetUsd).toBe(100);
+		// the token bucket never inherits from the project scope
+		expect(eff.projectBudget.dailyBudgetUsd).toBe(100);
 	});
 
 	it('defaults each budget to 0 (unlimited) when unset', () => {
 		const eff = resolve();
 		expect(eff.tokenBudget).toEqual({ dailyBudgetUsd: 0, monthlyBudgetUsd: 0 });
-		expect(eff.serviceBudget).toEqual({ dailyBudgetUsd: 0, monthlyBudgetUsd: 0 });
+		expect(eff.projectBudget).toEqual({ dailyBudgetUsd: 0, monthlyBudgetUsd: 0 });
 	});
 
-	it('keeps the token and service budgets independent', () => {
+	it('keeps the environment, project and token budgets independent', () => {
 		const eff = resolve({
 			token: tok({ monthlyBudgetUsd: '20' }),
-			service: svc({ monthlyBudgetUsd: '500' })
+			environment: env({ monthlyBudgetUsd: '75' }),
+			project: proj({ monthlyBudgetUsd: '500' })
 		});
 		expect(eff.tokenBudget.monthlyBudgetUsd).toBe(20);
-		expect(eff.serviceBudget.monthlyBudgetUsd).toBe(500);
+		expect(eff.environmentBudget.monthlyBudgetUsd).toBe(75);
+		expect(eff.projectBudget.monthlyBudgetUsd).toBe(500);
 	});
 
 	it('carries the instance budget straight from the defaults (no cascade)', () => {
 		const eff = resolve({
 			defaults: { ...defaults, dailyBudgetUsd: 250, monthlyBudgetUsd: 4000 },
-			// token/service budgets stay independent of the instance ceiling
 			token: tok({ dailyBudgetUsd: '5' }),
-			service: svc({ dailyBudgetUsd: '100' })
+			project: proj({ dailyBudgetUsd: '100' })
 		});
 		expect(eff.instanceBudget).toEqual({ dailyBudgetUsd: 250, monthlyBudgetUsd: 4000 });
 		expect(eff.tokenBudget.dailyBudgetUsd).toBe(5);
-		expect(eff.serviceBudget.dailyBudgetUsd).toBe(100);
-	});
-
-	it('defaults the instance budget to 0 (unlimited) when unset', () => {
-		expect(resolve().instanceBudget).toEqual({ dailyBudgetUsd: 0, monthlyBudgetUsd: 0 });
+		expect(eff.projectBudget.dailyBudgetUsd).toBe(100);
 	});
 });
 
@@ -173,25 +161,23 @@ describe('explainEffectiveConfig (provenance)', () => {
 	const full = (over: Partial<ExplainInput> = {}) =>
 		explainEffectiveConfig({
 			token: named(tok(), 'ci-bot'),
-			tokenPolicy: null,
-			service: named(svc(), 'billing'),
-			servicePolicy: null,
+			project: named(proj(), 'billing'),
 			defaults,
 			...over
 		});
 
 	it('names the layer a scalar came from', () => {
 		const eff = full({
-			service: named(svc({ rateLimitPerMinute: 60 }), 'billing'),
-			tokenPolicy: named(preset({ rateLimitPerMinute: null, cacheTtlSeconds: 300 }), 'Strict')
+			environment: named(env({ cacheTtlSeconds: 300 }), 'staging'),
+			project: named(proj({ rateLimitPerMinute: 60 }), 'billing')
 		});
 		expect(eff.rateLimitPerMinute).toEqual({
 			value: 60,
-			source: { layer: 'service', name: 'billing' }
+			source: { layer: 'project', name: 'billing' }
 		});
 		expect(eff.cacheTtlSeconds).toEqual({
 			value: 300,
-			source: { layer: 'tokenPreset', name: 'Strict' }
+			source: { layer: 'environment', name: 'staging' }
 		});
 	});
 
@@ -205,11 +191,11 @@ describe('explainEffectiveConfig (provenance)', () => {
 	it('lists every contributing allowlist layer', () => {
 		const eff = full({
 			token: named(tok({ allowedProviders: ['openai'] }), 'ci-bot'),
-			servicePolicy: named(preset({ allowedProviders: ['openai', 'anthropic'] }), 'Default')
+			project: named(proj({ allowedProviders: ['openai', 'anthropic'] }), 'billing')
 		});
 		expect(eff.providers).toEqual([
 			{ values: ['openai'], source: { layer: 'token', name: 'ci-bot' } },
-			{ values: ['openai', 'anthropic'], source: { layer: 'servicePreset', name: 'Default' } }
+			{ values: ['openai', 'anthropic'], source: { layer: 'project', name: 'billing' } }
 		]);
 		expect(eff.models).toEqual([]);
 	});
@@ -217,44 +203,41 @@ describe('explainEffectiveConfig (provenance)', () => {
 	it('sources each budget scope separately', () => {
 		const eff = full({
 			token: named(tok({ dailyBudgetUsd: '5' }), 'ci-bot'),
-			servicePolicy: named(preset({ monthlyBudgetUsd: '500' }), 'Default')
+			project: named(proj({ monthlyBudgetUsd: '500' }), 'billing')
 		});
 		expect(eff.tokenBudget?.daily).toEqual({
 			value: 5,
 			source: { layer: 'token', name: 'ci-bot' }
 		});
 		expect(eff.tokenBudget?.monthly).toEqual({ value: 0, source: null });
-		expect(eff.serviceBudget.monthly.source).toEqual({ layer: 'servicePreset', name: 'Default' });
+		expect(eff.projectBudget.monthly.source).toEqual({ layer: 'project', name: 'billing' });
 	});
 
-	it('explains a service on its own without a token budget', () => {
+	it('explains a project on its own without a token budget', () => {
 		const eff = explainEffectiveConfig({
-			service: named(svc({ rateLimitPerMinute: 30 }), 'billing'),
-			servicePolicy: null,
+			project: named(proj({ rateLimitPerMinute: 30 }), 'billing'),
 			defaults
 		});
 		expect(eff.tokenBudget).toBeNull();
-		expect(eff.rateLimitPerMinute.source).toEqual({ layer: 'service', name: 'billing' });
+		expect(eff.rateLimitPerMinute.source).toEqual({ layer: 'project', name: 'billing' });
 	});
 
 	it('explainInherited clears only the edited layer inline values', () => {
 		const input: ExplainInput = {
 			token: named(tok({ rateLimitPerMinute: 5, dailyBudgetUsd: '1' }), 'ci-bot'),
-			tokenPolicy: named(preset({ dailyBudgetUsd: '3' }), 'Strict'),
-			service: named(svc({ rateLimitPerMinute: 60 }), 'billing'),
-			servicePolicy: null,
+			environment: named(env({ rateLimitPerMinute: 9 }), 'staging'),
+			project: named(proj({ rateLimitPerMinute: 60, dailyBudgetUsd: '50' }), 'billing'),
 			defaults
 		};
 		const inherited = explainInherited(input, 'token');
-		// a preset's rate of 0 is a set value, so it still wins over the service
 		expect(inherited.rateLimitPerMinute).toEqual({
-			value: 0,
-			source: { layer: 'tokenPreset', name: 'Strict' }
+			value: 9,
+			source: { layer: 'environment', name: 'staging' }
 		});
-		expect(inherited.tokenBudget?.daily.value).toBe(3);
+		expect(inherited.tokenBudget?.daily.value).toBe(0);
 
-		const svcInherited = explainInherited(input, 'service');
-		expect(svcInherited.rateLimitPerMinute).toEqual({ value: 0, source: null });
-		expect(svcInherited.tokenBudget).toBeNull();
+		const projectInherited = explainInherited(input, 'project');
+		expect(projectInherited.rateLimitPerMinute).toEqual({ value: 0, source: null });
+		expect(projectInherited.tokenBudget).toBeNull();
 	});
 });

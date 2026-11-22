@@ -1,27 +1,31 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import { Switch } from '$lib/components/ui/switch/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import UsageStackedChart from '$lib/features/usage/components/usage-stacked-chart.svelte';
-	import UsageLegend from '$lib/features/usage/components/usage-legend.svelte';
-	import { BUCKET_OPTIONS } from '$lib/features/usage/range';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import UsageStackedChart from '#lib/features/usage/components/usage-stacked-chart.svelte';
+	import UsageLegend from '#lib/features/usage/components/usage-legend.svelte';
+	import { BUCKET_OPTIONS } from '#lib/features/usage/range.ts';
 	import {
 		dimensionLabel,
 		isDerivedDimension,
 		type UsageDimension
-	} from '$lib/features/usage/group';
-	import type { GroupedSeriesResult } from '$lib/features/usage/types';
-	import type { UsageMetric } from '$lib/features/usage/metric';
-	import type { ChartMode } from '$lib/features/usage/chart-math';
+	} from '#lib/features/usage/group.ts';
+	import type { GroupedSeriesResult } from '#lib/features/usage/types.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import type { UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { ChartMode } from '#lib/features/usage/chart-math.ts';
 	import type { ResolvedPathname } from '$app/types';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 
 	// The chart card: metric switcher, display options, the stacked chart, its
 	// legend, and the granularity control directly under the axis it changes.
+	// "Token types" is a second stack over the same buckets, split by token type
+	// rather than by the grouping, so it arrives on its own stream.
 
 	let {
 		grouped,
+		tokenTypes,
 		groupBy,
 		rangeLabel,
 		bucket,
@@ -30,6 +34,8 @@
 		onMetric
 	}: {
 		grouped: GroupedSeriesResult;
+		/** the token-type stack; undefined while it streams in */
+		tokenTypes: GroupedSeriesResult | undefined;
 		groupBy: UsageDimension;
 		rangeLabel: string;
 		bucket: string;
@@ -42,7 +48,8 @@
 	const ALL_METRICS: { key: UsageMetric; label: string }[] = [
 		{ key: 'cost', label: 'Spend' },
 		{ key: 'requests', label: 'Requests' },
-		{ key: 'tokens', label: 'Tokens' }
+		{ key: 'tokens', label: 'Tokens' },
+		{ key: 'tokenTypes', label: 'Token types' }
 	];
 	// A request contributes to several meters — and so to several billing lines —
 	// at once, so it can't be attributed to one. On those groupings the requests
@@ -54,6 +61,13 @@
 	const metric = $derived<UsageMetric>(
 		derivedDimension && pickedMetric === 'requests' ? 'cost' : pickedMetric
 	);
+	const byType = $derived(metric === 'tokenTypes');
+	// the series the chart draws: the grouping's, or the token types' when picked
+	const shown = $derived(byType ? tokenTypes : grouped);
+	// the token-type bands are meters, so they take the meter palette; the chart
+	// still plots tokens, which is what each band's value is in
+	const dim = $derived(byType ? 'meter' : groupBy);
+	const plotMetric = $derived<UsageMetric>(byType ? 'tokens' : metric);
 
 	type ChartType = 'bars' | 'area';
 	let chartType = $state<ChartType>('bars');
@@ -67,6 +81,7 @@
 	// keys of the old dimension mean nothing to the new one.
 	let hidden = $derived.by<string[]>(() => {
 		void groupBy;
+		void metric;
 		return [];
 	});
 
@@ -88,7 +103,10 @@
 			? '100% stacked'
 			: mode === 'cumulative'
 				? 'accumulated'
-				: (UNIT_ADVERB[grouped.unit] ?? grouped.unit)
+				: (UNIT_ADVERB[(shown ?? grouped).unit] ?? (shown ?? grouped).unit)
+	);
+	const stackedBy = $derived(
+		byType ? 'by token type' : `by ${dimensionLabel(groupBy).toLowerCase()}`
 	);
 	// what the options chip spells out, so a non-default chart is never a
 	// surprise hidden behind an icon
@@ -107,7 +125,7 @@
 		<div>
 			<Card.Title>{metricLabel} over time</Card.Title>
 			<Card.Description>
-				{shape} · by {dimensionLabel(groupBy).toLowerCase()} · {rangeLabel}
+				{shape} · {stackedBy} · {rangeLabel}
 			</Card.Description>
 		</div>
 		<div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -186,32 +204,36 @@
 	</Card.Header>
 
 	<Card.Content class="space-y-3">
-		<UsageStackedChart
-			buckets={grouped.buckets}
-			series={grouped.series}
-			unit={grouped.unit}
-			dim={groupBy}
-			{metric}
-			type={chartType}
-			{mode}
-			{highlighted}
-			{hidden}
-		/>
-
-		{#if grouped.series.length > 1}
-			<UsageLegend
-				series={grouped.series}
-				dim={groupBy}
-				{metric}
-				bind:highlighted
-				bind:hidden={() => hidden, (v) => (hidden = v)}
+		{#if shown}
+			<UsageStackedChart
+				buckets={shown.buckets}
+				series={shown.series}
+				unit={shown.unit}
+				{dim}
+				metric={plotMetric}
+				type={chartType}
+				{mode}
+				{highlighted}
+				{hidden}
 			/>
-		{/if}
 
-		{#if grouped.hasOthers}
-			<p class="text-xs text-muted-foreground">
-				Series past the top {grouped.series.length - 1} are combined into “Others”.
-			</p>
+			{#if shown.series.length > 1}
+				<UsageLegend
+					series={shown.series}
+					{dim}
+					metric={plotMetric}
+					bind:highlighted
+					bind:hidden={() => hidden, (v) => (hidden = v)}
+				/>
+			{/if}
+
+			{#if !byType && shown.hasOthers}
+				<p class="text-xs text-muted-foreground">
+					Series past the top {shown.series.length - 1} are combined into “Others”.
+				</p>
+			{/if}
+		{:else}
+			<Skeleton class="h-64 w-full rounded-lg" />
 		{/if}
 
 		<!-- Granularity sits under the axis it controls. -->
@@ -221,7 +243,7 @@
 				{#each BUCKET_OPTIONS as b (b.key)}
 					<a
 						href={bucketHref(b.key)}
-						data-sveltekit-noscroll
+						data-sveltekit-reset="false"
 						class="rounded-md px-2.5 py-0.5 text-xs font-medium transition-colors {b.key === bucket
 							? 'bg-accent text-accent-foreground'
 							: 'text-muted-foreground hover:text-foreground'}"

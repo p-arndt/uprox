@@ -1,37 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import {
 	actionError,
-	deleteServiceDescription,
+	deleteProjectDescription,
 	partitionTokens,
-	serviceTypeLabel
-} from '../../src/routes/app/services/service-display';
+	projectsSummary,
+	projectTypeLabel,
+	spendByProjectId
+} from '../../src/routes/app/projects/project-display';
 
-describe('deleteServiceDescription', () => {
+describe('deleteProjectDescription', () => {
 	it('states how many active tokens get revoked', () => {
-		expect(deleteServiceDescription(0)).toMatch(/^This service has no active tokens\./);
-		expect(deleteServiceDescription(1)).toMatch(/^1 active token will be revoked/);
-		expect(deleteServiceDescription(3)).toMatch(/^3 active tokens will be revoked/);
+		expect(deleteProjectDescription(0)).toMatch(/^This project has no active tokens\./);
+		expect(deleteProjectDescription(1)).toMatch(/^1 active token will be revoked/);
+		expect(deleteProjectDescription(3)).toMatch(/^3 active tokens will be revoked/);
 	});
 
-	it('warns that a deleted Default service comes back empty', () => {
-		expect(deleteServiceDescription(2, 'Default')).toMatch(/freshly created, empty Default/);
-		expect(deleteServiceDescription(2, 'Default')).toMatch(/can't be undone\.$/);
-		expect(deleteServiceDescription(2, 'billing')).not.toMatch(/Default/);
-		expect(deleteServiceDescription(2, 'default')).not.toMatch(/Default/);
+	it('warns that a deleted Default project comes back empty', () => {
+		expect(deleteProjectDescription(2, 'Default')).toMatch(
+			/freshly created, empty Default project/
+		);
+		expect(deleteProjectDescription(2, 'Default')).toMatch(/can't be undone\.$/);
+		expect(deleteProjectDescription(2, 'billing')).not.toMatch(/Default/);
+		expect(deleteProjectDescription(2, 'default')).not.toMatch(/Default/);
 	});
 });
 
-describe('serviceTypeLabel', () => {
+describe('projectTypeLabel', () => {
 	it('uses the form labels and passes unknown types through', () => {
-		expect(serviceTypeLabel('app')).toBe('App');
-		expect(serviceTypeLabel('agent')).toBe('Agent');
-		expect(serviceTypeLabel('workload')).toBe('Workload');
-		expect(serviceTypeLabel('batch')).toBe('batch');
+		expect(projectTypeLabel('app')).toBe('App');
+		expect(projectTypeLabel('agent')).toBe('Agent');
+		expect(projectTypeLabel('workload')).toBe('Workload');
+		expect(projectTypeLabel('batch')).toBe('batch');
+	});
+});
+
+describe('projectsSummary', () => {
+	it('pluralises both halves of the mono meta line', () => {
+		expect(projectsSummary(4, 8)).toBe('4 projects · 8 active tokens');
+		expect(projectsSummary(1, 1)).toBe('1 project · 1 active token');
+		expect(projectsSummary(0, 0)).toBe('0 projects · 0 active tokens');
+	});
+});
+
+describe('spendByProjectId', () => {
+	it('keys cost by project and drops usage of deleted projects', () => {
+		expect(
+			spendByProjectId([
+				{ projectId: 'a', costUsd: 1.5 },
+				{ projectId: null, costUsd: 9 },
+				{ projectId: 'b', costUsd: 0 }
+			])
+		).toEqual({ a: 1.5, b: 0 });
 	});
 });
 
 describe('actionError', () => {
-	const failed = { action: 'create', message: 'A service with this name already exists' };
+	const failed = { action: 'create', message: 'A project with this name already exists' };
 
 	it('returns the message only for the matching failed action', () => {
 		expect(actionError(failed, 'create')).toBe(failed.message);

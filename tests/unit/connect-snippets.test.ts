@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectSnippets } from '$lib/features/tokens/connect-snippets';
+import { connectSnippets } from '#lib/features/tokens/connect-snippets.ts';
 
 const origin = 'https://uprox.example.com';
 const token = 'uprox_live_abc';

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { dimensionLabel, type UsageDimension } from '$lib/features/usage/group';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { dimensionLabel, type UsageDimension } from '#lib/features/usage/group.ts';
 	import Layers from '@lucide/svelte/icons/layers';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
@@ -25,7 +25,7 @@
 <Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" size="sm" class="gap-1.5 font-medium">
+			<Button {...props} variant="outline" size="sm" class="gap-1.5 rounded-lg font-medium">
 				<Layers class="size-4 text-muted-foreground" />
 				<span class="font-normal text-muted-foreground">Group by</span>
 				{dimensionLabel(groupBy)}

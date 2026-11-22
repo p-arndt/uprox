@@ -1,25 +1,25 @@
 <script lang="ts">
-	import BudgetAlert from '$lib/features/budget/components/budget-alert.svelte';
+	import BudgetAlert from '#lib/features/budget/components/budget-alert.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import UsageWorkbench from '$lib/features/usage/components/usage-workbench.svelte';
+	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { createUsageView } from '$lib/features/usage/view.svelte';
-	import { NULL_VALUE, type UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
+	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
+	import { NULL_VALUE, type UsageDimension } from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
 
 	let { data } = $props();
 
-	const view = createUsageView({ data: () => data, basePath: () => resolve('/app/usage') });
-	const exportPath: ResolvedPathname = resolve('/app/usage/export');
+	const view = createUsageView({ data: () => data, basePath: () => resolve('app/usage') });
+	const exportPath: ResolvedPathname = resolve('app/usage/export');
 </script>
 
 {#snippet rowLabel(row: DimensionUsageRow, dim: UsageDimension)}
-	{#if dim === 'service' && row.key !== NULL_VALUE}
+	{#if dim === 'project' && row.key !== NULL_VALUE}
 		<a
-			href={resolve('/app/services/[id]', { id: row.key })}
+			href={resolve('/app/projects/[id]', { id: row.key })}
 			class="truncate font-medium hover:underline"
 			title={row.label}
 		>
@@ -42,8 +42,8 @@
 
 <PageShell width="wide">
 	<PageHeader
-		title="Cost analysis"
-		description="Spend, requests and token volume — sliced by service, model, provider, machine token, or down to the individual rate-card line."
+		title="Costs"
+		description="Spend, requests and tokens, sliced by project, model, provider or token."
 	/>
 
 	{#await data.budgets then budgets}
@@ -57,7 +57,7 @@
 	     redirecting onward. -->
 	{#if !data.everProxied}
 		<a
-			href="{resolve('/app')}?setup"
+			href="{resolve('app')}?setup"
 			class="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 		>
 			Nothing proxied yet — finish setting up the gateway
@@ -70,7 +70,7 @@
 		{view}
 		{exportPath}
 		{rowLabel}
-		budgets={data.budgets}
+		budgetRows={data.budgetRows}
 		budgetThreshold={data.budgetThreshold}
 	/>
 </PageShell>

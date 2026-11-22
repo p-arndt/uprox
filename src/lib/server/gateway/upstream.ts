@@ -1,5 +1,5 @@
 /** The upstream HTTP exchange and its audited failure handling. */
-import type { ProviderDef } from '$lib/server/providers';
+import type { ProviderDef } from '#lib/server/providers.ts';
 import { reject, type RequestContext } from './context';
 import type { UpstreamGrant } from './guards';
 

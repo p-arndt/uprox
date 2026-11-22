@@ -4,7 +4,7 @@ import {
 	mapOrgStats,
 	mapTotalsRow,
 	num
-} from '$lib/server/usage-queries/row-mapping';
+} from '#lib/server/usage-queries/row-mapping.ts';
 
 describe('num', () => {
 	it('turns driver aggregates into numbers, NULL into zero', () => {
@@ -28,6 +28,7 @@ describe('mapTotalsRow', () => {
 			inputTokens: 0,
 			outputTokens: 0,
 			savedInputTokens: 0,
+			savedUsd: 0,
 			providerCachedTokens: 0,
 			embeddingInputTokens: 0,
 			embeddingOutputTokens: 0
@@ -68,9 +69,9 @@ describe('mapTotalsRow', () => {
 
 describe('mapOrgStats', () => {
 	it('handles an instance without traffic', () => {
-		const stats = mapOrgStats({ services: 2, providers: '1', activeTokens: null }, undefined);
+		const stats = mapOrgStats({ projects: 2, providers: '1', activeTokens: null }, undefined);
 		expect(stats).toMatchObject({
-			services: 2,
+			projects: 2,
 			providers: 1,
 			activeTokens: 0,
 			requests: 0,
@@ -82,7 +83,7 @@ describe('mapOrgStats', () => {
 
 	it('computes request and token cache rates', () => {
 		const stats = mapOrgStats(
-			{ services: 1, providers: 1, activeTokens: 3 },
+			{ projects: 1, providers: 1, activeTokens: 3 },
 			{
 				total: '10',
 				cost: '2.5',

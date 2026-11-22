@@ -48,11 +48,12 @@ export function actionIcon(action: string) {
 			return KeyRound;
 		case 'provider':
 			return Plug;
+		case 'template':
 		case 'policy':
 			return ShieldHalf;
 		case 'pricing':
 			return Coins;
-		case 'service':
+		case 'project':
 			return Boxes;
 		case 'member':
 			return Users;

@@ -1,6 +1,6 @@
 /**
  * Token-based cache rate, shared by every usage view (overview tile, usage page,
- * and the per-service / per-token detail pages) so the definition lives in one
+ * and the per-project / per-token detail pages) so the definition lives in one
  * place.
  *
  * The rate combines both caching layers:

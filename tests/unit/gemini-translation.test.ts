@@ -4,7 +4,7 @@
  * those functions were split into per-role / per-part helpers.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { toContents, streamGeminiToOpenAi } from '$lib/server/adapters/gemini';
+import { toContents, streamGeminiToOpenAi } from '#lib/server/adapters/gemini.ts';
 
 describe('characterization — toContents', () => {
 	it('collects system and developer text, skipping empty ones and non-record messages', () => {

@@ -1,10 +1,10 @@
 /** Non-billable pass-through: native Gemini model discovery and the Files API. */
-import { json, type RequestEvent } from '@sveltejs/kit';
-import type { ResolvedToken } from '$lib/server/tokens';
-import { evaluatePolicy } from '$lib/server/policy';
-import { authHeaders, PROVIDERS, resolveBaseUrl } from '$lib/server/providers';
-import { audit, type AuditEntry } from '$lib/server/audit';
-import { isRecord } from '$lib/server/json';
+import { type RequestEvent } from '@sveltejs/kit';
+import type { ResolvedToken } from '#lib/server/tokens.ts';
+import { evaluateTemplate } from '#lib/server/template.ts';
+import { authHeaders, PROVIDERS, resolveBaseUrl } from '#lib/server/providers.ts';
+import { audit, type AuditEntry } from '#lib/server/audit.ts';
+import { isRecord } from '#lib/server/json.ts';
 import { gatewayError, geminiNativeError } from './envelope';
 import type { GatewayAuth } from './authenticate';
 import { loadProviderCreds } from './credentials';
@@ -14,18 +14,18 @@ function modelNotFound(model: string): Response {
 	return geminiNativeError(404, `Model "${model}" is not available`, 'NOT_FOUND');
 }
 
-/** Whether the token's policy lets it see `model` ('' = the provider as a whole). */
+/** Whether the token's template lets it see `model` ('' = the provider as a whole). */
 function geminiModelAllowed(token: ResolvedToken, model: string): boolean {
-	return evaluatePolicy(token, { provider: PROVIDERS.gemini.id, model, scope: 'models' }).allow;
+	return evaluateTemplate(token, { provider: PROVIDERS.gemini.id, model, scope: 'models' }).allow;
 }
 
-/** Policy and model-name gate: the response that ends the request, or null to continue. */
+/** Template and model-name gate: the response that ends the request, or null to continue. */
 function gateGeminiModels(token: ResolvedToken, model: string | null): Response | null {
-	// A specific model the policy forbids reads as "not found"; for the list we
+	// A specific model the template forbids reads as "not found"; for the list we
 	// gate at the provider level and return an empty catalog when gemini is fully
 	// disallowed (no upstream call), matching the OpenAI models route.
 	if (!geminiModelAllowed(token, model ?? '')) {
-		return model ? modelNotFound(model) : json({ models: [] });
+		return model ? modelNotFound(model) : Response.json({ models: [] });
 	}
 	// defense-in-depth: `model` is interpolated raw into the upstream URL, so
 	// reject anything outside a safe model-name charset (only for the get call —
@@ -59,7 +59,7 @@ async function geminiModelsRequest(
 }
 
 /**
- * models.list → filter the native array by the token's per-model policy,
+ * models.list → filter the native array by the token's per-model template,
  * preserving the native shape (and nextPageToken for pagination).
  */
 function filterGeminiModelList(
@@ -85,9 +85,9 @@ function filterGeminiModelList(
 /**
  * Native model discovery for the Google GenAI SDK: `GET /v1beta/models` (list,
  * `ai.models.list()`) and `GET /v1beta/models/{model}` (get, `ai.models.get()`).
- * Proxies to Gemini and, for the list, drops models the token's policy forbids —
+ * Proxies to Gemini and, for the list, drops models the token's template forbids —
  * mirroring the OpenAI `/v1/models` catalog. Not billable: no cost, cache, or
- * budget, just auth + policy + passthrough.
+ * budget, just auth + template + passthrough.
  */
 export async function proxyGeminiModels(
 	event: RequestEvent,
@@ -104,7 +104,9 @@ export async function proxyGeminiModels(
 	const auditModels = (entry: Pick<AuditEntry, 'status' | 'model' | 'statusCode' | 'detail'>) =>
 		audit({
 			action: 'gateway.models',
-			serviceId: token.serviceId,
+			projectId: token.projectId,
+			teamId: token.teamId,
+			environmentId: token.environmentId,
 			tokenId: token.tokenId,
 			provider: PROVIDERS.gemini.id,
 			ip,
@@ -141,7 +143,7 @@ export async function proxyGeminiModels(
 		});
 	}
 
-	// models.get → return the single (already policy-checked) model object as-is
+	// models.get → return the single (already template-checked) model object as-is
 	if (model) {
 		await auditModels({ status: 'ok', model, statusCode: 200, detail: `get ${model}` });
 		return new Response(text, { status: 200, headers: { 'content-type': 'application/json' } });
@@ -149,7 +151,7 @@ export async function proxyGeminiModels(
 
 	const list = filterGeminiModelList(token, text);
 	await auditModels({ status: 'ok', statusCode: 200, detail: `${list.models.length} models` });
-	return json(list);
+	return Response.json(list);
 }
 
 export interface RawProxyOptions {
@@ -165,7 +167,7 @@ export interface RawProxyOptions {
  * are multipart/form-data; downloads are binary). The request body and the
  * upstream response body are forwarded as opaque streams, so payload size and
  * content-type are preserved. Auth, provider selection, and audit are the same
- * as the JSON path, but model routing, policy by-model, caching, budget
+ * as the JSON path, but model routing, template by-model, caching, budget
  * estimation, and rate limiting are skipped — there's no model to scope by.
  *
  * Query strings are forwarded, except dated Azure `api-version`s, which the v1
@@ -183,17 +185,19 @@ export async function proxyRawUpstream(
 	const provider = PROVIDERS[providerId];
 	if (!provider) return gatewayError(500, 'Unknown provider', 'api_error');
 
-	// policy enforcement: the Files API has no model to scope by, so we gate on the
-	// 'files' scope (and the policy's provider allowlist). An empty model skips the
+	// template enforcement: the Files API has no model to scope by, so we gate on the
+	// 'files' scope (and the template's provider allowlist). An empty model skips the
 	// model rules, so a token with no explicit scopes is still allowed — only a
-	// token whose explicit scope list omits 'files', or a policy whose
+	// token whose explicit scope list omits 'files', or a template whose
 	// allowedProviders excludes this provider, is denied.
-	const decision = evaluatePolicy(token, { provider: providerId, model: '', scope: 'files' });
+	const decision = evaluateTemplate(token, { provider: providerId, model: '', scope: 'files' });
 	if (!decision.allow) {
 		await audit({
 			action: 'gateway.files',
 			status: 'deny',
-			serviceId: token.serviceId,
+			projectId: token.projectId,
+			teamId: token.teamId,
+			environmentId: token.environmentId,
 			tokenId: token.tokenId,
 			provider: providerId,
 			statusCode: 403,
@@ -208,7 +212,9 @@ export async function proxyRawUpstream(
 		await audit({
 			action: `gateway.files`,
 			status: 'error',
-			serviceId: token.serviceId,
+			projectId: token.projectId,
+			teamId: token.teamId,
+			environmentId: token.environmentId,
 			tokenId: token.tokenId,
 			provider: providerId,
 			statusCode: 502,
@@ -227,7 +233,9 @@ export async function proxyRawUpstream(
 		await audit({
 			action: `gateway.files`,
 			status: 'error',
-			serviceId: token.serviceId,
+			projectId: token.projectId,
+			teamId: token.teamId,
+			environmentId: token.environmentId,
 			tokenId: token.tokenId,
 			provider: providerId,
 			statusCode: 502,
@@ -269,7 +277,9 @@ export async function proxyRawUpstream(
 		await audit({
 			action: `gateway.files`,
 			status: 'error',
-			serviceId: token.serviceId,
+			projectId: token.projectId,
+			teamId: token.teamId,
+			environmentId: token.environmentId,
 			tokenId: token.tokenId,
 			provider: providerId,
 			statusCode: 502,
@@ -283,7 +293,9 @@ export async function proxyRawUpstream(
 	await audit({
 		action: `gateway.files`,
 		status: upstream.ok ? 'ok' : 'error',
-		serviceId: token.serviceId,
+		projectId: token.projectId,
+		teamId: token.teamId,
+		environmentId: token.environmentId,
 		tokenId: token.tokenId,
 		provider: providerId,
 		statusCode: upstream.status,

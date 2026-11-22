@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { ActionData, PageData } from './$types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import Loader2 from '@lucide/svelte/icons/loader-circle';
-	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
-	import OidcSignInForm from '$lib/features/auth/components/oidc-sign-in-form.svelte';
+	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
+	import OidcSignInForm from '#lib/features/auth/components/oidc-sign-in-form.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let loading = $state(false);
@@ -59,6 +59,7 @@
 					placeholder="Ada Lovelace"
 					value={form && 'name' in form ? form.name : ''}
 					required
+					class="h-9 rounded-lg"
 				/>
 			</div>
 			<div class="space-y-2">
@@ -70,11 +71,19 @@
 					placeholder="you@company.com"
 					value={form && 'email' in form ? form.email : ''}
 					required
+					class="h-9 rounded-lg"
 				/>
 			</div>
 			<div class="space-y-2">
 				<Label for="password">Password</Label>
-				<Input id="password" name="password" type="password" placeholder="••••••••" required />
+				<Input
+					id="password"
+					name="password"
+					type="password"
+					placeholder="••••••••"
+					required
+					class="h-9 rounded-lg"
+				/>
 			</div>
 			<div class="space-y-2">
 				<Label for="confirmPassword">Confirm password</Label>
@@ -84,6 +93,7 @@
 					type="password"
 					placeholder="••••••••"
 					required
+					class="h-9 rounded-lg"
 				/>
 			</div>
 
@@ -91,7 +101,7 @@
 				<p class="text-sm text-destructive">{form.message}</p>
 			{/if}
 
-			<Button type="submit" class="w-full" disabled={loading}>
+			<Button type="submit" class="h-9 w-full rounded-lg" disabled={loading}>
 				{#if loading}<Loader2 class="size-4 animate-spin" />{/if}
 				Create admin account
 			</Button>

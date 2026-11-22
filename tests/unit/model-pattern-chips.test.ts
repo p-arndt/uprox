@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	addModelPatterns,
 	matchSuggestions
-} from '../../src/lib/features/policies/model-pattern-chips';
+} from '../../src/lib/features/templates/model-pattern-chips';
 
 const known = ['claude-sonnet-5', 'claude-opus-5', 'gpt-5.5', 'gpt-5.5-pro', 'gpt-4o'];
 

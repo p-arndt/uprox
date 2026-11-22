@@ -1,53 +1,54 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll, replaceState } from '$app/navigation';
+	import { refreshAll, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import * as Table from '$lib/components/ui/table/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import ConfirmAction from '$lib/components/form/confirm-action.svelte';
-	import ServiceForm, { type ServiceFormValues } from './service-form.svelte';
-	import { emptyInlineLimits, inlineLimitsFromRow } from '$lib/features/policies/inline-limits';
-	import { relativeTime } from '$lib/format';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import ProjectForm, { type ProjectFormValues } from './project-form.svelte';
+	import ProjectRow from './project-row.svelte';
+	import { emptyInlineLimits, inlineLimitsFromRow } from '#lib/features/templates/inline-limits.ts';
 	import {
 		actionError,
-		deleteServiceDescription,
-		serviceTypeLabel,
+		projectsSummary,
 		SUCCESS_MESSAGES,
 		type ActionResult
-	} from './service-display';
-	import { can } from '$lib/permissions';
+	} from './project-display';
+	import { can } from '#lib/permissions.ts';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Boxes from '@lucide/svelte/icons/boxes';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
 
 	let { data, form } = $props();
 	let open = $state(false);
-	let editing = $state<ServiceFormValues | null>(null);
+	let editing = $state<ProjectFormValues | null>(null);
 
-	const policyName = $derived(new Map(data.policies.map((p) => [p.id, p.name] as const)));
-	const canManage = $derived(can(data.role, 'services:manage', data.memberPermissions));
-	const secretOptions = $derived(data.providerSecrets ?? []);
+	const canManage = $derived(can(data.actor, 'projects:manage'));
+	// the caller's own sandbox is pinned first; Org admins also see everyone's, grouped below
+	const teamProjects = $derived(data.projects.filter((p) => p.type !== 'sandbox'));
+	const mySandbox = $derived(
+		data.projects.find((p) => p.type === 'sandbox' && p.ownerUserId === data.actor.userId)
+	);
+	const otherSandboxes = $derived(
+		data.projects.filter((p) => p.type === 'sandbox' && p.id !== mySandbox?.id)
+	);
+	const activeTokenTotal = $derived(data.projects.reduce((sum, s) => sum + s.activeTokenCount, 0));
 
 	// The result whose dialog the user closed; keeps its error from reappearing on reopen.
 	let dismissed = $state<ActionResult | null>(null);
 	const createError = $derived(actionError(form, 'create', dismissed));
 	const updateError = $derived(actionError(form, 'update', dismissed));
 
-	const createValues: ServiceFormValues = {
+	const createValues: ProjectFormValues = {
 		...emptyInlineLimits(),
 		name: '',
 		type: 'app',
 		description: '',
-		policyId: '',
-		providerSecretId: ''
+		teamId: ''
 	};
 
 	// Close the active dialog and refresh once an action succeeds. Errors of
@@ -58,7 +59,7 @@
 			open = false;
 			editing = null;
 			toast.success(SUCCESS_MESSAGES[form.action] ?? 'Done');
-			invalidateAll();
+			refreshAll();
 		} else if (form.message && form.action === 'delete') {
 			toast.error(form.message);
 		}
@@ -68,24 +69,23 @@
 		dismissed = form ?? null;
 	}
 
-	// The detail page redirects here after deleting, naming the service once in the URL.
+	// The detail page redirects here after deleting, naming the project once in the URL.
 	onMount(() => {
 		const deleted = page.url.searchParams.get('deleted');
 		if (deleted === null) return;
-		toast.success(`Service “${deleted}” deleted`);
+		toast.success(`Project “${deleted}” deleted`);
 		// the list reads no other query params, so the bare path is the clean URL
-		replaceState(resolve('/app/services'), page.state);
+		goto(resolve('app/projects'), { shallow: true, replace: true, state: page.state });
 	});
 
-	type ServiceRow = (typeof data.services)[number];
-	function startEdit(s: ServiceRow) {
+	type ProjectRow = (typeof data.projects)[number];
+	function startEdit(s: ProjectRow) {
 		editing = {
 			id: s.id,
 			name: s.name,
 			type: s.type,
 			description: s.description ?? '',
-			policyId: s.policyId ?? '',
-			providerSecretId: s.providerSecretId ?? '',
+			teamId: s.teamId ?? '',
 			...inlineLimitsFromRow(s)
 		};
 	}
@@ -93,9 +93,12 @@
 
 <PageShell width="default">
 	<PageHeader
-		title="Services"
+		title="Projects"
 		description="The apps, agents and workloads that call the gateway, each with its own tokens and shared limits."
 	>
+		{#snippet meta()}
+			{projectsSummary(data.projects.length, activeTokenTotal)}
+		{/snippet}
 		{#snippet action()}
 			{#if canManage}
 				<Dialog.Root
@@ -106,26 +109,27 @@
 				>
 					<Dialog.Trigger>
 						{#snippet child({ props })}
-							<Button {...props}><Plus class="size-4" /> New service</Button>
+							<Button {...props}><Plus class="size-4" /> New project</Button>
 						{/snippet}
 					</Dialog.Trigger>
 					<Dialog.Content class="max-h-[88vh] overflow-y-auto sm:max-w-lg">
 						<Dialog.Header>
-							<Dialog.Title>Create service</Dialog.Title>
+							<Dialog.Title>Create project</Dialog.Title>
 							<Dialog.Description>
-								Group tokens for one app or agent and give them shared limits, budget and a preset.
+								Group tokens for one app or agent and give them shared limits and a budget.
 							</Dialog.Description>
 						</Dialog.Header>
-						<ServiceForm
+						<ProjectForm
 							defaults={data.defaults}
 							modelSuggestions={data.modelSuggestions}
 							action="?/create"
-							submitLabel="Create service"
+							submitLabel="Create project"
 							idPrefix="svc-create"
 							values={createValues}
-							policies={data.policies}
+							templates={data.templates}
 							providers={data.providers}
-							{secretOptions}
+							teams={data.teams}
+							manageableTeamIds={data.manageableTeamIds}
 							message={createError}
 							resetOnSuccess
 						/>
@@ -135,106 +139,64 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if data.services.length === 0}
+	{#if data.projects.length === 0}
 		<EmptyState
 			icon={Boxes}
-			title="No services yet"
-			description="Tokens you issue land in the Default service automatically. Create a service to group tokens by app or workload and give them shared limits."
+			title="No projects yet"
+			description="Tokens you issue land in the Default project automatically. Create a project to group tokens by app or workload and give them shared limits."
 		>
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				{#if canManage}
-					<Button onclick={() => (open = true)}><Plus class="size-4" /> New service</Button>
+					<Button onclick={() => (open = true)}><Plus class="size-4" /> New project</Button>
 				{:else}
-					<p class="text-sm text-muted-foreground">Ask an admin to create a service.</p>
+					<p class="text-sm text-muted-foreground">Ask an admin to create a project.</p>
 				{/if}
-				<Button variant="outline" href={resolve('/app/tokens')}>Go to tokens</Button>
+				<Button variant="outline" href={resolve('app/tokens')}>Go to tokens</Button>
 			</div>
 		</EmptyState>
 	{:else}
-		<div class="rounded-xl border">
+		<div class="data-table">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>Name</Table.Head>
 						<Table.Head>Type</Table.Head>
-						<Table.Head>Preset</Table.Head>
-						<Table.Head class="text-right">Active tokens</Table.Head>
+						<Table.Head data-numeric>Tokens</Table.Head>
+						<Table.Head data-numeric>Spend this month</Table.Head>
 						<Table.Head>Created</Table.Head>
-						<Table.Head class="w-24"><span class="sr-only">Actions</span></Table.Head>
+						<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each data.services as s (s.id)}
-						<Table.Row>
-							<Table.Cell>
-								<a
-									href={resolve('/app/services/[id]', { id: s.id })}
-									class="font-medium hover:underline"
+					{#if mySandbox}
+						<ProjectRow
+							project={mySandbox}
+							spend={data.spend[mySandbox.id] ?? 0}
+							{canManage}
+							onEdit={startEdit}
+						/>
+					{/if}
+					{#each teamProjects as s (s.id)}
+						<ProjectRow project={s} spend={data.spend[s.id] ?? 0} {canManage} onEdit={startEdit} />
+					{/each}
+					{#if otherSandboxes.length > 0}
+						<Table.Row class="bg-muted/40 hover:bg-muted/40">
+							<Table.Cell colspan={6} class="py-2 text-xs font-medium">
+								Sandboxes
+								<span class="ml-1 text-muted-foreground tabular-nums"
+									>· {otherSandboxes.length}</span
 								>
-									{s.name}
-								</a>
-								{#if s.description}
-									<div class="text-xs text-muted-foreground">{s.description}</div>
-								{/if}
-							</Table.Cell>
-							<Table.Cell><Badge variant="outline">{serviceTypeLabel(s.type)}</Badge></Table.Cell>
-							<Table.Cell class="text-muted-foreground">
-								{#if s.policyId && policyName.get(s.policyId)}
-									<a href={resolve('/app/policies')} class="hover:text-foreground hover:underline">
-										{policyName.get(s.policyId)}
-									</a>
-								{:else}
-									—
-								{/if}
-							</Table.Cell>
-							<Table.Cell
-								class="text-right tabular-nums {s.activeTokenCount === 0
-									? 'text-muted-foreground'
-									: ''}"
-							>
-								{s.activeTokenCount}
-							</Table.Cell>
-							<Table.Cell class="text-muted-foreground">{relativeTime(s.createdAt)}</Table.Cell>
-							<Table.Cell>
-								{#if canManage}
-									<div class="flex items-center gap-1">
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-10 text-muted-foreground hover:text-foreground"
-											aria-label={`Edit ${s.name}`}
-											title="Edit service"
-											onclick={() => startEdit(s)}
-										>
-											<Pencil class="size-4" />
-										</Button>
-										<ConfirmAction
-											action="?/delete"
-											title={`Delete “${s.name}”?`}
-											description={deleteServiceDescription(s.activeTokenCount, s.name)}
-											actionLabel="Delete service"
-										>
-											{#snippet trigger({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon"
-													class="size-10 text-muted-foreground hover:text-destructive"
-													aria-label={`Delete ${s.name}`}
-													title="Delete service"
-												>
-													<Trash2 class="size-4" />
-												</Button>
-											{/snippet}
-											{#snippet fields()}
-												<input type="hidden" name="id" value={s.id} />
-											{/snippet}
-										</ConfirmAction>
-									</div>
-								{/if}
 							</Table.Cell>
 						</Table.Row>
-					{/each}
+						{#each otherSandboxes as s (s.id)}
+							<ProjectRow
+								project={s}
+								spend={data.spend[s.id] ?? 0}
+								{canManage}
+								onEdit={startEdit}
+							/>
+						{/each}
+					{/if}
 				</Table.Body>
 			</Table.Root>
 		</div>
@@ -252,23 +214,25 @@
 >
 	<Dialog.Content class="max-h-[88vh] overflow-y-auto sm:max-w-lg">
 		<Dialog.Header>
-			<Dialog.Title>Edit service</Dialog.Title>
+			<Dialog.Title>Edit project</Dialog.Title>
 			<Dialog.Description
-				>Changes apply immediately to all tokens in this service.</Dialog.Description
+				>Changes apply immediately to all tokens in this project.</Dialog.Description
 			>
 		</Dialog.Header>
 		{#if editing}
 			{#key editing.id}
-				<ServiceForm
+				<ProjectForm
 					defaults={data.defaults}
 					modelSuggestions={data.modelSuggestions}
 					action="?/update"
 					submitLabel="Save changes"
 					idPrefix="svc-edit"
+					sandbox={editing.type === 'sandbox'}
 					values={editing}
-					policies={data.policies}
+					templates={data.templates}
 					providers={data.providers}
-					{secretOptions}
+					teams={data.teams}
+					manageableTeamIds={data.manageableTeamIds}
 					message={updateError}
 				/>
 			{/key}

@@ -10,8 +10,8 @@
  * Pass `{ nullable: false }` for columns that cannot be cleared; the return type
  * then drops `null`.
  */
-import { isRecord } from '$lib/server/json';
-import { badRequest, notFound } from '$lib/server/api/errors';
+import { isRecord } from '#lib/server/json.ts';
+import { badRequest, notFound } from '#lib/server/api/errors.ts';
 
 export type JsonBody = Record<string, unknown>;
 
@@ -23,6 +23,15 @@ interface Nullable {
 type Optional<T, O extends Nullable> = O extends { nullable: false }
 	? T | undefined
 	: T | null | undefined;
+
+/**
+ * The key to read for a field that was renamed. `current` wins; `legacy` is read
+ * only while the caller sends nothing under `current`, so a `null` clear still
+ * reaches the validator under the name the caller used.
+ */
+export function readKey(body: JsonBody, current: string, legacy: string): string {
+	return body[current] === undefined && body[legacy] !== undefined ? legacy : current;
+}
 
 /** Parse the request body as a JSON object; 400 on invalid JSON or a non-object. */
 export async function readJson(request: Request): Promise<JsonBody> {

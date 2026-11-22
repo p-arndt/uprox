@@ -1,9 +1,17 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { user, invitation } from '$lib/server/db/schema';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { emitNotification } from '#lib/server/notifications/emit.ts';
+import { user, invitation, team, teamMember } from '#lib/server/db/schema.ts';
+import type { TeamRole } from '#lib/permissions.ts';
 
 /** Roles an admin can hand out; `owner` is reserved for the first account. */
 export type AssignableRole = 'admin' | 'member';
+
+/** Where an invitation places the new user on acceptance: a team and the role in it. */
+export interface InvitationPlacement {
+	teamId: string;
+	teamRole: TeamRole;
+}
 
 /** Invitations expire after 7 days. */
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -50,11 +58,14 @@ export function listPendingInvitations() {
 			id: invitation.id,
 			email: invitation.email,
 			role: invitation.role,
+			teamName: team.name,
+			teamRole: invitation.teamRole,
 			status: invitation.status,
 			expiresAt: invitation.expiresAt,
 			createdAt: invitation.createdAt
 		})
 		.from(invitation)
+		.leftJoin(team, eq(team.id, invitation.teamId))
 		.where(eq(invitation.status, 'pending'))
 		.orderBy(desc(invitation.createdAt));
 }
@@ -72,6 +83,7 @@ export async function createInvitation(input: {
 	email: string;
 	role: AssignableRole;
 	inviterId: string;
+	placement?: InvitationPlacement | null;
 }): Promise<{ invitation: Invitation } | { error: MemberError }> {
 	const [[existingUser], [existingInvite]] = await Promise.all([
 		db.select({ id: user.id }).from(user).where(eq(user.email, input.email)).limit(1),
@@ -95,6 +107,8 @@ export async function createInvitation(input: {
 		.values({
 			email: input.email,
 			role: input.role,
+			teamId: input.placement?.teamId ?? null,
+			teamRole: input.placement?.teamRole ?? null,
 			inviterId: input.inviterId,
 			expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
 			status: 'pending'
@@ -170,8 +184,36 @@ export function invitationProblem(
  * an existing owner) and mark the invitation accepted so the link can't be reused.
  */
 export async function acceptInvitation(userId: string, inv: Invitation): Promise<void> {
-	if ((await userRole(userId)) !== 'owner') {
-		await db.update(user).set({ role: inv.role }).where(eq(user.id, userId));
-	}
-	await db.update(invitation).set({ status: 'accepted' }).where(eq(invitation.id, inv.id));
+	await db.transaction(async (tx) => {
+		if ((await userRole(userId)) !== 'owner') {
+			await tx.update(user).set({ role: inv.role }).where(eq(user.id, userId));
+		}
+		// the invitation may name a team; a team that was retired in the meantime is skipped
+		if (inv.teamId && inv.teamRole) {
+			const [live] = await tx
+				.select({ id: team.id })
+				.from(team)
+				.where(and(eq(team.id, inv.teamId), isNull(team.deletedAt)))
+				.limit(1);
+			if (live) {
+				await tx
+					.insert(teamMember)
+					.values({ teamId: inv.teamId, userId, role: inv.teamRole })
+					.onConflictDoUpdate({
+						target: [teamMember.teamId, teamMember.userId],
+						set: { role: inv.teamRole }
+					});
+			}
+		}
+		await tx.update(invitation).set({ status: 'accepted' }).where(eq(invitation.id, inv.id));
+	});
+	await emitNotification({
+		kind: 'member.joined',
+		level: 'info',
+		title: `${inv.email} joined`,
+		body: `Accepted an invitation as ${inv.role}.`,
+		href: '/app/members',
+		subjectUserId: userId,
+		dedupeKey: `member.joined:${userId}`
+	});
 }

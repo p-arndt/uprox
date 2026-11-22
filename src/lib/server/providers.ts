@@ -2,8 +2,8 @@
  * Upstream provider registry. Every provider here speaks (or has) an
  * OpenAI-compatible surface, so the gateway can proxy a single request shape.
  */
-import type { GatewayScope } from '$lib/scopes';
-import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '$lib/features/pricing/pricing';
+import type { GatewayScope } from '#lib/scopes.ts';
+import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
 
 export type { GatewayScope };
 
@@ -118,7 +118,7 @@ const PROVIDER_DEFS = {
 		// through unchanged.
 		baseUrl: '',
 		// Azure is an OpenAI-compatible drop-in: clients call the same model names
-		// (no `azure/` alias). It shares OpenAI's prefixes so a policy can pick it
+		// (no `azure/` alias). It shares OpenAI's prefixes so a template can pick it
 		// as the preferred backend for them, and accepts arbitrary names too, since
 		// Azure deployment names are operator-chosen. See `resolveProvider`.
 		modelPrefixes: OPENAI_MODEL_PREFIXES,
@@ -201,7 +201,7 @@ export interface SelectableSecret {
 
 /**
  * Pick which stored secret to use for a resolved provider. A provider may hold
- * several secrets (e.g. multiple Azure OpenAI resources). A service that pins a
+ * several secrets (e.g. multiple Azure OpenAI resources). A project that pins a
  * specific secret (`preferSecretId`) wins, but only when that secret belongs to
  * the resolved provider — a pin to an Azure resource must not hijack an OpenAI
  * request. Otherwise the highest-`priority` secret is used, oldest first to
@@ -293,7 +293,7 @@ export function providerForModel(model: string | undefined): ProviderDef | null 
  *
  * OpenAI and Azure share the OpenAI-compatible namespace, so a model like
  * `gpt-4o` can match both. When only one of them is configured, that one is
- * used. When both are, the policy's `preferredProvider` decides; with no
+ * used. When both are, the template's `preferredProvider` decides; with no
  * preference we fall back to `PROVIDERS` declaration order (OpenAI first), so
  * existing OpenAI orgs are unaffected by adding Azure. A model that no
  * configured provider claims by prefix falls back to a configured
@@ -559,6 +559,25 @@ export function tierForPromptTokens(
 }
 
 /**
+ * The per-1M rates a request of this prompt size is billed at, with the cache
+ * multiplier fallbacks applied. Shared by costFromPrice and the Requests drawer,
+ * so the rates shown are the rates charged.
+ */
+export function billedRates(
+	price: ModelPrice,
+	promptTokens: number
+): { in: number; out: number; cacheRead: number; cacheWrite: number; tier: ContextTier } {
+	const tier = tierForPromptTokens(price, promptTokens);
+	return {
+		in: tier.in,
+		out: tier.out,
+		cacheRead: tier.cacheRead ?? tier.in * FALLBACK_CACHE_READ_MULT,
+		cacheWrite: tier.cacheWrite ?? tier.in * FALLBACK_CACHE_WRITE_MULT,
+		tier: contextTierForPromptTokens(price, promptTokens)
+	};
+}
+
+/**
  * Compute USD cost from a resolved per-1M-token price and token counts.
  *
  * `promptTokens` is the *total* input volume including any cache read/write
@@ -576,15 +595,13 @@ export function costFromPrice(
 	cacheReadTokens = 0,
 	cacheWriteTokens = 0
 ): number {
-	const tier = tierForPromptTokens(price, promptTokens);
-	const cacheReadRate = tier.cacheRead ?? tier.in * FALLBACK_CACHE_READ_MULT;
-	const cacheWriteRate = tier.cacheWrite ?? tier.in * FALLBACK_CACHE_WRITE_MULT;
+	const rates = billedRates(price, promptTokens);
 	const fullPriceInput = Math.max(0, promptTokens - cacheReadTokens - cacheWriteTokens);
 	const cost =
-		(fullPriceInput * tier.in +
-			cacheReadTokens * cacheReadRate +
-			cacheWriteTokens * cacheWriteRate +
-			(completionTokens ?? 0) * tier.out) /
+		(fullPriceInput * rates.in +
+			cacheReadTokens * rates.cacheRead +
+			cacheWriteTokens * rates.cacheWrite +
+			(completionTokens ?? 0) * rates.out) /
 		1_000_000;
 	// Round to 8 decimals: rounding to 1e-6 floored cheap models (e.g. gpt-5.4-nano)
 	// to 0 on small requests, since their per-token cost is well below a micro-dollar.

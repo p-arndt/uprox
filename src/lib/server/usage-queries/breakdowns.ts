@@ -1,9 +1,13 @@
-/** Fixed-shape usage breakdowns by model, provider, service and token. */
+/** Fixed-shape usage breakdowns by model, provider, project and token. */
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { service, machineToken, auditLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { db } from '#lib/server/db/index.ts';
+import { project, machineToken, auditLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import {
+	usageConds,
+	type UsageNarrow,
+	type Visibility
+} from '#lib/server/usage-queries/predicates.ts';
 
 export interface ModelUsage {
 	model: string;
@@ -17,12 +21,12 @@ export interface ModelUsage {
 
 /**
  * Gateway traffic grouped by model over the window, busiest first. Powers the
- * "usage by model" breakdown on the usage page and (with `serviceId`) the
- * per-service detail page.
+ * "usage by model" breakdown on the usage page and (with `projectId`) the
+ * per-project detail page.
  */
 export async function orgUsageByModel(
 	range: ResolvedRange,
-	opts: { serviceId?: string; tokenId?: string; limit?: number } = {}
+	opts: UsageNarrow & { visible: Visibility | null; limit?: number }
 ): Promise<ModelUsage[]> {
 	const rows = await db
 		.select({
@@ -36,9 +40,7 @@ export async function orgUsageByModel(
 			outputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}), 0)::bigint`
 		})
 		.from(auditLog)
-		.where(
-			and(sql`${auditLog.model} is not null`, ...usageConds(range, opts.serviceId, opts.tokenId))
-		)
+		.where(and(sql`${auditLog.model} is not null`, ...usageConds(range, opts.visible, opts)))
 		.groupBy(auditLog.model)
 		.orderBy(desc(sql`count(*)`))
 		.limit(opts.limit ?? 50);
@@ -71,7 +73,7 @@ export interface ProviderUsage {
  */
 export async function orgUsageByProvider(
 	range: ResolvedRange,
-	opts: { serviceId?: string; tokenId?: string } = {}
+	opts: UsageNarrow & { visible: Visibility | null }
 ): Promise<ProviderUsage[]> {
 	const rows = await db
 		.select({
@@ -83,9 +85,7 @@ export async function orgUsageByProvider(
 			outputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}), 0)::bigint`
 		})
 		.from(auditLog)
-		.where(
-			and(sql`${auditLog.provider} is not null`, ...usageConds(range, opts.serviceId, opts.tokenId))
-		)
+		.where(and(sql`${auditLog.provider} is not null`, ...usageConds(range, opts.visible, opts)))
 		.groupBy(auditLog.provider)
 		.orderBy(desc(sql`count(*)`));
 
@@ -99,9 +99,9 @@ export async function orgUsageByProvider(
 	}));
 }
 
-export interface ServiceUsage {
-	serviceId: string | null;
-	serviceName: string | null;
+export interface ProjectUsage {
+	projectId: string | null;
+	projectName: string | null;
 	requests: number;
 	costUsd: number;
 	denied: number;
@@ -109,19 +109,23 @@ export interface ServiceUsage {
 	outputTokens: number;
 	savedInputTokens: number;
 	savedOutputTokens: number;
-	/** input tokens this service had served from the upstream provider's prompt cache */
+	/** input tokens this project had served from the upstream provider's prompt cache */
 	providerCachedTokens: number;
 }
 
 /**
- * Gateway traffic grouped by the calling service over the window, busiest first.
- * Requests whose service was since deleted group under a null id.
+ * Gateway traffic grouped by the calling project over the window, busiest first.
+ * Requests whose project was since deleted group under a null id.
  */
-export async function orgUsageByService(range: ResolvedRange): Promise<ServiceUsage[]> {
+export async function orgUsageByProject(
+	range: ResolvedRange,
+	visible: Visibility | null,
+	narrow: UsageNarrow = {}
+): Promise<ProjectUsage[]> {
 	const rows = await db
 		.select({
-			serviceId: auditLog.serviceId,
-			serviceName: sql<string | null>`max(${service.name})`,
+			projectId: auditLog.projectId,
+			projectName: sql<string | null>`max(${project.name})`,
 			requests: sql<number>`count(*)::int`,
 			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)::text`,
 			denied: sql<number>`(count(*) filter (where ${auditLog.status} = 'deny'))::int`,
@@ -132,14 +136,14 @@ export async function orgUsageByService(range: ResolvedRange): Promise<ServiceUs
 			providerCachedTokens: sql<number>`coalesce(sum(${auditLog.providerCachedTokens}), 0)::bigint`
 		})
 		.from(auditLog)
-		.leftJoin(service, eq(service.id, auditLog.serviceId))
-		.where(and(...usageConds(range)))
-		.groupBy(auditLog.serviceId)
+		.leftJoin(project, eq(project.id, auditLog.projectId))
+		.where(and(...usageConds(range, visible, narrow)))
+		.groupBy(auditLog.projectId)
 		.orderBy(desc(sql`count(*)`));
 
 	return rows.map((r) => ({
-		serviceId: r.serviceId,
-		serviceName: r.serviceName,
+		projectId: r.projectId,
+		projectName: r.projectName,
 		requests: Number(r.requests ?? 0),
 		costUsd: Number(r.cost ?? 0),
 		denied: Number(r.denied ?? 0),
@@ -155,7 +159,7 @@ export interface TokenUsage {
 	tokenId: string | null;
 	tokenName: string | null;
 	tokenDisplay: string | null;
-	serviceName: string | null;
+	projectName: string | null;
 	requests: number;
 	costUsd: number;
 	denied: number;
@@ -165,22 +169,22 @@ export interface TokenUsage {
 
 /**
  * Gateway traffic grouped by the calling machine token over the window, busiest
- * first. Lets operators see which individual API key is driving spend (a service
+ * first. Lets operators see which individual API key is driving spend (a project
  * can carry multiple tokens; a leaked one would stand out here long before the
- * per-service total looks unusual). Revoked tokens are still surfaced so
- * historical activity remains attributable. With `serviceId`, scopes to the
- * tokens of one service for the detail page.
+ * per-project total looks unusual). Revoked tokens are still surfaced so
+ * historical activity remains attributable. With `projectId`, scopes to the
+ * tokens of one project for the detail page.
  */
 export async function orgUsageByToken(
 	range: ResolvedRange,
-	opts: { serviceId?: string; limit?: number } = {}
+	opts: UsageNarrow & { visible: Visibility | null; limit?: number }
 ): Promise<TokenUsage[]> {
 	const rows = await db
 		.select({
 			tokenId: auditLog.tokenId,
 			tokenName: sql<string | null>`max(${machineToken.name})`,
 			tokenDisplay: sql<string | null>`max(${machineToken.display})`,
-			serviceName: sql<string | null>`max(${service.name})`,
+			projectName: sql<string | null>`max(${project.name})`,
 			requests: sql<number>`count(*)::int`,
 			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)::text`,
 			denied: sql<number>`(count(*) filter (where ${auditLog.status} = 'deny'))::int`,
@@ -189,8 +193,8 @@ export async function orgUsageByToken(
 		})
 		.from(auditLog)
 		.leftJoin(machineToken, eq(machineToken.id, auditLog.tokenId))
-		.leftJoin(service, eq(service.id, machineToken.serviceId))
-		.where(and(sql`${auditLog.tokenId} is not null`, ...usageConds(range, opts.serviceId)))
+		.leftJoin(project, eq(project.id, machineToken.projectId))
+		.where(and(sql`${auditLog.tokenId} is not null`, ...usageConds(range, opts.visible, opts)))
 		.groupBy(auditLog.tokenId)
 		.orderBy(desc(sql`count(*)`))
 		.limit(opts.limit ?? 50);
@@ -199,7 +203,7 @@ export async function orgUsageByToken(
 		tokenId: r.tokenId,
 		tokenName: r.tokenName,
 		tokenDisplay: r.tokenDisplay,
-		serviceName: r.serviceName,
+		projectName: r.projectName,
 		requests: Number(r.requests ?? 0),
 		costUsd: Number(r.cost ?? 0),
 		denied: Number(r.denied ?? 0),

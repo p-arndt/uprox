@@ -1,10 +1,10 @@
 /**
  * Canonical list of gateway scopes (a.k.a. provider capabilities). This is the
- * single source of truth shared by the policy engine, the provider registry,
+ * single source of truth shared by the template engine, the provider registry,
  * and the dashboard token UI — so a token can never be scoped for, nor a
  * provider claim, something that isn't a real gateway endpoint.
  *
- * Kept outside `$lib/server` so the client (token creation form) can import it.
+ * Kept outside `#lib/server` so the client (token creation form) can import it.
  */
 export const GATEWAY_SCOPES = [
 	'chat',
@@ -62,7 +62,7 @@ export interface ScopeBundle {
 }
 
 /**
- * Named quick picks. `all` is the empty list because the policy engine treats
+ * Named quick picks. `all` is the empty list because the template engine treats
  * an unscoped token as allowed everywhere, including scopes added later. The
  * narrower bundles include `models` so SDKs can still list what they may call.
  */

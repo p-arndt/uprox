@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectPageErrors, signInAdmin, uniqueSuffix } from './helpers';
+import { rowWith } from './admin-helpers';
 
 /**
  * Smoke coverage for the admin pages that were split into components: each one
@@ -16,19 +17,19 @@ test.afterEach(() => {
 	expect(errors, 'browser console errors').toEqual([]);
 });
 
-/** Create a service and a token over the admin API, returning their ids. */
-async function createServiceAndToken(page: Page) {
+/** Create a project and a token over the admin API, returning their ids. */
+async function createProjectAndToken(page: Page) {
 	const name = `smoke-${uniqueSuffix()}`;
-	const svc = await page.request.post('/api/services', { data: { name } });
+	const svc = await page.request.post('/api/projects', { data: { name } });
 	expect(svc.status()).toBe(201);
-	const service = (await svc.json()) as { id: string; name: string };
+	const project = (await svc.json()) as { id: string; name: string };
 
 	const tok = await page.request.post('/api/tokens', {
-		data: { name: `${name}-token`, serviceId: service.id }
+		data: { name: `${name}-token`, projectId: project.id }
 	});
 	expect(tok.status()).toBe(201);
 	const token = (await tok.json()) as { id: string; name: string };
-	return { service, token };
+	return { project, token };
 }
 
 /** The shared cost-analysis command bar (range, group-by, filters, refresh). */
@@ -60,28 +61,21 @@ test.describe('admin pages', () => {
 	});
 
 	test('settings: a toggled switch persists across a reload', async ({ page }) => {
-		await page.goto('/app/settings');
-		await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-		for (const card of [
-			'Response cache',
-			'Member permissions',
-			'Token security',
-			'Instance budget',
-			'Budget alerts'
-		]) {
-			await expect(page.getByText(card, { exact: true }).first()).toBeVisible();
-		}
+		await page.goto('/app/settings/access');
+		await expect(
+			page.getByRole('heading', { name: 'Access and security', level: 2, exact: true })
+		).toBeVisible();
 
 		const label = 'Allow re-copying new tokens by default';
-		const card = page.locator('[data-slot="card"]').filter({ hasText: 'Token security' });
-		const toggle = card.getByRole('switch', { name: label });
+		const toggle = page.getByRole('switch', { name: label });
+		const bar = page.getByRole('status').filter({ hasText: 'Unsaved changes' });
 		const before = (await toggle.getAttribute('aria-checked')) === 'true';
 
 		const save = async (expected: boolean) => {
 			await toggle.click();
 			await expect(toggle).toHaveAttribute('aria-checked', String(expected));
-			await card.getByRole('button', { name: 'Save' }).click();
-			await expect(page.getByText('Token security saved').first()).toBeVisible();
+			await bar.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(page.getByText('Settings saved').first()).toBeVisible();
 			await page.reload();
 			await expect(toggle).toHaveAttribute('aria-checked', String(expected));
 		};
@@ -91,43 +85,42 @@ test.describe('admin pages', () => {
 		await save(before);
 	});
 
-	test('policies: create and edit a preset', async ({ page }) => {
-		const name = `preset-${uniqueSuffix()}`;
-		await page.goto('/app/policies');
-		await expect(page.getByRole('heading', { name: 'Presets' })).toBeVisible();
+	test('templates: create and edit a template', async ({ page }) => {
+		const name = `template-${uniqueSuffix()}`;
+		await page.goto('/app/templates');
+		await expect(page.getByRole('heading', { name: 'Templates', exact: true })).toBeVisible();
 
-		await page.getByRole('button', { name: 'New preset' }).click();
-		const create = page.getByRole('dialog', { name: 'Create preset' });
+		await page.getByRole('button', { name: 'New template' }).click();
+		const create = page.getByRole('dialog', { name: 'Create template' });
 		await create.getByLabel('Name', { exact: true }).fill(name);
-		await create.getByRole('button', { name: 'Create preset' }).click();
+		await create.getByRole('button', { name: 'Create template' }).click();
 		await expect(create).toBeHidden();
 
-		const card = page.locator('[data-slot="card"]').filter({ hasText: name });
-		await expect(card).toBeVisible();
-		await expect(card).toContainText('Rate: unlimited');
-		await expect(card).toContainText('Not used yet');
+		const row = rowWith(page, name);
+		await expect(row).toBeVisible();
 
-		// a second preset with the same name (any case) is rejected inline
-		await page.getByRole('button', { name: 'New preset' }).click();
+		// a second template with the same name (any case) is rejected inline
+		await page.getByRole('button', { name: 'New template' }).click();
 		await create.getByLabel('Name', { exact: true }).fill(name.toUpperCase());
-		await create.getByRole('button', { name: 'Create preset' }).click();
-		await expect(create).toContainText('A preset with this name already exists');
+		await create.getByRole('button', { name: 'Create template' }).click();
+		await expect(create).toContainText('A template with this name already exists');
 		await page.keyboard.press('Escape');
 		await expect(create).toBeHidden();
 
-		await card.getByRole('button', { name: `Edit preset ${name}` }).click();
-		const edit = page.getByRole('dialog', { name: 'Edit preset' });
+		await row.getByRole('button', { name: `Actions for template ${name}` }).click();
+		await page.getByRole('menuitem', { name: 'Edit' }).click();
+		const edit = page.getByRole('dialog', { name: 'Edit template' });
 		await expect(edit.getByLabel('Name', { exact: true })).toHaveValue(name);
 		await edit.getByLabel('Rate limit (req/min)').fill('42');
-		await edit.getByRole('button', { name: 'Save preset' }).click();
+		await edit.getByRole('button', { name: 'Save template' }).click();
 		await expect(edit).toBeHidden();
 
-		await expect(card).toContainText('Rate: 42/min per token');
+		await expect(row).toContainText('42/min');
 	});
 
-	test('pricing: opens the add-model dialog', async ({ page }) => {
-		await page.goto('/app/pricing');
-		await expect(page.getByRole('heading', { name: 'Model Prices' })).toBeVisible();
+	test('models: opens the add-model dialog', async ({ page }) => {
+		await page.goto('/app/models');
+		await expect(page.getByRole('heading', { name: 'Models' })).toBeVisible();
 		await expect(page.getByLabel('Search models')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Add model' }).click();
@@ -157,19 +150,24 @@ test.describe('admin pages', () => {
 		}
 	});
 
-	test('service and token detail pages show the usage toolbar', async ({ page }) => {
-		const { service, token } = await createServiceAndToken(page);
+	test('project and token detail pages render', async ({ page }) => {
+		const { project, token } = await createProjectAndToken(page);
 
-		await page.goto(`/app/services/${service.id}`);
-		await expect(page.getByRole('heading', { name: service.name })).toBeVisible();
-		await expectUsageToolbar(page);
+		// the project hub opens on its overview, with the environment switcher above the tabs
+		await page.goto(`/app/projects/${project.id}`);
+		await expect(page.getByRole('heading', { name: project.name })).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Environment' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 
 		await page.goto(`/app/tokens/${token.id}`);
 		await expect(page.getByRole('heading', { name: token.name })).toBeVisible();
 		await expectUsageToolbar(page);
-		// the token header links back to its service
-		// exact: the breadcrumb's "<service>-token" entry would match a prefix too
-		await expect(page.getByRole('link', { name: service.name, exact: true })).toBeVisible();
+		// the token header links back to its project
+		// exact: the breadcrumb's "<project>-token" entry would match a prefix too
+		await expect(page.getByRole('link', { name: project.name, exact: true })).toBeVisible();
 	});
 });
 

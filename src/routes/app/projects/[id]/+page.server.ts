@@ -1,119 +1,266 @@
-import { modelPatternsError } from '$lib/model-patterns';
+import { modelPatternsError } from '#lib/model-patterns.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { requireOrg, requirePermission } from '$lib/server/org';
+import { requireOrg } from '#lib/server/org.ts';
+import { can, visibilityOf } from '#lib/permissions.ts';
+import { requireProjectAccess, requireTeamTarget } from '#lib/server/access.ts';
+import { getTeam } from '#lib/server/teams.ts';
 import {
-	deleteService,
-	getService,
-	listServiceTokens,
-	serviceNameTaken,
-	SERVICE_NAME_TAKEN,
-	updateService
-} from '$lib/server/services';
-import { orgBudgetStatus } from '$lib/server/budget-status';
-import { getSettings } from '$lib/server/settings';
-import { loadUsageAnalysis, streamed } from '$lib/server/usage-analysis';
-import { explainEffectiveConfig } from '$lib/server/effective-config';
-import { PROVIDERS } from '$lib/server/providers';
-import { secretLabel, serviceFormOptions, serviceFromForm } from '../service-form.server';
+	deleteProject,
+	getProject,
+	projectNameTaken,
+	PROJECT_NAME_TAKEN,
+	updateProject
+} from '#lib/server/projects.ts';
+import {
+	countActiveTokensByEnvironment,
+	createEnvironment,
+	deleteEnvironment,
+	environmentSlugTaken,
+	getEnvironment,
+	listEnvironments,
+	monthSpendByEnvironment,
+	updateEnvironment
+} from '#lib/server/environments.ts';
+import {
+	ENVIRONMENT_SLUG_TAKEN,
+	isValidEnvironmentSlug,
+	slugifyEnvironmentName
+} from '#lib/features/environments/environment-slug.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { loadOverview } from '#lib/server/overview.ts';
+import { listTokens, tokenDailyRequests } from '#lib/server/tokens-admin.ts';
+import {
+	deleteTokenAction,
+	revealTokenAction,
+	revokeTokenAction,
+	rotateTokenAction,
+	updateTokenAction
+} from '#lib/server/token-actions.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
+import { SANDBOX_TYPE } from '#lib/server/sandbox.ts';
+import {
+	secretLabel,
+	projectFormOptions,
+	projectFromForm,
+	environmentFromForm
+} from '../project-form.server';
+import { parseHubTab, pickEnvironment } from './hub.ts';
 
 export const load: PageServerLoad = async (event) => {
-	await requireOrg(event);
-	const service = await getService(event.params.id);
-	if (!service) error(404, 'Service not found');
+	const actor = await requireOrg(event);
+	const visible = visibilityOf(actor);
+	const project = await getProject(event.params.id, visible);
+	if (!project) error(404, 'Project not found');
+	const projectId = project.id;
+	const tab = parseHubTab(event.url.searchParams.get('tab'));
+	const team = project.teamId ? await getTeam(project.teamId, visible) : null;
 
-	const serviceId = service.id;
-	// per-service spend ceilings (current UTC day/month windows) for the budget
-	// gauge, narrowed to this service: 0/1 element, only present when this
-	// service's preset sets a ceiling. Streamed after first paint.
-	const budget = streamed(
-		orgBudgetStatus().then((budgets) => budgets.filter((b) => b.serviceId === serviceId)),
-		[],
-		'budget'
-	);
-	// The full cost-analysis workbench, scoped to this service. `service` is
-	// dropped as a dimension — it is the scope, so it would be a single row.
-	const [analysis, options, settings, tokens] = await Promise.all([
-		loadUsageAnalysis(event, {
-			serviceId,
-			dimensions: ['model', 'provider', 'token', 'status', 'line'],
-			donutDims: ['model', 'provider', 'token']
-		}),
-		serviceFormOptions(),
+	const [options, settings, environments, tokens, envTokens, envSpend] = await Promise.all([
+		projectFormOptions(visible),
 		getSettings(),
-		listServiceTokens(serviceId)
+		listEnvironments(projectId),
+		listTokens(visible, { projectId }),
+		countActiveTokensByEnvironment(projectId),
+		monthSpendByEnvironment(projectId)
 	]);
-	const servicePolicy = options.policies.find((p) => p.id === service.policyId) ?? null;
-	const effectiveConfig = explainEffectiveConfig({
-		service,
-		servicePolicy,
-		defaults: {
-			cacheTtlSeconds: settings.cacheTtlSeconds,
-			dailyBudgetUsd: settings.dailyBudgetUsd ?? 0,
-			monthlyBudgetUsd: settings.monthlyBudgetUsd ?? 0
-		}
-	});
+	const selected = pickEnvironment(environments, event.url.searchParams.get('env'));
+	if (!selected) error(404, 'Environment not found');
 
-	const secret = service.providerSecretId
-		? options.secrets.find((s) => s.id === service.providerSecretId)
-		: undefined;
+	// the overview is the only tab with traffic figures, so the others skip the queries
+	const envTokenIds = tokens.filter((t) => t.environmentId === selected.id).map((t) => t.id);
+	// 7-day request sparklines for the token rows; only the Tokens tab draws them
+	const requestDaily =
+		tab === 'tokens' && envTokenIds.length > 0 ? await tokenDailyRequests(envTokenIds) : {};
+	const overview =
+		tab === 'overview'
+			? await loadOverview(visible, new Date(), { projectId, environmentId: selected.id })
+			: null;
 
 	return {
-		crumb: service.name,
-		service: {
-			id: service.id,
-			name: service.name,
-			type: service.type,
-			description: service.description,
-			createdAt: service.createdAt,
-			policyId: service.policyId,
-			policyName: service.policyId
-				? (options.policies.find((p) => p.id === service.policyId)?.name ?? null)
-				: null,
-			providerSecretId: service.providerSecretId,
-			upstreamKeyLabel: secret ? secretLabel(secret) : null,
-			allowedProviders: service.allowedProviders,
-			allowedModels: service.allowedModels,
-			preferredProvider: service.preferredProvider,
-			rateLimitPerMinute: service.rateLimitPerMinute,
-			dailyBudgetUsd: service.dailyBudgetUsd,
-			monthlyBudgetUsd: service.monthlyBudgetUsd,
-			cacheTtlSeconds: service.cacheTtlSeconds
+		crumb: project.name,
+		tab,
+		project: {
+			id: project.id,
+			name: project.name,
+			teamId: project.teamId,
+			type: project.type,
+			description: project.description,
+			createdAt: project.createdAt,
+			allowedProviders: project.allowedProviders,
+			allowedModels: project.allowedModels,
+			preferredProvider: project.preferredProvider,
+			rateLimitPerMinute: project.rateLimitPerMinute,
+			dailyBudgetUsd: project.dailyBudgetUsd,
+			monthlyBudgetUsd: project.monthlyBudgetUsd,
+			cacheTtlSeconds: project.cacheTtlSeconds
 		},
+		team: team
+			? {
+					id: team.id,
+					name: team.name,
+					allowedProviders: team.allowedProviders,
+					allowedModels: team.allowedModels,
+					preferredProvider: team.preferredProvider,
+					rateLimitPerMinute: team.rateLimitPerMinute,
+					dailyBudgetUsd: team.dailyBudgetUsd,
+					monthlyBudgetUsd: team.monthlyBudgetUsd,
+					cacheTtlSeconds: team.cacheTtlSeconds
+				}
+			: null,
+		environments: environments.map((e) => {
+			const secret = e.providerSecretId
+				? options.secrets.find((s) => s.id === e.providerSecretId)
+				: undefined;
+			return {
+				id: e.id,
+				name: e.name,
+				slug: e.slug,
+				isDefault: e.isDefault,
+				providerSecretId: e.providerSecretId,
+				upstreamKeyLabel: secret ? secretLabel(secret) : null,
+				tokenCount: envTokens[e.id] ?? 0,
+				monthSpendUsd: envSpend[e.id] ?? 0,
+				logBodies: e.logBodies,
+				allowedProviders: e.allowedProviders,
+				allowedModels: e.allowedModels,
+				preferredProvider: e.preferredProvider,
+				rateLimitPerMinute: e.rateLimitPerMinute,
+				dailyBudgetUsd: e.dailyBudgetUsd,
+				monthlyBudgetUsd: e.monthlyBudgetUsd,
+				cacheTtlSeconds: e.cacheTtlSeconds
+			};
+		}),
+		selectedEnvironmentId: selected.id,
 		tokens,
-		effectiveConfig,
+		requestDaily,
+		overview,
+		budgetThreshold: settings.budgetAlertThresholdPct / 100,
+		defaults: options.defaults,
+		// the token edit form lists the sandbox lifetime only when sandboxes are on
+		sandboxDays: settings.sandboxEnabled ? settings.sandboxTokenTtlDays : undefined,
 		providerLabels: Object.fromEntries(Object.values(PROVIDERS).map((p) => [p.id, p.label])),
-		policies: options.policies,
+		templates: options.templates,
+		teams: options.teams,
+		manageableTeamIds: options.teams
+			.filter((t) => can(actor, 'projects:manage', { teamId: t.id }))
+			.map((t) => t.id),
 		providerSecrets: options.providerSecrets,
 		providers: options.providers,
-		defaults: options.defaults,
-		modelSuggestions: options.modelSuggestions,
-		...analysis,
-		budget,
-		budgetThreshold: settings.budgetAlertThresholdPct / 100
+		modelSuggestions: options.modelSuggestions
 	};
 };
 
 export const actions: Actions = {
-	update: async (event) => {
-		await requirePermission(event, 'services:manage');
+	// Named apart from the token actions below, which share this page's routes
+	// through the token row and dialogs (update, revoke, delete, reveal).
+	updateProject: async (event) => {
+		const { project } = await requireProjectAccess(event, event.params.id, 'projects:manage');
 		const data = await event.request.formData();
 		const name = data.get('name')?.toString().trim();
-		if (!name) return fail(400, { action: 'update', message: 'Name is required' });
-		if (await serviceNameTaken(name, event.params.id))
-			return fail(409, { action: 'update', message: SERVICE_NAME_TAKEN });
-		const fields = serviceFromForm(data);
+		if (!name) return fail(400, { action: 'updateProject', message: 'Name is required' });
+		if (await projectNameTaken(name, event.params.id))
+			return fail(409, { action: 'updateProject', message: PROJECT_NAME_TAKEN });
+		// a sandbox keeps its type and (absent) team; the form only edits its limits
+		const posted = projectFromForm(data);
+		const fields =
+			project.type === SANDBOX_TYPE ? { ...posted, type: undefined, teamId: undefined } : posted;
+		if (fields.teamId && fields.teamId !== project.teamId) {
+			await requireTeamTarget(event, fields.teamId, 'projects:manage');
+		}
 		const modelsError = modelPatternsError(fields.allowedModels ?? []);
-		if (modelsError) return fail(400, { action: 'update', message: modelsError });
-		await updateService(event.params.id, { ...fields, name });
-		return { action: 'update', success: true };
+		if (modelsError) return fail(400, { action: 'updateProject', message: modelsError });
+		await updateProject(event.params.id, { ...fields, name });
+		return { action: 'updateProject', success: true };
 	},
-	delete: async (event) => {
-		await requirePermission(event, 'services:manage');
-		const service = await getService(event.params.id);
-		if (!service) return fail(404, { action: 'delete', message: 'Service not found' });
-		await deleteService(service.id);
+	deleteProject: async (event) => {
+		const { project } = await requireProjectAccess(event, event.params.id, 'projects:manage');
+		await deleteProject(project.id);
 		// the list page reads this once to confirm the deletion, then drops it from the URL
-		redirect(303, `/app/services?deleted=${encodeURIComponent(service.name)}`);
-	}
+		redirect(303, `/app/projects?deleted=${encodeURIComponent(project.name)}`);
+	},
+	createEnvironment: async (event) => {
+		await requireProjectAccess(event, event.params.id, 'projects:manage');
+		const projectId = event.params.id;
+		const data = await event.request.formData();
+		const name = data.get('name')?.toString().trim();
+		if (!name) return fail(400, { action: 'createEnvironment', message: 'Name is required' });
+		const fields = environmentFromForm(data);
+		const modelsError = modelPatternsError(fields.allowedModels ?? []);
+		if (modelsError) return fail(400, { action: 'createEnvironment', message: modelsError });
+		const slug = slugifyEnvironmentName(name);
+		if (!isValidEnvironmentSlug(slug)) {
+			return fail(400, {
+				action: 'createEnvironment',
+				message: 'The name needs a letter or digit'
+			});
+		}
+		if (await environmentSlugTaken(projectId, slug)) {
+			return fail(409, { action: 'createEnvironment', message: ENVIRONMENT_SLUG_TAKEN });
+		}
+		await createEnvironment(projectId, { ...fields, name, slug });
+		return { action: 'createEnvironment', success: true };
+	},
+	renameEnvironment: async (event) => {
+		await requireProjectAccess(event, event.params.id, 'projects:manage');
+		const projectId = event.params.id;
+		const data = await event.request.formData();
+		const id = data.get('id')?.toString() ?? '';
+		const name = data.get('name')?.toString().trim();
+		if (!name) return fail(400, { action: 'renameEnvironment', message: 'Name is required' });
+		if (!(await getEnvironment(id, projectId))) {
+			return fail(404, { action: 'renameEnvironment', message: 'Environment not found' });
+		}
+		// name only: the limits and pinned key are left as they are
+		await updateEnvironment(projectId, id, { name });
+		return { action: 'renameEnvironment', success: true };
+	},
+	updateEnvironment: async (event) => {
+		await requireProjectAccess(event, event.params.id, 'projects:manage');
+		const projectId = event.params.id;
+		const data = await event.request.formData();
+		const id = data.get('id')?.toString() ?? '';
+		const name = data.get('name')?.toString().trim();
+		if (!name) return fail(400, { action: 'updateEnvironment', message: 'Name is required' });
+		const fields = environmentFromForm(data);
+		const modelsError = modelPatternsError(fields.allowedModels ?? []);
+		if (modelsError) return fail(400, { action: 'updateEnvironment', message: modelsError });
+		if (!(await getEnvironment(id, projectId))) {
+			return fail(404, { action: 'updateEnvironment', message: 'Environment not found' });
+		}
+		await updateEnvironment(projectId, id, { ...fields, name });
+		return { action: 'updateEnvironment', success: true };
+	},
+	deleteEnvironment: async (event) => {
+		await requireProjectAccess(event, event.params.id, 'projects:manage');
+		const data = await event.request.formData();
+		const id = data.get('id')?.toString() ?? '';
+		const result = await deleteEnvironment(event.params.id, id);
+		if (!result.ok) {
+			const message =
+				result.reason === 'default'
+					? 'The default environment cannot be deleted'
+					: result.reason === 'last'
+						? 'A project must keep at least one environment'
+						: 'Environment not found';
+			return fail(409, { action: 'deleteEnvironment', message });
+		}
+		return { action: 'deleteEnvironment', success: true };
+	},
+	setLogBodies: async (event) => {
+		await requireProjectAccess(event, event.params.id, 'projects:manage');
+		const data = await event.request.formData();
+		const id = data.get('id')?.toString() ?? '';
+		if (!(await getEnvironment(id, event.params.id))) {
+			return fail(404, { action: 'setLogBodies', message: 'Environment not found' });
+		}
+		await updateEnvironment(event.params.id, id, { logBodies: data.get('logBodies') === 'true' });
+		return { action: 'setLogBodies', success: true };
+	},
+	// token rows and dialogs on the Tokens tab post to these shared handlers
+	update: (event) => updateTokenAction(event),
+	reveal: (event) => revealTokenAction(event),
+	rotate: (event) => rotateTokenAction(event),
+	revoke: (event) => revokeTokenAction(event),
+	delete: (event) => deleteTokenAction(event)
 };

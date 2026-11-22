@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
-	import { colorForSeries } from '$lib/features/usage/colors';
-	import { isDerivedDimension, type UsageDimension } from '$lib/features/usage/group';
-	import { formatUsd, formatTokens, formatCount, formatUsdRate } from '$lib/format';
-	import { createTableState } from '$lib/state/table.svelte';
-	import SortableHeader from '$lib/components/form/sortable-header.svelte';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
+	import { colorForSeries } from '#lib/features/usage/colors.ts';
+	import { isDerivedDimension, type UsageDimension } from '#lib/features/usage/group.ts';
+	import { formatUsd, formatTokens, formatCount, formatUsdRate } from '#lib/format.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 
 	// The numeric view of the grouping — and the table view the accessibility
 	// pass requires, so every figure the chart encodes in colour is also readable
@@ -51,6 +53,11 @@
 
 	const tokensOf = (r: DimensionUsageRow) => r.inputTokens + r.outputTokens;
 
+	// A lone series is drawn in the chart accent, so its swatch matches the bar.
+	const single = $derived(rows.length === 1);
+	const swatchColor = (rank: number, key: string) =>
+		single ? 'var(--chart-1)' : colorForSeries(dim, key, rank);
+
 	type Ranked = { row: DimensionUsageRow; rank: number };
 	const byNumber = (f: (r: DimensionUsageRow) => number) => (a: Ranked, b: Ranked) =>
 		f(a.row) - f(b.row);
@@ -75,31 +82,52 @@
 	});
 </script>
 
-<div class="overflow-x-auto">
-	<table class="w-full min-w-[42rem] text-sm">
-		<thead>
-			<tr class="border-b text-xs text-muted-foreground">
+<!-- The data-table utility gives the tile surface and the 36px header / 44px row
+     rhythm; numeric cells carry data-numeric and read as mono figures. -->
+<div class="data-table">
+	<Table.Root class="min-w-[42rem] text-sm">
+		<Table.Header>
+			<Table.Row class="hover:bg-transparent">
 				{#each COLUMNS as c (c.key)}
-					<SortableHeader
-						label={c.label}
-						numeric={c.numeric}
-						active={table.sortKey === c.key}
-						dir={table.sortDir}
-						onclick={() => table.toggleSort(c.key)}
-					/>
+					<Table.Head
+						scope="col"
+						data-numeric={c.numeric || undefined}
+						aria-sort={table.sortKey === c.key
+							? table.sortDir === 'desc'
+								? 'descending'
+								: 'ascending'
+							: 'none'}
+						class={c.numeric ? 'text-right' : ''}
+					>
+						<button
+							type="button"
+							onclick={() => table.toggleSort(c.key)}
+							class="inline-flex items-center gap-1 transition-colors hover:text-foreground {table.sortKey ===
+							c.key
+								? 'text-foreground'
+								: ''}"
+						>
+							{c.label}
+							{#if table.sortKey === c.key}
+								{#if table.sortDir === 'desc'}<ArrowDown class="size-3" />{:else}<ArrowUp
+										class="size-3"
+									/>{/if}
+							{/if}
+						</button>
+					</Table.Head>
 				{/each}
-				<th scope="col" class="w-28 py-2 text-right font-medium">Share</th>
-			</tr>
-		</thead>
-		<tbody>
+				<Table.Head scope="col" data-numeric class="w-28 text-right">Share</Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
 			{#each table.visible as { row, rank } (row.key)}
 				{@const share = total > 0 ? row.costUsd / total : 0}
-				<tr class="border-b last:border-0 hover:bg-muted/40">
-					<td class="py-2 pr-3">
+				<Table.Row class="hover:bg-muted/40">
+					<Table.Cell>
 						<span class="flex min-w-0 items-center gap-2">
 							<span
 								class="size-2.5 shrink-0 rounded-[3px]"
-								style="background-color: {colorForSeries(dim, row.key, rank)}"
+								style="background-color: {swatchColor(rank, row.key)}"
 								aria-hidden="true"
 							></span>
 							{#if rowLabel}
@@ -111,43 +139,42 @@
 								<span class="shrink-0 text-xs text-muted-foreground">{row.hint}</span>
 							{/if}
 						</span>
-					</td>
-					<td class="py-2 text-right font-medium tabular-nums">{formatUsd(row.costUsd)}</td>
+					</Table.Cell>
+					<Table.Cell data-numeric class="font-semibold">{formatUsd(row.costUsd)}</Table.Cell>
 					{#if perRequest}
-						<td class="py-2 text-right tabular-nums">{formatCount(row.requests)}</td>
+						<Table.Cell data-numeric>{formatCount(row.requests)}</Table.Cell>
 					{/if}
-					<td class="py-2 text-right tabular-nums">{formatTokens(tokensOf(row))}</td>
+					<Table.Cell data-numeric>{formatTokens(tokensOf(row))}</Table.Cell>
 					{#if hasRate}
-						<td class="py-2 text-right text-muted-foreground tabular-nums">
+						<Table.Cell data-numeric class="text-muted-foreground">
 							{formatUsdRate(row.ratePerMtok)}
-						</td>
+						</Table.Cell>
 					{/if}
 					{#if perRequest}
-						<td class="py-2 text-right tabular-nums {row.denied > 0 ? 'text-destructive' : ''}">
+						<Table.Cell data-numeric class={row.denied > 0 ? 'text-destructive' : ''}>
 							{formatCount(row.denied)}
-						</td>
+						</Table.Cell>
 					{/if}
-					<td class="py-2 pl-3">
+					<Table.Cell data-numeric class="pl-3">
 						<span class="flex items-center justify-end gap-2">
 							<span class="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
 								<span
 									class="block h-full rounded-full"
-									style="width: {Math.min(100, share * 100)}%; background-color: {colorForSeries(
-										dim,
-										row.key,
-										rank
+									style="width: {Math.min(100, share * 100)}%; background-color: {swatchColor(
+										rank,
+										row.key
 									)}"
 								></span>
 							</span>
-							<span class="w-10 text-right text-xs text-muted-foreground tabular-nums">
+							<span class="w-12 text-right text-xs text-muted-foreground">
 								{(share * 100).toFixed(1)}%
 							</span>
 						</span>
-					</td>
-				</tr>
+					</Table.Cell>
+				</Table.Row>
 			{/each}
-		</tbody>
-	</table>
+		</Table.Body>
+	</Table.Root>
 </div>
 
 {#if truncated && limit}

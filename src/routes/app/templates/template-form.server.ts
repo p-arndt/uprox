@@ -1,24 +1,24 @@
-/** Form parsing for the preset create/update actions. */
-import { inlineFromForm } from '$lib/server/parse-config';
-import { modelPatternsError, unknownModelPatterns } from '$lib/model-patterns';
+/** Form parsing for the template create/update actions. */
+import { inlineFromForm } from '#lib/server/parse-config.ts';
+import { modelPatternsError, unknownModelPatterns } from '#lib/model-patterns.ts';
 
-export type ParsedPolicyForm =
+export type ParsedTemplateForm =
 	| { ok: false; message: string }
 	| {
 			ok: true;
 			name: string;
-			fields: ReturnType<typeof policyFields>;
+			fields: ReturnType<typeof templateFields>;
 			/** patterns that match no known model; saved anyway, surfaced as a warning */
 			unknownModels: string[];
 	  };
 
 /**
- * A preset's fields from the shared limits form. Unlike the inline overrides on
- * services and tokens, a preset's lists, rate limit and budgets are always set:
+ * A template's fields from the shared limits form. Unlike the inline overrides on
+ * projects and tokens, a template's lists, rate limit and budgets are always set:
  * blank means "allow all" / unlimited (0). The cache TTL keeps the tri-state,
  * where blank inherits the instance default.
  */
-function policyFields(data: FormData) {
+function templateFields(data: FormData) {
 	const inline = inlineFromForm(data, { includeModels: true });
 	return {
 		allowedProviders: inline.allowedProviders ?? [],
@@ -31,11 +31,14 @@ function policyFields(data: FormData) {
 	};
 }
 
-/** Validate a submitted preset form against the instance's known model ids. */
-export function parsePolicyForm(data: FormData, knownModels: readonly string[]): ParsedPolicyForm {
+/** Validate a submitted template form against the instance's known model ids. */
+export function parseTemplateForm(
+	data: FormData,
+	knownModels: readonly string[]
+): ParsedTemplateForm {
 	const name = data.get('name')?.toString().trim();
 	if (!name) return { ok: false, message: 'Name is required' };
-	const fields = policyFields(data);
+	const fields = templateFields(data);
 	const patternError = modelPatternsError(fields.allowedModels);
 	if (patternError) return { ok: false, message: patternError };
 	return {

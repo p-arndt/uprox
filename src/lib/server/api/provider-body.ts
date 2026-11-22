@@ -2,15 +2,15 @@
  * Request body parsing for /api/providers. Only the fields listed here are
  * read; unknown keys are ignored.
  */
-import type { createProviderSecret } from '$lib/server/provider-secrets';
-import { getProvider } from '$lib/server/providers';
-import { badRequest } from '$lib/server/api/errors';
+import type { createProviderSecret } from '#lib/server/provider-secrets.ts';
+import { getProvider } from '#lib/server/providers.ts';
+import { badRequest } from '#lib/server/api/errors.ts';
 import {
 	optionalNumber,
 	optionalString,
 	requiredString,
 	type JsonBody
-} from '$lib/server/api/fields';
+} from '#lib/server/api/fields.ts';
 
 export type ProviderCreateInput = Parameters<typeof createProviderSecret>[1];
 

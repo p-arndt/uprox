@@ -1,12 +1,12 @@
 /** Cost-analysis breakdowns and stacked series grouped by any dimension. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 import {
 	NULL_VALUE,
 	OTHERS_KEY,
@@ -15,19 +15,20 @@ import {
 	type UsageFilter,
 	type UsageFilterOption,
 	type UsageFilterOptions
-} from '$lib/features/usage/group';
-import { BUCKET_STEP } from '$lib/server/usage-queries/buckets';
+} from '#lib/features/usage/group.ts';
+import { BUCKET_STEP } from '#lib/server/usage-queries/buckets.ts';
 import {
 	type SqlDimension,
 	DIMENSION_SQL,
 	DIMENSION_JOIN,
-	usageCondsSql
-} from '$lib/server/usage-queries/predicates';
-import type { DimensionUsageRow, GroupedSeriesResult } from '$lib/features/usage/types';
-import { foldGroupedRows } from '$lib/server/usage-queries/row-mapping';
-import { meterLabel } from '$lib/server/usage-queries/meter-sql';
-import { orgTokenMeters, orgTokenMetersSeries } from '$lib/server/usage-queries/meters';
-import { orgBillingLines, orgBillingLineSeries } from '$lib/server/usage-queries/billing-lines';
+	usageCondsSql,
+	type Visibility
+} from '#lib/server/usage-queries/predicates.ts';
+import type { DimensionUsageRow, GroupedSeriesResult } from '#lib/features/usage/types.ts';
+import { foldGroupedRows } from '#lib/server/usage-queries/row-mapping.ts';
+import { meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { orgTokenMeters, orgTokenMetersSeries } from '#lib/server/usage-queries/meters.ts';
+import { orgBillingLines, orgBillingLineSeries } from '#lib/server/usage-queries/billing-lines.ts';
 
 /**
  * Gateway traffic over the window grouped by an arbitrary dimension, ranked by
@@ -43,7 +44,15 @@ import { orgBillingLines, orgBillingLineSeries } from '$lib/server/usage-queries
 export async function orgUsageByDimension(
 	range: ResolvedRange,
 	dim: UsageDimension,
-	opts: { filters?: UsageFilter[]; limit?: number; serviceId?: string; tokenId?: string } = {}
+	opts: {
+		filters?: UsageFilter[];
+		limit?: number;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
+	}
 ): Promise<DimensionUsageRow[]> {
 	// Neither `meter` nor `line` is a column — both decompose each row's token
 	// counts — so they're served by the meter aggregates rather than a group-by.
@@ -52,9 +61,12 @@ export async function orgUsageByDimension(
 	}
 	if (dim === 'meter') {
 		const b = await orgTokenMeters(range, {
+			visible: opts.visible,
 			filters: opts.filters,
-			serviceId: opts.serviceId,
-			tokenId: opts.tokenId
+			projectId: opts.projectId,
+			tokenId: opts.tokenId,
+			teamId: opts.teamId,
+			environmentId: opts.environmentId
 		});
 		return b.meters
 			.filter((m) => m.tokens > 0)
@@ -75,11 +87,7 @@ export async function orgUsageByDimension(
 
 	const d = DIMENSION_SQL[dim as SqlDimension];
 	const join = DIMENSION_JOIN[dim as SqlDimension];
-	const scope = [
-		...(opts.serviceId ? [sql`${auditLog.serviceId} = ${opts.serviceId}::uuid`] : []),
-		...(opts.tokenId ? [sql`${auditLog.tokenId} = ${opts.tokenId}::uuid`] : [])
-	];
-	const where = sql.join([usageCondsSql(range, opts.filters), ...scope], sql` and `);
+	const where = usageCondsSql(range, opts.visible, opts.filters, opts);
 
 	const rows = await db.execute<{
 		key: string;
@@ -125,7 +133,7 @@ export async function orgUsageByDimension(
 }
 
 /**
- * What to call a series whose joined row no longer exists (a deleted service, a
+ * What to call a series whose joined row no longer exists (a deleted project, a
  * revoked-and-purged token) or whose column was NULL. Naming it explicitly beats
  * showing a bare uuid, and beats dropping the row — the spend was real and still
  * has to reconcile against the total.
@@ -133,7 +141,7 @@ export async function orgUsageByDimension(
 function fallbackLabel(dim: UsageDimension, key: string): string {
 	if (key === OTHERS_KEY) return 'Others';
 	if (key !== NULL_VALUE) return key;
-	if (dim === 'service') return 'Deleted service';
+	if (dim === 'project') return 'Deleted project';
 	if (dim === 'token') return 'Revoked token';
 	if (dim === 'model') return 'No model';
 	if (dim === 'provider') return 'Unrouted';
@@ -166,26 +174,32 @@ export async function orgUsageSeriesGrouped(
 		filters?: UsageFilter[];
 		/** how many real series get their own band before the rest fold into Others */
 		limit?: number;
-		/** narrow to one service / token, for the detail pages */
-		serviceId?: string;
-		tokenId?: string;
+		/** narrow to one project / token, for the detail pages */
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
 		/**
 		 * The unlimited {@link orgUsageByDimension} ranking for the same range,
 		 * dimension, filters and scope, when the caller already has it — skips
 		 * the ranking pass.
 		 */
 		ranked?: DimensionUsageRow[];
-	} = {}
+	}
 ): Promise<GroupedSeriesResult> {
 	if (dim === 'line') {
 		return orgBillingLineSeries(range, opts);
 	}
 	if (dim === 'meter') {
 		return orgTokenMetersSeries(range, {
+			visible: opts.visible,
 			unit: opts.unit,
 			filters: opts.filters,
-			serviceId: opts.serviceId,
-			tokenId: opts.tokenId
+			projectId: opts.projectId,
+			tokenId: opts.tokenId,
+			teamId: opts.teamId,
+			environmentId: opts.environmentId
 		});
 	}
 
@@ -196,20 +210,16 @@ export async function orgUsageSeriesGrouped(
 	const limit = opts.limit ?? 8;
 	// The page-level scope, applied identically to the ranking pass and the
 	// time-split pass so the bands can't sum to more than the scoped total.
-	const scope = sql.join(
-		[
-			...(opts.serviceId ? [sql`${auditLog.serviceId} = ${opts.serviceId}::uuid`] : []),
-			...(opts.tokenId ? [sql`${auditLog.tokenId} = ${opts.tokenId}::uuid`] : [])
-		].map((c) => sql` and ${c}`),
-		sql``
-	);
 
 	const ranked =
 		opts.ranked ??
 		(await orgUsageByDimension(range, dim, {
+			visible: opts.visible,
 			filters: opts.filters,
-			serviceId: opts.serviceId,
-			tokenId: opts.tokenId
+			projectId: opts.projectId,
+			tokenId: opts.tokenId,
+			teamId: opts.teamId,
+			environmentId: opts.environmentId
 		}));
 	const top = ranked.slice(0, limit);
 	const hasOthers = ranked.length > top.length;
@@ -263,7 +273,7 @@ export async function orgUsageSeriesGrouped(
 		left join ${auditLog}
 			on date_trunc(${unit}, ${auditLog.createdAt}) = g.bucket
 			and ${foldedKey} = k.key
-			and ${usageCondsSql(range, opts.filters)}${scope}
+			and ${usageCondsSql(range, opts.visible, opts.filters, opts)}
 		group by g.bucket, k.key
 		order by g.bucket asc
 	`);
@@ -282,7 +292,7 @@ export async function orgUsageSeriesGrouped(
 /**
  * The values each dimension can be filtered to, derived from the traffic
  * actually present in the window. Deriving from traffic rather than from the
- * service/token tables means the picker never offers a service that hasn't
+ * project/token tables means the picker never offers a project that hasn't
  * called the gateway — and still offers a deleted one that did.
  *
  * Deliberately computed against the *unfiltered* window so removing a pill can
@@ -294,14 +304,17 @@ export async function orgUsageFilterOptions(
 	dims: readonly UsageDimension[],
 	opts: {
 		limit?: number;
-		serviceId?: string;
-		tokenId?: string;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
 		/**
 		 * Supplies the unfiltered, unlimited ranking for a dimension (same range and
 		 * scope) when the caller already computes it; sliced to `limit` here.
 		 */
 		loadRanked?: (dim: UsageDimension) => Promise<DimensionUsageRow[]>;
-	} = {}
+	}
 ): Promise<UsageFilterOptions> {
 	const limit = opts.limit ?? 100;
 	const entries = await Promise.all(
@@ -313,9 +326,12 @@ export async function orgUsageFilterOptions(
 			const rows = opts.loadRanked
 				? (await opts.loadRanked(dim)).slice(0, limit)
 				: await orgUsageByDimension(range, dim, {
+						visible: opts.visible,
 						limit,
-						serviceId: opts.serviceId,
-						tokenId: opts.tokenId
+						projectId: opts.projectId,
+						tokenId: opts.tokenId,
+						teamId: opts.teamId,
+						environmentId: opts.environmentId
 					});
 			const options: UsageFilterOption[] = rows.map((r) => ({
 				value: r.key,

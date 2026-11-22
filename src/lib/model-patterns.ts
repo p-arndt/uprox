@@ -3,7 +3,7 @@
  * Pure, so the forms can flag a pattern while it is typed and the server can
  * enforce the same rule on submit.
  *
- * The matcher (modelAllowed in server/policy.ts) only understands a trailing
+ * The matcher (modelAllowed in server/template.ts) only understands a trailing
  * "*" as a prefix glob; a "*" anywhere else would be compared literally and
  * silently never match, so it is rejected instead.
  */

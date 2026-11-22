@@ -1,5 +1,5 @@
 /**
- * Shared URL-state controller for the usage pages (org-wide usage, service
+ * Shared URL-state controller for the usage pages (org-wide usage, project
  * detail, token detail). Each of them round-trips its analysis window through
  * the query string; this owns the bookkeeping that was copy-pasted into all
  * three: the range label, href building, custom-range apply, group-by/filter
@@ -9,17 +9,19 @@
  * `basePath`, so the navigation lint rule stays satisfied at the source.
  */
 
-import { goto, replaceState } from '$app/navigation';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import type { ResolvedPathname } from '$app/types';
 import {
 	buildUsageHref,
 	type UsageUrlOverrides,
 	type UsageUrlState
-} from '$lib/features/usage/url';
-import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
-import { normalizeMetric, type UsageMetric } from '$lib/features/usage/metric';
-import { formatDayRange } from '$lib/features/usage/date-range';
+} from '#lib/features/usage/url.ts';
+import type { UsageDimension, UsageFilter } from '#lib/features/usage/group.ts';
+import { normalizeMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
+import { normalizeTab, type UsageTab } from '#lib/features/usage/tabs.ts';
+import { formatDayRange } from '#lib/features/usage/date-range.ts';
+import { scopeSearch } from '#lib/features/scope/scope.ts';
 
 /** The slice of a usage page's load data the controller reads. */
 export interface UsageViewData {
@@ -61,9 +63,12 @@ export interface UsageView {
 	readonly refreshing: boolean;
 	/** the chart's plotted figure, round-tripped through `?metric=` */
 	readonly metric: UsageMetric;
+	/** the open tab under the chart, round-tripped through `?tab=` */
+	readonly tab: UsageTab;
 	/** true when any dimension filter is active */
 	readonly filtered: boolean;
 	setMetric(metric: UsageMetric): void;
+	setTab(tab: UsageTab): void;
 	hrefWith(overrides: UsageUrlOverrides): ResolvedPathname;
 	applyCustom(from: string, to: string): void;
 	setGroupBy(dim: UsageDimension): void;
@@ -83,6 +88,9 @@ export function createUsageView(opts: {
 	// the chart, so it updates the address bar shallowly instead of navigating,
 	// which would re-run the whole load for a change the server never sees.
 	let metric = $state<UsageMetric>(normalizeMetric(page.url.searchParams.get('metric')));
+	// Seeded from the URL like the metric, and shallow for the same reason: a tab
+	// only reveals panels that are already loaded, so the server never needs it.
+	let tab = $state<UsageTab>(normalizeTab(page.url.searchParams.get('tab')));
 	const rangeLabel = $derived(usageRangeLabel(opts.data()));
 
 	function current(): UsageUrlState {
@@ -94,7 +102,9 @@ export function createUsageView(opts: {
 			customTo: d.customTo,
 			groupBy: d.groupBy,
 			filters: d.filters,
-			metric
+			metric,
+			tab,
+			scope: scopeSearch(page.url.searchParams)
 		};
 	}
 
@@ -112,24 +122,31 @@ export function createUsageView(opts: {
 		get metric() {
 			return metric;
 		},
+		get tab() {
+			return tab;
+		},
 		get filtered() {
 			return opts.data().filters.length > 0;
 		},
 		setMetric(next) {
 			metric = next;
-			replaceState(hrefWith({}), page.state);
+			goto(hrefWith({}), { shallow: true, replace: true, state: page.state });
+		},
+		setTab(next) {
+			tab = next;
+			goto(hrefWith({ tab: next }), { shallow: true, replace: true, state: page.state });
 		},
 		hrefWith,
 		applyCustom(from, to) {
-			goto(hrefWith({ range: 'custom', from, to }), { noScroll: true });
+			goto(hrefWith({ range: 'custom', from, to }), { reset: false });
 		},
 		// Group-by and filters are URL state, so every change is a navigation —
 		// which also makes Back walk the analysis history rather than leaving the page.
 		setGroupBy(dim) {
-			goto(hrefWith({ groupBy: dim }), { noScroll: true, keepFocus: true });
+			goto(hrefWith({ groupBy: dim }), { reset: false });
 		},
 		setFilters(filters) {
-			goto(hrefWith({ filters }), { noScroll: true, keepFocus: true });
+			goto(hrefWith({ filters }), { reset: false });
 		},
 		// Re-runs the page load without a full reload. `fresh=1` tells the loader
 		// to skip its query cache, so a refresh always shows current figures; the
@@ -141,12 +158,11 @@ export function createUsageView(opts: {
 			try {
 				const href = hrefWith({});
 				await goto(`${href}&${FRESH_PARAM}=1` as ResolvedPathname, {
-					replaceState: true,
-					noScroll: true,
-					keepFocus: true,
-					invalidateAll: true
+					replace: true,
+					reset: false,
+					refreshAll: true
 				});
-				replaceState(href, page.state);
+				goto(href, { shallow: true, replace: true, state: page.state });
 			} finally {
 				refreshing = false;
 			}

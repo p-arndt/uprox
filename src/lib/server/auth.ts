@@ -3,32 +3,33 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { genericOAuth } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
-import { env } from '$env/dynamic/private';
+import { ORIGIN, BETTER_AUTH_SECRET } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import { eq, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	getOidcConfig,
 	isEmailAuthEnabled,
 	mayCreateAccount,
 	SIGNUP_DISABLED_MESSAGE
-} from '$lib/server/auth-config';
-import { getSettings } from '$lib/server/settings';
-import { hasValidInvitation } from '$lib/server/members';
+} from '#lib/server/auth-config.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { hasValidInvitation } from '#lib/server/members.ts';
+import { emitNotification } from '#lib/server/notifications/emit.ts';
 import {
 	user as authUser,
 	session as authSession,
 	account as authAccount,
 	verification as authVerification,
 	rateLimit as authRateLimit
-} from '$lib/server/db/auth.schema';
+} from '#lib/server/db/auth.schema.ts';
 
 // Optional single OIDC provider, configured via env (see auth-config.ts).
 const oidcConfig = getOidcConfig();
 
 export const auth = betterAuth({
-	baseURL: env.ORIGIN,
-	secret: env.BETTER_AUTH_SECRET,
+	baseURL: ORIGIN,
+	secret: BETTER_AUTH_SECRET,
 	// Let Postgres generate ids (uuid defaultRandom) instead of better-auth's
 	// string ids, so every table uses a native uuid primary key.
 	advanced: {
@@ -77,7 +78,20 @@ export const auth = betterAuth({
 					// This newly-created user is the only one → make them the owner.
 					if (Number(row?.count) === 1) {
 						await db.update(authUser).set({ role: 'owner' }).where(eq(authUser.id, createdUser.id));
+						return;
 					}
+					// Everyone else joins as a member: through an invitation, or SSO. The
+					// invitation path announces the same user under the same key, so the
+					// first writer wins and the member is announced once.
+					await emitNotification({
+						kind: 'member.joined',
+						level: 'info',
+						title: `${createdUser.email} joined`,
+						body: 'Signed up for the first time.',
+						href: '/app/members',
+						subjectUserId: createdUser.id,
+						dedupeKey: `member.joined:${createdUser.id}`
+					});
 				}
 			}
 		}

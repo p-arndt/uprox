@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { connectSnippets } from '$lib/features/tokens/connect-snippets';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { connectSnippets } from '#lib/features/tokens/connect-snippets.ts';
 	import Copy from '@lucide/svelte/icons/copy';
 
 	let { token }: { token: string } = $props();

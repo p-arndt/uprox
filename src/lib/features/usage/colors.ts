@@ -89,7 +89,7 @@ export const TIER_COLOR: Record<string, string> = {
 /**
  * Token meters get FIXED colours, not rank-assigned ones. A meter is a stable
  * concept — "cache read" means the same thing in every window — so its colour
- * has to stay put even as the volumes reorder, unlike a service ranking where
+ * has to stay put even as the volumes reorder, unlike a project ranking where
  * position is the whole point. Slots are drawn from the same validated palette
  * in adjacent order, so the composition bar keeps its colourblind separation.
  */

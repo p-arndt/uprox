@@ -4,8 +4,11 @@ import {
 	modelPatternsError,
 	patternMatchesKnown,
 	unknownModelPatterns
-} from '$lib/model-patterns';
-import { addModelPatterns, splitModelPatterns } from '$lib/features/policies/model-pattern-chips';
+} from '#lib/model-patterns.ts';
+import {
+	addModelPatterns,
+	splitModelPatterns
+} from '#lib/features/templates/model-pattern-chips.ts';
 
 const KNOWN = ['gpt-4o', 'gpt-4o-mini', 'claude-sonnet-4-6', 'gpt-5.4-mini'];
 

@@ -1,16 +1,16 @@
 /**
  * The billable request pipelines: OpenAI-compatible JSON, multipart and native
  * Gemini. The JSON and native pipelines run the same stages over a shared
- * {@link RequestContext}: resolve the provider → guard (capability, policy, rate
+ * {@link RequestContext}: resolve the provider → guard (capability, template, rate
  * limit) and replay the exact-match cache → acquire the upstream (budget,
  * credentials) → send → record (stream or buffered).
  */
 import type { RequestEvent } from '@sveltejs/kit';
-import type { GatewayScope } from '$lib/scopes';
-import { authHeaders, PROVIDERS, type ProviderDef } from '$lib/server/providers';
-import { getAdapter, type ProviderAdapter } from '$lib/server/adapters';
-import { cacheKeyFor, isDeterministicRequest } from '$lib/server/cache';
-import { isRecord } from '$lib/server/json';
+import type { GatewayScope } from '#lib/scopes.ts';
+import { authHeaders, PROVIDERS, type ProviderDef } from '#lib/server/providers.ts';
+import { getAdapter, type ProviderAdapter } from '#lib/server/adapters/index.ts';
+import { cacheKeyFor, isDeterministicRequest } from '#lib/server/cache.ts';
+import { isRecord } from '#lib/server/json.ts';
 import { geminiEnvelope, openAiEnvelope } from './envelope';
 import type { GatewayAuth } from './authenticate';
 import { createContext, type RequestContext } from './context';
@@ -31,7 +31,7 @@ import { streamWithRecording } from './stream';
 
 export interface ProxyOptions {
 	auth: GatewayAuth;
-	/** the gateway capability this request exercises (also the policy scope) */
+	/** the gateway capability this request exercises (also the template scope) */
 	scope: GatewayScope;
 	model: string;
 	/** upstream path appended to the provider base url, e.g. "/chat/completions" */
@@ -47,7 +47,7 @@ export interface ProxyOptions {
 	/**
 	 * Override the provider routed to when both OpenAI and Azure are configured.
 	 * Set from Azure-style URL routes (`/openai/deployments/…`, `/openai/v1/…`)
-	 * so URL-level intent beats the policy's preferredProvider. Optional.
+	 * so URL-level intent beats the template's preferredProvider. Optional.
 	 */
 	preferProvider?: string;
 }
@@ -63,7 +63,7 @@ interface Exchange {
 }
 
 /**
- * Guard stage: capability, policy and rate limit, then the exact-match cache. A
+ * Guard stage: capability, template and rate limit, then the exact-match cache. A
  * hit is free (no key, no upstream call, no spend), so it runs before the budget
  * gate in {@link acquireUpstream}. Returns the response that ends the request —
  * an audited rejection or a cache replay — or null to continue.
@@ -150,8 +150,8 @@ const CACHEABLE_SCOPES: ReadonlySet<GatewayScope> = new Set(['chat', 'embeddings
  * only ever matches a stored SSE body and a buffered one only stored JSON.
  *
  * Caching is an instance-wide optimization, not access control: it applies even
- * to services with no policy. A policy's cacheTtlSeconds, when set (non-null),
- * overrides the instance default — including 0 to explicitly opt a policy out.
+ * to projects with no template. A template's cacheTtlSeconds, when set (non-null),
+ * overrides the instance default — including 0 to explicitly opt a template out.
  * A multi-turn Responses call carries `previous_response_id`, which differs every
  * turn, so only a byte-identical request is ever served from cache.
  */
@@ -241,7 +241,7 @@ function openAiUpstreamRequest(
 }
 
 /**
- * The core request flow: route by model → enforce policy → load the upstream
+ * The core request flow: route by model → enforce template → load the upstream
  * key → proxy to the provider → audit. Returns a Response either way.
  */
 export async function proxyToProvider(event: RequestEvent, opts: ProxyOptions): Promise<Response> {
@@ -294,7 +294,7 @@ export async function proxyToProvider(event: RequestEvent, opts: ProxyOptions): 
 
 export interface MultipartProxyOptions {
 	auth: GatewayAuth;
-	/** the gateway capability this request exercises (also the policy scope) */
+	/** the gateway capability this request exercises (also the template scope) */
 	scope: GatewayScope;
 	model: string;
 	/** upstream path appended to the provider base url, e.g. "/audio/transcriptions" */
@@ -308,7 +308,7 @@ export interface MultipartProxyOptions {
 /**
  * Model-routed proxy for endpoints whose request body is multipart/form-data —
  * audio transcriptions and image edits. It shares the JSON path's cross-cutting
- * concerns (route by model → capability check → policy → rate limit → budget →
+ * concerns (route by model → capability check → template → rate limit → budget →
  * audit), but forwards a rebuilt {@link FormData} instead of a JSON body, so the
  * uploaded bytes survive with their boundary intact. No caching or streaming: a
  * transcription isn't a deterministic, replayable request. Cost is best-effort —
@@ -476,7 +476,7 @@ function nativeCacheTarget(
  * uprox) and forwards it to Gemini **verbatim** — no translation, so native-only
  * features (safety settings, thinking config, response schemas, cached content)
  * pass through with full fidelity. uprox's cross-cutting concerns still apply:
- * policy, rate limiting, budget, exact-match caching, cost accounting from the
+ * template, rate limiting, budget, exact-match caching, cost accounting from the
  * native `usageMetadata`, and audit. Errors are returned in the native shape so
  * the Google SDK parses them. Routing is fixed to the Gemini provider — this
  * endpoint is the native Gemini API, not a model-routed surface.

@@ -11,7 +11,7 @@
  * Because translation produces standard OpenAI payloads, everything downstream
  * (usage normalization, response caching, audit) keeps working unchanged.
  */
-import type { GatewayScope } from '$lib/scopes';
+import type { GatewayScope } from '#lib/scopes.ts';
 
 /** A model id as it appears in an OpenAI-style model listing. */
 export interface AdapterModel {

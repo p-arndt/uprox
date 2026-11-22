@@ -1,45 +1,31 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import type { MemberPermissions } from '$lib/permissions';
-	import { memberGrants } from './member-roles';
+	import RoleChip from './role-chip.svelte';
 
-	// What each role may do, next to the list that assigns them, so nobody has
-	// to promote someone to find out.
-
-	let {
-		memberPermissions,
-		canManageSettings
-	}: { memberPermissions: MemberPermissions; canManageSettings: boolean } = $props();
-
-	const grants = $derived(memberGrants(memberPermissions));
+	// What each org role may do, next to the list that assigns them, so nobody has
+	// to promote someone to find out. Team roles are set per team.
 </script>
 
-<div class="space-y-3 rounded-xl border p-4 text-sm">
-	<h3 class="text-sm font-semibold tracking-tight">Roles</h3>
-	<dl class="grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-4">
-		<dt><Badge variant="default">owner</Badge></dt>
-		<dd class="text-muted-foreground">
-			Full access. Set up the instance; the role can't be changed or removed here.
-		</dd>
-		<dt><Badge variant="secondary">admin</Badge></dt>
-		<dd class="text-muted-foreground">
-			Full access: providers, presets, services, tokens, model prices, settings and members —
-			including other admins.
-		</dd>
-		<dt><Badge variant="outline">member</Badge></dt>
-		<dd class="text-muted-foreground">
-			Read-only{grants.length ? `, and can currently manage ${grants.join(' and ')}` : ''}.
-			{#if canManageSettings}
-				Change this under
-				<a
-					href={resolve('/app/settings')}
-					class="font-medium text-foreground underline underline-offset-4"
-					>Settings → Member permissions</a
-				>.
-			{:else}
-				Admins set this under Settings → Member permissions.
-			{/if}
-		</dd>
+<section aria-label="Role permissions" class="tile px-4 py-3">
+	<dl class="grid gap-4 text-xs sm:grid-cols-3">
+		<div class="space-y-1.5">
+			<dt><RoleChip role="owner" /></dt>
+			<dd class="text-muted-foreground">
+				Full access. Set up the instance; the role can't be changed or removed here.
+			</dd>
+		</div>
+		<div class="space-y-1.5">
+			<dt><RoleChip role="admin" /></dt>
+			<dd class="text-muted-foreground">
+				Full access across every team: providers, templates, projects, tokens, model prices,
+				settings and members — including other admins.
+			</dd>
+		</div>
+		<div class="space-y-1.5">
+			<dt><RoleChip role="member" /></dt>
+			<dd class="text-muted-foreground">
+				Read-only, except in the teams where they are a team admin or hold a team permission. Team
+				permissions are set per team.
+			</dd>
+		</div>
 	</dl>
-</div>
+</section>

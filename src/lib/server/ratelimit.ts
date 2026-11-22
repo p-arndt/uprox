@@ -1,7 +1,7 @@
 /**
  * Postgres-backed fixed-window rate limiter, keyed by machine-token id.
  *
- * The limit (requests per minute) comes from the token's policy. Counters live
+ * The limit (requests per minute) comes from the token's template. Counters live
  * in `rate_limit_window` (one row per token and minute), so every replica sees
  * the same count and the limit holds across restarts. The window boundary is
  * taken from the database clock, so replicas with skewed clocks still agree.
@@ -13,7 +13,7 @@
  * lock; batch counts in memory per replica if that ever shows up.
  */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 
 export interface RateLimitResult {
 	ok: boolean;

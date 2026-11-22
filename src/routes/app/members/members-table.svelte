@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
-	import * as Table from '$lib/components/ui/table/index.js';
-	import * as Select from '$lib/components/ui/select/index.js';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import ConfirmAction from '$lib/components/form/confirm-action.svelte';
-	import { formatDateTime } from '$lib/format';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatDateTime } from '#lib/format.ts';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import type { PageData } from './$types';
-	import { isEscalation, roleLabel, roleOptions, roleVariant } from './member-roles';
+	import { isEscalation, roleLabel, roleOptions } from './member-roles';
+	import RoleChip from './role-chip.svelte';
+	import { initials, relativeFromNow } from './member-format';
 
 	// Workspace members with inline role changes and removal.
 
@@ -32,6 +34,8 @@
 	let roleForm: HTMLFormElement | undefined = $state();
 	let pending = $state<{ memberId: string; role: string } | null>(null);
 	let confirm = $state<{ member: Member; role: string } | null>(null);
+	let removing = $state<Member | null>(null);
+	let removePending = $state(false);
 
 	function submitRole(memberId: string, role: string) {
 		if (!roleForm) return;
@@ -92,7 +96,7 @@
 				{confirm?.role === 'admin' ? 'an admin' : 'the owner'}?
 			</AlertDialog.Title>
 			<AlertDialog.Description>
-				They get full access: providers, presets, services, tokens, model prices, settings and
+				They get full access: providers, templates, projects, tokens, model prices, settings and
 				members, including removing other admins.
 			</AlertDialog.Description>
 		</AlertDialog.Header>
@@ -105,15 +109,51 @@
 	</AlertDialog.Content>
 </AlertDialog.Root>
 
-<div class="rounded-xl border">
+<AlertDialog.Root
+	open={removing !== null}
+	onOpenChange={(open) => {
+		if (!open) removing = null;
+	}}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>Remove {removing?.name}?</AlertDialog.Title>
+			<AlertDialog.Description>
+				They immediately lose access to this workspace. You can re-invite them later.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			<form
+				method="post"
+				action="?/remove"
+				use:enhance={() => {
+					removePending = true;
+					return async ({ update }) => {
+						await update();
+						removePending = false;
+						removing = null;
+					};
+				}}
+			>
+				<input type="hidden" name="memberIdOrEmail" value={removing?.id ?? ''} />
+				<AlertDialog.Action type="submit" variant="destructive" disabled={removePending}>
+					{removePending ? 'Working…' : 'Remove member'}
+				</AlertDialog.Action>
+			</form>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
+
+<div class="data-table">
 	<Table.Root>
 		<Table.Header>
 			<Table.Row>
-				<Table.Head>Name</Table.Head>
-				<Table.Head>Email</Table.Head>
+				<Table.Head>Member</Table.Head>
 				<Table.Head>Role</Table.Head>
+				<Table.Head>Teams</Table.Head>
 				<Table.Head>Joined</Table.Head>
-				<Table.Head class="w-10"><span class="sr-only">Actions</span></Table.Head>
+				<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
@@ -121,12 +161,24 @@
 				{@const isSelf = m.userId === currentUserId}
 				{@const editable = canManage && !isSelf && m.role !== 'owner'}
 				{@const shownRole = pending?.memberId === m.id ? pending.role : m.role}
-				<Table.Row>
-					<Table.Cell class="font-medium">
-						{m.name}
-						{#if isSelf}<span class="text-xs text-muted-foreground">(you)</span>{/if}
+				<Table.Row class="group">
+					<Table.Cell>
+						<div class="flex min-w-0 items-center gap-3">
+							<span
+								aria-hidden="true"
+								class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-semibold text-brand-ink"
+							>
+								{initials(m.name)}
+							</span>
+							<div class="min-w-0">
+								<div class="truncate font-medium">
+									{m.name}
+									{#if isSelf}<span class="text-xs text-muted-foreground">(you)</span>{/if}
+								</div>
+								<div class="truncate text-xs text-muted-foreground">{m.email}</div>
+							</div>
+						</div>
 					</Table.Cell>
-					<Table.Cell class="text-muted-foreground">{m.email}</Table.Cell>
 					<Table.Cell>
 						{#if editable}
 							<!-- The getter always reads the stored role, so a cancelled
@@ -146,34 +198,60 @@
 								</Select.Content>
 							</Select.Root>
 						{:else}
-							<Badge variant={roleVariant(m.role)}>{m.role}</Badge>
+							<RoleChip role={m.role} />
 						{/if}
 					</Table.Cell>
-					<Table.Cell class="text-muted-foreground">{formatDateTime(m.createdAt)}</Table.Cell>
 					<Table.Cell>
-						{#if editable}
-							<ConfirmAction
-								action="?/remove"
-								title={`Remove ${m.name}?`}
-								description="They immediately lose access to this workspace. You can re-invite them later."
-								actionLabel="Remove member"
-							>
-								{#snippet trigger({ props })}
-									<Button
-										{...props}
-										variant="ghost"
-										size="icon"
-										class="size-8 text-muted-foreground hover:text-destructive"
-										title="Remove member"
-										aria-label={`Remove ${m.name}`}
+						{#if m.teams.length === 0}
+							<span class="text-muted-foreground">—</span>
+						{:else}
+							<ul class="flex flex-wrap gap-1.5">
+								{#each m.teams as t (t.teamId)}
+									<li
+										class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium"
+										title={t.role === 'admin' ? 'Team admin' : 'Team member'}
 									>
-										<Trash2 class="size-4" />
-									</Button>
-								{/snippet}
-								{#snippet fields()}
-									<input type="hidden" name="memberIdOrEmail" value={m.id} />
-								{/snippet}
-							</ConfirmAction>
+										{t.teamName}
+										{#if t.role === 'admin'}
+											<span class="text-muted-foreground">admin</span>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</Table.Cell>
+					<Table.Cell>
+						<time
+							class="mono-data text-muted-foreground"
+							datetime={new Date(m.createdAt).toISOString()}
+							title={formatDateTime(m.createdAt)}
+						>
+							{relativeFromNow(m.createdAt)}
+						</time>
+					</Table.Cell>
+					<Table.Cell class="text-right">
+						{#if editable}
+							<DropdownMenu.Root>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											variant="ghost"
+											size="icon"
+											class="size-8 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+											aria-label={`Actions for ${m.name}`}
+										>
+											<Ellipsis class="size-4" />
+										</Button>
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content align="end">
+									<DropdownMenu.Item variant="destructive" onSelect={() => (removing = m)}>
+										<Trash2 />
+										Remove member
+									</DropdownMenu.Item>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
 						{/if}
 					</Table.Cell>
 				</Table.Row>

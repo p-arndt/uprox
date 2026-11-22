@@ -50,33 +50,28 @@ export async function inviteAndJoin(adminPage: Page, browser: Browser): Promise<
 	await page.getByLabel('Confirm password').fill(user.password);
 	await page.getByRole('button', { name: 'Create account & join' }).click();
 	await page.waitForURL(APP_URL);
-	await expect(page.getByRole('link', { name: 'Services', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
 	return { user, context, page };
 }
 
 /**
- * Flip the org's "Members can manage …" switches on the settings page and save.
- * Pass only the switches to change.
+ * Set what plain members may do in the Default team, through the REST API (the
+ * flags live on the team, not the instance). Pass only the flags to change.
  */
 export async function setMemberPermissions(
 	adminPage: Page,
-	perms: { tokens?: boolean; services?: boolean }
+	perms: { tokens?: boolean; projects?: boolean }
 ) {
-	await adminPage.goto('/app/settings');
-	const card = adminPage
-		.locator('[data-slot="card"]')
-		.filter({ has: adminPage.getByText('Member permissions', { exact: true }) });
-	const switches = [
-		['Members can manage machine tokens', perms.tokens],
-		['Members can manage services', perms.services]
-	] as const;
-	for (const [label, on] of switches) {
-		if (on === undefined) continue;
-		const toggle = card.getByRole('switch', { name: label });
-		if ((await toggle.getAttribute('aria-checked')) !== String(on)) await toggle.click();
-		await expect(toggle).toHaveAttribute('aria-checked', String(on));
-	}
-	await card.getByRole('button', { name: 'Save' }).click();
-	await expect(adminPage.getByText('Member permissions saved').first()).toBeVisible();
+	const teams = await adminPage.request.get('/api/teams');
+	const defaultTeam = (await teams.json()).find((t: { slug: string }) => t.slug === 'default');
+	const flags = {
+		...(perms.tokens === undefined ? {} : { membersCanCreateTokens: perms.tokens }),
+		...(perms.projects === undefined ? {} : { membersCanManageProjects: perms.projects })
+	};
+	const res = await adminPage.request.patch(`/api/teams/${defaultTeam.id}`, {
+		data: flags,
+		headers: { origin: new URL(adminPage.url()).origin }
+	});
+	expect(res.ok()).toBe(true);
 }

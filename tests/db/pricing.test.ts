@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	createOrgModelPrice,
 	deleteOrgModelPrice,
 	estimateCost,
 	getEffectivePriceMap,
 	invalidatePriceCache
-} from '$lib/server/pricing';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
+} from '#lib/server/pricing.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 
 const insertDefault = (model: string, input: number, output: number) =>
 	db.execute(sql`

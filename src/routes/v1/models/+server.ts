@@ -1,13 +1,12 @@
 import type { RequestHandler } from './$types';
-import { json } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { providerSecret } from '$lib/server/db/schema';
-import { decrypt } from '$lib/server/crypto';
-import { PROVIDERS, resolveBaseUrl, authHeaders } from '$lib/server/providers';
-import { getAdapter } from '$lib/server/adapters';
-import { authenticateGateway } from '$lib/server/gateway';
-import { evaluatePolicy } from '$lib/server/policy';
-import { audit } from '$lib/server/audit';
+import { db } from '#lib/server/db/index.ts';
+import { providerSecret } from '#lib/server/db/schema.ts';
+import { decrypt } from '#lib/server/crypto.ts';
+import { PROVIDERS, resolveBaseUrl, authHeaders } from '#lib/server/providers.ts';
+import { getAdapter } from '#lib/server/adapters/index.ts';
+import { authenticateGateway } from '#lib/server/gateway/index.ts';
+import { evaluateTemplate } from '#lib/server/template.ts';
+import { audit } from '#lib/server/audit.ts';
 
 interface ModelEntry {
 	id: string;
@@ -17,10 +16,10 @@ interface ModelEntry {
 
 /**
  * OpenAI-compatible model listing. Aggregates models from every provider this
- * instance has credentials for, filtered by the token's policy.
+ * instance has credentials for, filtered by the token's template.
  */
 export const GET: RequestHandler = async (event) => {
-	const auth = await authenticateGateway(event);
+	const auth = await authenticateGateway(event, 'models');
 	if (!auth.ok) return auth.response;
 	const { token, ip } = auth.auth;
 
@@ -34,7 +33,7 @@ export const GET: RequestHandler = async (event) => {
 		// provider-level gate: skip a provider the token can't reach at all (empty
 		// model = provider/scope check only, model allowlists are evaluated per id
 		// below). Saves the upstream call for a fully-disallowed provider.
-		if (!evaluatePolicy(token, { provider: def.id, model: '', scope: 'models' }).allow) continue;
+		if (!evaluateTemplate(token, { provider: def.id, model: '', scope: 'models' }).allow) continue;
 		const base = resolveBaseUrl(def, secret.baseUrl);
 		if (!base) continue;
 		// Native providers (Gemini) list models at a different URL and shape; their
@@ -54,9 +53,9 @@ export const GET: RequestHandler = async (event) => {
 				// Model ids are callable as-is (no provider alias). OpenAI and Azure
 				// share the namespace, so dedupe ids when both are configured.
 				if (seen.has(m.id)) continue;
-				// hide models this token's policy / per-token allowlist forbids, so the
+				// hide models this token's template / per-token allowlist forbids, so the
 				// catalog reflects exactly what the token can actually call.
-				if (!evaluatePolicy(token, { provider: def.id, model: m.id, scope: 'models' }).allow)
+				if (!evaluateTemplate(token, { provider: def.id, model: m.id, scope: 'models' }).allow)
 					continue;
 				seen.add(m.id);
 				models.push({ id: m.id, object: 'model', owned_by: def.id });
@@ -69,12 +68,14 @@ export const GET: RequestHandler = async (event) => {
 	await audit({
 		action: 'gateway.models',
 		status: 'ok',
-		serviceId: token.serviceId,
+		projectId: token.projectId,
+		teamId: token.teamId,
+		environmentId: token.environmentId,
 		tokenId: token.tokenId,
 		statusCode: 200,
 		ip,
 		detail: `${models.length} models`
 	});
 
-	return json({ object: 'list', data: models });
+	return Response.json({ object: 'list', data: models });
 };

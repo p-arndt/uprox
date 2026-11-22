@@ -12,8 +12,8 @@
  * gateway via the provider's `google` auth scheme (see providers.ts).
  */
 import type { ProviderAdapter, AdapterModel } from './types';
-import type { GatewayScope } from '$lib/scopes';
-import { isRecord } from '$lib/server/json';
+import type { GatewayScope } from '#lib/scopes.ts';
+import { isRecord } from '#lib/server/json.ts';
 
 function num(v: unknown): number | null {
 	return typeof v === 'number' ? v : null;
@@ -604,7 +604,7 @@ export function parseGeminiAction(
 			return { model, method, scope: 'chat', stream: false };
 		case 'streamGenerateContent':
 			return { model, method, scope: 'chat', stream: true };
-		// countTokens is a free pre-flight estimator; it scopes as chat (so policy
+		// countTokens is a free pre-flight estimator; it scopes as chat (so template
 		// applies) but reports no usageMetadata, so it's simply never billed.
 		case 'countTokens':
 			return { model, method, scope: 'chat', stream: false };

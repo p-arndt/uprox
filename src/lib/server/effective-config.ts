@@ -1,14 +1,14 @@
 /**
  * Server entry point for the effective-config cascade. The cascade itself is
- * pure and lives in $lib/features/policies/effective-config so the forms can run
+ * pure and lives in $lib/features/templates/effective-config so the forms can run
  * it in the browser; this module adds the DB-row typed resolver the gateway uses.
  */
-import type { policy, service, machineToken } from '$lib/server/db/schema';
+import type { project, environment, machineToken, team } from '#lib/server/db/schema.ts';
 import {
 	explainEffectiveConfig,
 	type InstanceDefaults
-} from '$lib/features/policies/effective-config';
-import type { SourcedBudget } from '$lib/features/policies/effective-config-view';
+} from '#lib/features/templates/effective-config.ts';
+import type { SourcedBudget } from '#lib/features/templates/effective-config-view.ts';
 
 export {
 	explainEffectiveConfig,
@@ -16,11 +16,12 @@ export {
 	type ConfigLayerRow,
 	type ExplainInput,
 	type InstanceDefaults
-} from '$lib/features/policies/effective-config';
+} from '#lib/features/templates/effective-config.ts';
 
-type PolicyRow = typeof policy.$inferSelect;
-type ServiceRow = typeof service.$inferSelect;
+type ProjectRow = typeof project.$inferSelect;
+type EnvironmentRow = typeof environment.$inferSelect;
 type TokenRow = typeof machineToken.$inferSelect;
+type TeamRow = typeof team.$inferSelect;
 
 export interface ResolvedBudget {
 	dailyBudgetUsd: number;
@@ -43,19 +44,23 @@ export interface EffectiveConfig {
 	cacheTtlSeconds: number;
 	/** this token's personal spend cap (a budget of 0 in a field = unlimited). */
 	tokenBudget: ResolvedBudget;
-	/** the service-wide spend ceiling across all of its tokens. */
-	serviceBudget: ResolvedBudget;
-	/** the instance-wide ceiling across every service and token. */
+	/** the environment-wide spend ceiling across all of its tokens (0 when none). */
+	environmentBudget: ResolvedBudget;
+	/** the project-wide spend ceiling across all of its tokens. */
+	projectBudget: ResolvedBudget;
+	/** the team-wide spend ceiling across all of its projects (0 when none). */
+	teamBudget: ResolvedBudget;
+	/** the instance-wide ceiling across every project and token. */
 	instanceBudget: ResolvedBudget;
 }
 
 export interface ResolveInput {
 	token: TokenRow;
-	service: ServiceRow;
-	/** the token's own preset (machineToken.policyId), if any */
-	tokenPolicy: PolicyRow | null;
-	/** the service's preset (service.policyId), if any */
-	servicePolicy: PolicyRow | null;
+	/** the environment the token belongs to */
+	environment: EnvironmentRow;
+	project: ProjectRow;
+	/** the project's team, or null for a project without one (sandboxes, later) */
+	team?: TeamRow | null;
 	defaults: InstanceDefaults;
 }
 
@@ -65,7 +70,7 @@ const budgetValues = (b: SourcedBudget | null): ResolvedBudget => ({
 });
 
 /**
- * Merge the five config layers into a single effective config for a request.
+ * Merge the config layers into a single effective config for a request.
  * Pure and side-effect free — unit-tested in tests/unit/effective-config.test.ts.
  */
 export function resolveEffectiveConfig(input: ResolveInput): EffectiveConfig {
@@ -78,7 +83,10 @@ export function resolveEffectiveConfig(input: ResolveInput): EffectiveConfig {
 		cacheTtlSeconds: e.cacheTtlSeconds.value,
 		// always present: the input carries a token
 		tokenBudget: budgetValues(e.tokenBudget),
-		serviceBudget: budgetValues(e.serviceBudget),
+		// always present: the input carries an environment
+		environmentBudget: budgetValues(e.environmentBudget),
+		projectBudget: budgetValues(e.projectBudget),
+		teamBudget: budgetValues(e.teamBudget),
 		instanceBudget: budgetValues(e.instanceBudget)
 	};
 }

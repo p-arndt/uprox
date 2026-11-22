@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildUsageExportHref, usageRangeLabel } from '$lib/features/usage/view.svelte';
-import { buildUsageHref } from '$lib/features/usage/url';
-import { normalizeMetric } from '$lib/features/usage/metric';
-import { formatDayRange } from '$lib/features/usage/date-range';
+import { buildUsageExportHref, usageRangeLabel } from '#lib/features/usage/view.svelte.ts';
+import { buildUsageHref } from '#lib/features/usage/url.ts';
+import { normalizeMetric } from '#lib/features/usage/metric.ts';
+import { formatDayRange } from '#lib/features/usage/date-range.ts';
 
 const ranges = [
 	{ key: '7d', label: 'Last 7 days' },
@@ -14,7 +14,7 @@ const base = {
 	bucket: 'auto',
 	customFrom: null,
 	customTo: null,
-	groupBy: 'service' as const,
+	groupBy: 'project' as const,
 	filters: [],
 	ranges
 };

@@ -2,14 +2,14 @@
  * Parse the inline limit & access fields out of an untyped request body (JSON
  * PATCH or a form-action payload) into an {@link InlineConfigInput}. Only keys
  * actually present in the body are returned, so the result composes with the
- * PATCH "update only what's sent" semantics in updateService / updateToken.
+ * PATCH "update only what's sent" semantics in updateProject / updateToken.
  *
  * Tri-state convention shared with the UI: a field that is absent means "leave
  * unchanged", an explicit `null`/`''` means "clear the override (inherit)", and
  * any other value sets the override. An empty array is a real value — "allow
  * all" — distinct from `null` (inherit).
  */
-import type { InlineConfigInput } from '$lib/server/inline-config';
+import type { InlineConfigInput } from '#lib/server/inline-config.ts';
 
 function parseArray(v: unknown): string[] | null | undefined {
 	if (v === undefined) return undefined;

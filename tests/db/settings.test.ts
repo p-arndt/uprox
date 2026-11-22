@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { getSettings, invalidateSettingsCache, updateSettings } from '$lib/server/settings';
+import { db } from '#lib/server/db/index.ts';
+import { getSettings, invalidateSettingsCache, updateSettings } from '#lib/server/settings.ts';
 
 describe('settings round trip (real SQL)', () => {
 	beforeEach(async () => {

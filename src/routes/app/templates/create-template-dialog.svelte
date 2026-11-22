@@ -1,12 +1,12 @@
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import PolicyForm, {
-		type PolicyFormValues
-	} from '$lib/features/policies/components/policy-form.svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import TemplateForm, {
+		type TemplateFormValues
+	} from '#lib/features/templates/components/template-form.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	// The "New preset" button and its create dialog.
+	// The "New template" button and its create dialog.
 
 	let {
 		open = $bindable(false),
@@ -21,7 +21,7 @@
 		message?: string;
 	} = $props();
 
-	const createValues: PolicyFormValues = {
+	const createValues: TemplateFormValues = {
 		name: '',
 		allowedProviders: [],
 		allowedModels: '',
@@ -36,21 +36,20 @@
 <Dialog.Root bind:open>
 	<Dialog.Trigger>
 		{#snippet child({ props })}
-			<Button {...props}><Plus class="size-4" /> New preset</Button>
+			<Button {...props}><Plus class="size-4" /> New template</Button>
 		{/snippet}
 	</Dialog.Trigger>
 	<Dialog.Content class="max-h-[88vh] overflow-y-auto sm:max-w-lg">
 		<Dialog.Header>
-			<Dialog.Title>Create preset</Dialog.Title>
+			<Dialog.Title>Create template</Dialog.Title>
 			<Dialog.Description>
-				Services and tokens that attach this preset start from its values. They can override the
-				numbers and narrow the lists, but never widen them.
+				Forms apply this template by copying its values. Nothing stays linked to it afterwards.
 			</Dialog.Description>
 		</Dialog.Header>
-		<PolicyForm
+		<TemplateForm
 			{providers}
 			action="?/create"
-			submitLabel="Create preset"
+			submitLabel="Create template"
 			idPrefix="create"
 			values={createValues}
 			{modelSuggestions}

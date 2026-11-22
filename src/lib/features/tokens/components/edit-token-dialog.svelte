@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { TokenFormValues } from '$lib/features/tokens/components/token-form.svelte';
+	import type { TokenFormValues } from '#lib/features/tokens/components/token-form.svelte';
 
 	export interface EditTokenValues extends TokenFormValues {
 		/** current expiry; `undefined` when the caller doesn't know it (shown without a date) */
@@ -10,49 +10,71 @@
 </script>
 
 <script lang="ts">
-	import TokenForm from '$lib/features/tokens/components/token-form.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
+	import TokenForm, {
+		type EnvironmentOption
+	} from '#lib/features/tokens/components/token-form.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
 	import type {
 		InstanceDefaults,
-		PresetLayerRow,
-		ServiceLayerRow
-	} from '$lib/features/policies/effective-config';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import { Switch } from '$lib/components/ui/switch/index.js';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { formatDateTime } from '$lib/format';
+		ProjectLayerRow
+	} from '#lib/features/templates/effective-config.ts';
+	import type { InlineLimitRow } from '#lib/features/templates/inline-limits.ts';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { formatDateTime } from '#lib/format.ts';
+	import { SANDBOX_CHOICE, sandboxExpiryOptions } from '#lib/features/tokens/token-helpers.ts';
 
 	let {
 		editing,
 		onClose,
-		policies,
+		templates,
 		providers,
-		services,
-		canCreateService = false,
+		projects,
+		teams = [],
+		environments = [],
+		canCreateProject = false,
 		defaults,
 		modelSuggestions = [],
-		message
+		message,
+		sandboxDays
 	}: {
 		editing: EditTokenValues | null;
 		onClose: () => void;
-		policies: (PresetLayerRow & { name: string })[];
+		templates: (InlineLimitRow & { id: string; name: string })[];
 		providers: { id: string; label: string }[];
-		services: (ServiceLayerRow & { name: string; createdAt?: Date | string })[];
-		canCreateService?: boolean;
+		projects: (ProjectLayerRow & {
+			name: string;
+			createdAt?: Date | string;
+			teamId?: string | null;
+		})[];
+		/** the org's teams, for the scope breadcrumb */
+		teams?: { id: string; name: string }[];
+		environments?: EnvironmentOption[];
+		canCreateProject?: boolean;
 		/** instance defaults, so blank limit fields can show what they inherit */
 		defaults?: InstanceDefaults;
 		modelSuggestions?: string[];
 		message?: string;
+		/** the sandbox lifetime in days, offered as the project choice for sandbox tokens */
+		sandboxDays?: number;
 	} = $props();
 
 	// 'keep' must match KEEP_EXPIRY in $lib/server/token-actions
-	const expiryOptions = [
-		{ value: 'keep', label: 'Keep current' },
+	const standardExpiry = [
 		{ value: '0', label: 'Never' },
 		{ value: '30', label: '30 days from now' },
 		{ value: '90', label: '90 days from now' },
 		{ value: '365', label: '1 year from now' }
 	];
+	// A sandbox token cannot outlive the sandbox lifetime, so the edit form caps it
+	// exactly as the create form does: "Never" and anything later are not offered.
+	const expiryOptions = $derived([
+		{ value: 'keep', label: 'Keep current' },
+		...(editing?.projectId === SANDBOX_CHOICE && sandboxDays !== undefined
+			? sandboxExpiryOptions(standardExpiry, sandboxDays)
+			: standardExpiry)
+	]);
 
 	let expiresInDays = $state('keep');
 	let recopyable = $state(false);
@@ -70,12 +92,12 @@
 	});
 </script>
 
-<!-- edit token: change its name, service, limits and access in place -->
+<!-- edit token: change its name, project, limits and access in place -->
 <EntityDialog
 	open={editing !== null}
 	{onClose}
 	title="Edit token"
-	description="Adjust this token's name, service, limits and access. The secret itself never changes."
+	description="Adjust this token's name, project, limits and access. The secret itself never changes."
 	class="max-h-[88vh] overflow-y-auto sm:max-w-lg"
 >
 	{#if editing}
@@ -86,15 +108,18 @@
 				pendingLabel="Saving…"
 				idPrefix="edit"
 				values={editing}
-				{policies}
+				{templates}
 				{providers}
-				{services}
-				{canCreateService}
+				{projects}
+				{teams}
+				{environments}
+				{canCreateProject}
+				{sandboxDays}
 				{defaults}
 				{modelSuggestions}
 				{message}
 			>
-				{#snippet afterServiceFields()}
+				{#snippet afterProjectFields()}
 					<div class="space-y-2">
 						<Label for="edit-expiresInDays">Expires</Label>
 						<SelectField

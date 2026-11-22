@@ -2,23 +2,23 @@
  * Setup for the `db` Vitest project: real SQL against an in-process PGlite
  * (Postgres compiled to WASM), no Docker needed.
  *
- * `$lib/server/db` is replaced with a drizzle instance over a fresh PGlite
+ * `#lib/server/db/index.ts` is replaced with a drizzle instance over a fresh PGlite
  * database that has every migration from ./drizzle applied. Each test file
  * gets its own module registry and therefore its own empty database.
  *
  * Test env defaults (ENCRYPTION_KEY, POSTGRES_*) are seeded in vite.config.ts,
- * because SvelteKit snapshots `$env/dynamic/private` when the config loads.
+ * because SvelteKit snapshots `$app/env/private` when the config loads.
  */
 import path from 'node:path';
 import { vi } from 'vitest';
 
 const MIGRATIONS_FOLDER = path.resolve(import.meta.dirname, '../../drizzle');
 
-vi.mock('$lib/server/db', async () => {
+vi.mock('#lib/server/db/index.ts', async () => {
 	const { PGlite } = await import('@electric-sql/pglite');
 	const { drizzle } = await import('drizzle-orm/pglite');
 	const { migrate } = await import('drizzle-orm/pglite/migrator');
-	const schema = await import('$lib/server/db/schema');
+	const schema = await import('#lib/server/db/schema.ts');
 
 	const client = new PGlite();
 	const db = drizzle(client, { schema });

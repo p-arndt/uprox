@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { db } from '$lib/server/db';
-import { machineToken, rateLimitWindow, service } from '$lib/server/db/schema';
-import { checkRateLimit } from '$lib/server/ratelimit';
+import { db } from '#lib/server/db/index.ts';
+import { machineToken, rateLimitWindow } from '#lib/server/db/schema.ts';
+import { createProject } from '#lib/server/projects.ts';
+import { checkRateLimit } from '#lib/server/ratelimit.ts';
+import { defaultEnvironment, defaultTeamId } from './fixtures.ts';
 
 let seq = 0;
 async function newToken(): Promise<string> {
 	const n = seq++;
-	const [svc] = await db
-		.insert(service)
-		.values({ name: `svc-${n}` })
-		.returning();
+	const svc = await createProject({ teamId: await defaultTeamId(), name: `svc-${n}` });
 	const [tok] = await db
 		.insert(machineToken)
 		.values({
-			serviceId: svc!.id,
+			projectId: svc!.id,
+			environmentId: defaultEnvironment(svc!.id),
 			name: `tok-${n}`,
 			display: `uprox_${n}`,
 			hashedToken: `hash-${n}`

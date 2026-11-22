@@ -1,3 +1,3 @@
-import { gatewayEndpoint, ENDPOINTS } from '$lib/server/gateway';
+import { gatewayEndpoint, ENDPOINTS } from '#lib/server/gateway/index.ts';
 
 export const POST = gatewayEndpoint(ENDPOINTS.audioTranscriptions);

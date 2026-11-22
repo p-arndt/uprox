@@ -1,9 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { auth } from '$lib/server/auth';
+import { auth } from '#lib/server/auth.ts';
 import { APIError } from 'better-auth/api';
-import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '$lib/server/auth-config';
-import { markSetupComplete } from '$lib/server/setup';
+import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import { markSetupComplete } from '#lib/server/setup.ts';
 
 export const load: PageServerLoad = (event) => {
 	if (event.locals.user) redirect(303, '/app');
@@ -77,6 +77,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { message: 'Could not start SSO sign-in.' });
 		}
-		redirect(302, res.url);
+		// The authorization URL comes from better-auth's OIDC discovery, not from the request.
+		redirect(302, res.url, { external: true });
 	}
 };

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // chainable object whose final `then` resolves to a single { total } row.
 let auditTotal = 0;
 
-vi.mock('$lib/server/db', () => {
+vi.mock('#lib/server/db/index.ts', () => {
 	const builder = {
 		from: () => builder,
 		where: () => builder,
@@ -18,10 +18,10 @@ vi.mock('$lib/server/db', () => {
 	return { db: { select: () => builder } };
 });
 
-import { checkBudget, reserve, release, RESERVATION_ESTIMATE_USD } from '$lib/server/budget';
+import { checkBudget, reserve, release, RESERVATION_ESTIMATE_USD } from '#lib/server/budget.ts';
 
 // Each test uses a fresh id so the process-global reservation map stays isolated
-// between cases. All cases use the 'service' scope unless they're testing scope.
+// between cases. All cases use the 'project' scope unless they're testing scope.
 let n = 0;
 const uniqueId = () => `id-${Date.now()}-${n++}`;
 
@@ -33,10 +33,10 @@ describe('checkBudget — limits', () => {
 	it('treats 0 / unset budgets as unlimited (never queries the db)', async () => {
 		auditTotal = 1_000_000; // would blow any real ceiling
 		expect(
-			await checkBudget('service', uniqueId(), { dailyBudgetUsd: 0, monthlyBudgetUsd: 0 })
+			await checkBudget('project', uniqueId(), { dailyBudgetUsd: 0, monthlyBudgetUsd: 0 })
 		).toEqual({ ok: true });
 		expect(
-			await checkBudget('service', uniqueId(), {
+			await checkBudget('project', uniqueId(), {
 				dailyBudgetUsd: undefined as unknown as number,
 				monthlyBudgetUsd: undefined as unknown as number
 			})
@@ -47,11 +47,11 @@ describe('checkBudget — limits', () => {
 		const svc = uniqueId();
 		auditTotal = 5;
 		expect(
-			(await checkBudget('service', svc, { dailyBudgetUsd: 10, monthlyBudgetUsd: 0 })).ok
+			(await checkBudget('project', svc, { dailyBudgetUsd: 10, monthlyBudgetUsd: 0 })).ok
 		).toBe(true);
 
 		auditTotal = 10; // exactly at the ceiling is exhausted
-		const denied = await checkBudget('service', svc, { dailyBudgetUsd: 10, monthlyBudgetUsd: 0 });
+		const denied = await checkBudget('project', svc, { dailyBudgetUsd: 10, monthlyBudgetUsd: 0 });
 		expect(denied.ok).toBe(false);
 		expect(denied).toMatchObject({ reason: expect.stringContaining('daily budget exhausted') });
 	});
@@ -59,14 +59,14 @@ describe('checkBudget — limits', () => {
 	it('enforces the monthly ceiling independently of the daily one', async () => {
 		const svc = uniqueId();
 		auditTotal = 100;
-		const denied = await checkBudget('service', svc, { dailyBudgetUsd: 0, monthlyBudgetUsd: 100 });
+		const denied = await checkBudget('project', svc, { dailyBudgetUsd: 0, monthlyBudgetUsd: 100 });
 		expect(denied.ok).toBe(false);
 		expect(denied).toMatchObject({ reason: expect.stringContaining('monthly budget exhausted') });
 	});
 
 	it('labels the denial reason with the bucket scope', async () => {
 		auditTotal = 10;
-		const svc = await checkBudget('service', uniqueId(), {
+		const svc = await checkBudget('project', uniqueId(), {
 			dailyBudgetUsd: 10,
 			monthlyBudgetUsd: 0
 		});
@@ -75,7 +75,7 @@ describe('checkBudget — limits', () => {
 			dailyBudgetUsd: 10,
 			monthlyBudgetUsd: 0
 		});
-		expect(svc).toMatchObject({ reason: expect.stringContaining('service daily') });
+		expect(svc).toMatchObject({ reason: expect.stringContaining('project daily') });
 		expect(tok).toMatchObject({ reason: expect.stringContaining('token daily') });
 		expect(inst).toMatchObject({ reason: expect.stringContaining('instance daily') });
 	});
@@ -98,10 +98,10 @@ describe('checkBudget — in-flight reservations (TOCTOU guard)', () => {
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD, monthlyBudgetUsd: 0 };
 
 		auditTotal = 0;
-		expect((await checkBudget('service', svc, limits)).ok).toBe(true);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(true);
 
-		reserve('service', svc); // admit one concurrent request
-		const denied = await checkBudget('service', svc, limits);
+		reserve('project', svc); // admit one concurrent request
+		const denied = await checkBudget('project', svc, limits);
 		expect(denied.ok).toBe(false);
 		expect(denied).toMatchObject({ reason: expect.stringContaining('daily budget exhausted') });
 	});
@@ -109,58 +109,58 @@ describe('checkBudget — in-flight reservations (TOCTOU guard)', () => {
 	it('stacks multiple reservations additively', async () => {
 		const svc = uniqueId();
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD * 3, monthlyBudgetUsd: 0 };
-		reserve('service', svc);
-		reserve('service', svc);
-		expect((await checkBudget('service', svc, limits)).ok).toBe(true);
-		reserve('service', svc);
-		expect((await checkBudget('service', svc, limits)).ok).toBe(false);
+		reserve('project', svc);
+		reserve('project', svc);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(true);
+		reserve('project', svc);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(false);
 	});
 
 	it('releasing a reservation restores headroom', async () => {
 		const svc = uniqueId();
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD, monthlyBudgetUsd: 0 };
 
-		const releaseHandle = reserve('service', svc);
-		expect((await checkBudget('service', svc, limits)).ok).toBe(false);
+		const releaseHandle = reserve('project', svc);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(false);
 
 		releaseHandle();
-		expect((await checkBudget('service', svc, limits)).ok).toBe(true);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(true);
 	});
 
 	it('the release handle is idempotent (no double-release underflow)', async () => {
 		const svc = uniqueId();
-		const a = reserve('service', svc);
-		reserve('service', svc);
+		const a = reserve('project', svc);
+		reserve('project', svc);
 		a();
 		a(); // second call is a no-op, must not cancel the other reservation
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD, monthlyBudgetUsd: 0 };
-		expect((await checkBudget('service', svc, limits)).ok).toBe(false);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(false);
 	});
 
 	it('release() never drives an entry negative and cleans up at zero', async () => {
 		const svc = uniqueId();
-		reserve('service', svc);
-		release('service', svc);
-		release('service', svc); // over-release must not leave a negative pending amount
+		reserve('project', svc);
+		release('project', svc);
+		release('project', svc); // over-release must not leave a negative pending amount
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD * 2, monthlyBudgetUsd: 0 };
-		reserve('service', svc);
-		expect((await checkBudget('service', svc, limits)).ok).toBe(true);
+		reserve('project', svc);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(true);
 	});
 
 	it('keeps reservations isolated per bucket id', async () => {
 		const a = uniqueId();
 		const b = uniqueId();
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD, monthlyBudgetUsd: 0 };
-		reserve('service', a);
-		expect((await checkBudget('service', a, limits)).ok).toBe(false); // a exhausted
-		expect((await checkBudget('service', b, limits)).ok).toBe(true); // b untouched
+		reserve('project', a);
+		expect((await checkBudget('project', a, limits)).ok).toBe(false); // a exhausted
+		expect((await checkBudget('project', b, limits)).ok).toBe(true); // b untouched
 	});
 
-	it('keeps the service and token scopes isolated even for the same id', async () => {
+	it('keeps the project and token scopes isolated even for the same id', async () => {
 		const id = uniqueId();
 		const limits = { dailyBudgetUsd: RESERVATION_ESTIMATE_USD, monthlyBudgetUsd: 0 };
-		reserve('service', id); // exhausts the service bucket only
-		expect((await checkBudget('service', id, limits)).ok).toBe(false);
+		reserve('project', id); // exhausts the project bucket only
+		expect((await checkBudget('project', id, limits)).ok).toBe(false);
 		expect((await checkBudget('token', id, limits)).ok).toBe(true);
 	});
 
@@ -168,8 +168,8 @@ describe('checkBudget — in-flight reservations (TOCTOU guard)', () => {
 		const svc = uniqueId();
 		const limits = { dailyBudgetUsd: 1, monthlyBudgetUsd: 0 };
 		auditTotal = 1 - RESERVATION_ESTIMATE_USD / 2; // just under the ceiling on its own
-		expect((await checkBudget('service', svc, limits)).ok).toBe(true);
-		reserve('service', svc); // audit + reservation now exceeds the ceiling
-		expect((await checkBudget('service', svc, limits)).ok).toBe(false);
+		expect((await checkBudget('project', svc, limits)).ok).toBe(true);
+		reserve('project', svc); // audit + reservation now exceeds the ceiling
+		expect((await checkBudget('project', svc, limits)).ok).toBe(false);
 	});
 });

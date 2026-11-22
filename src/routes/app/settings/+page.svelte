@@ -1,51 +1,71 @@
 <script lang="ts">
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { can } from '$lib/permissions';
-	import CacheSettingsCard from './cache-settings-card.svelte';
-	import MemberPermissionsCard from './member-permissions-card.svelte';
-	import TokenSecurityCard from './token-security-card.svelte';
-	import InstanceBudgetCard from './instance-budget-card.svelte';
-	import BudgetAlertsCard from './budget-alerts-card.svelte';
-	import SsoSignupCard from './sso-signup-card.svelte';
+	import { resolve } from '$app/paths';
+	import { formatUsd } from '#lib/format.ts';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SectionTitle from './section-title.svelte';
+	import type { PageData } from './$types';
 
-	let { data } = $props();
+	let { data }: { data: PageData } = $props();
 
-	const canManageSettings = $derived(can(data.role, 'settings:manage', data.memberPermissions));
+	const s = $derived(data.settings);
+	const onOff = (on: boolean) => (on ? 'on' : 'off');
+
+	const rows = $derived([
+		{
+			href: 'app/settings/access',
+			label: 'Access and security',
+			value: [
+				`token re-copy ${onOff(s.tokensRecopyableDefault)}`,
+				...(data.oidcEnabled ? [`SSO signup ${onOff(s.ssoSignupEnabled)}`] : [])
+			].join(' · ')
+		},
+		{
+			href: 'app/settings/budgets',
+			label: 'Budgets and alerts',
+			value: [
+				s.dailyBudgetUsd ? `${formatUsd(s.dailyBudgetUsd)} a day` : 'no daily ceiling',
+				s.monthlyBudgetUsd ? `${formatUsd(s.monthlyBudgetUsd)} a month` : 'no monthly ceiling',
+				s.budgetAlertsEnabled ? `alerts at ${s.budgetAlertThresholdPct}%` : 'alerts off'
+			].join(' · ')
+		},
+		{
+			href: 'app/settings/caching',
+			label: 'Caching',
+			value: s.cacheTtlSeconds > 0 ? `${s.cacheTtlSeconds} s TTL` : 'off'
+		},
+		{
+			href: 'app/settings/sandboxes',
+			label: 'Sandboxes',
+			value: s.sandboxEnabled
+				? `on · ${s.sandboxMonthlyBudgetUsd > 0 ? formatUsd(s.sandboxMonthlyBudgetUsd) : 'no budget'} a month each`
+				: 'off'
+		},
+		{
+			href: 'app/settings/activity',
+			label: 'Activity',
+			value: 'Admin audit trail: tokens, projects, templates, pricing'
+		}
+	] as const);
 </script>
 
-{#snippet heading(title: string, description: string)}
-	<div class="pt-2">
-		<h2 class="text-sm font-semibold tracking-tight">{title}</h2>
-		<p class="text-xs text-muted-foreground">{description}</p>
+<div class="space-y-6">
+	<SectionTitle
+		title="General"
+		description="The instance defaults at a glance. Open a section to change it."
+	/>
+
+	<div class="divide-y tile">
+		{#each rows as row (row.href)}
+			<a
+				href={resolve(row.href)}
+				class="flex items-center justify-between gap-4 px-4 py-3 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-foreground/[0.03]"
+			>
+				<span class="min-w-0 space-y-0.5">
+					<span class="block text-sm font-medium">{row.label}</span>
+					<span class="block truncate mono-data text-xs text-muted-foreground">{row.value}</span>
+				</span>
+				<ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+			</a>
+		{/each}
 	</div>
-{/snippet}
-
-<PageShell width="narrow">
-	<PageHeader title="Settings" description="Org-wide gateway defaults." />
-
-	{#if canManageSettings}
-		<section id="access" class="space-y-4">
-			{@render heading('Access', 'Who can do what, and how people and tokens get in.')}
-			<MemberPermissionsCard settings={data.settings} />
-			{#if data.oidcEnabled}
-				<SsoSignupCard ssoSignupEnabled={data.settings.ssoSignupEnabled} />
-			{/if}
-			<TokenSecurityCard tokensRecopyableDefault={data.settings.tokensRecopyableDefault} />
-		</section>
-
-		<section id="spend" class="space-y-4">
-			{@render heading('Spend', 'Ceilings across the whole instance and who hears about them.')}
-			<InstanceBudgetCard settings={data.settings} />
-			<BudgetAlertsCard settings={data.settings} />
-		</section>
-	{/if}
-
-	<section id="performance" class="space-y-4">
-		{@render heading('Performance', 'Defaults every service inherits unless its preset overrides.')}
-		<CacheSettingsCard
-			cacheTtlSeconds={data.settings.cacheTtlSeconds}
-			readonly={!canManageSettings}
-		/>
-	</section>
-</PageShell>
+</div>

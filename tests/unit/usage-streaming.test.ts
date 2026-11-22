@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { streamed } from '$lib/server/usage-analysis';
-import { headlineCells } from '$lib/features/usage/headline';
+import { streamed } from '#lib/server/usage-analysis.ts';
+import { headlineCells } from '#lib/features/usage/headline.ts';
 
 describe('streamed', () => {
 	it('wraps a resolved value', async () => {
@@ -32,6 +32,7 @@ describe('headlineCells without a previous window', () => {
 		inputTokens: 5,
 		outputTokens: 5,
 		savedInputTokens: 0,
+		savedUsd: 0,
 		providerCachedTokens: 0,
 		embeddingInputTokens: 0
 	};

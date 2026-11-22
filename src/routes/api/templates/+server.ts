@@ -1,24 +1,23 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireOrgApi, requirePermission } from '$lib/server/org';
+import { requireOrgAdminApi, requirePermission } from '#lib/server/org.ts';
 import {
-	listPolicies,
-	createPolicy,
-	policyNameTaken,
-	POLICY_NAME_TAKEN
-} from '$lib/server/policies';
-import { ApiError, apiHandler } from '$lib/server/api/errors';
-import { readJson } from '$lib/server/api/fields';
-import { parsePolicyCreate } from '$lib/server/api/policy-body';
+	listTemplates,
+	createTemplate,
+	templateNameTaken,
+	TEMPLATE_NAME_TAKEN
+} from '#lib/server/templates.ts';
+import { ApiError, apiHandler } from '#lib/server/api/errors.ts';
+import { readJson } from '#lib/server/api/fields.ts';
+import { parseTemplateCreate } from '#lib/server/api/template-body.ts';
 
 export const GET: RequestHandler = apiHandler(async (event) => {
-	await requireOrgApi(event);
-	return json(await listPolicies());
+	await requireOrgAdminApi(event);
+	return Response.json(await listTemplates());
 });
 
 export const POST: RequestHandler = apiHandler(async (event) => {
-	await requirePermission(event, 'policies:manage');
-	const input = parsePolicyCreate(await readJson(event.request));
-	if (await policyNameTaken(input.name)) throw new ApiError(409, POLICY_NAME_TAKEN, 'name');
-	return json(await createPolicy(input), { status: 201 });
+	await requirePermission(event, 'templates:manage');
+	const input = parseTemplateCreate(await readJson(event.request));
+	if (await templateNameTaken(input.name)) throw new ApiError(409, TEMPLATE_NAME_TAKEN, 'name');
+	return Response.json(await createTemplate(input), { status: 201 });
 });

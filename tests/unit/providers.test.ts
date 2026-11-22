@@ -12,7 +12,7 @@ import {
 	resolvePrice,
 	DEFAULT_MODEL_PRICES,
 	LONG_CONTEXT_MIN_PROMPT_TOKENS
-} from '$lib/server/providers';
+} from '#lib/server/providers.ts';
 
 describe('providerSupports', () => {
 	it('reflects each provider capability set', () => {
@@ -187,7 +187,7 @@ describe('resolveProvider', () => {
 		expect(resolveProvider('gpt-4o', ['azure', 'openai'])?.id).toBe('openai');
 	});
 
-	it('honours the policy preferredProvider to break the OpenAI/Azure tie', () => {
+	it('honours the template preferredProvider to break the OpenAI/Azure tie', () => {
 		expect(resolveProvider('gpt-4o', ['openai', 'azure'], 'azure')?.id).toBe('azure');
 		expect(resolveProvider('gpt-4o', ['openai', 'azure'], 'openai')?.id).toBe('openai');
 	});

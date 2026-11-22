@@ -1,9 +1,8 @@
 /** Client-facing error envelopes: the OpenAI shape and the native Gemini shape. */
-import { json } from '@sveltejs/kit';
 
 /** OpenAI-style error envelope, so OpenAI SDK clients parse it correctly. */
 export function gatewayError(status: number, message: string, type = 'invalid_request_error') {
-	return json({ error: { message, type, code: null, param: null } }, { status });
+	return Response.json({ error: { message, type, code: null, param: null } }, { status });
 }
 
 /**
@@ -12,7 +11,7 @@ export function gatewayError(status: number, message: string, type = 'invalid_re
  * gateway rejection correctly.
  */
 export function geminiNativeError(status: number, message: string, googleStatus: string): Response {
-	return json({ error: { code: status, message, status: googleStatus } }, { status });
+	return Response.json({ error: { code: status, message, status: googleStatus } }, { status });
 }
 
 /** Why the gateway rejected a request, independent of the wire envelope. */

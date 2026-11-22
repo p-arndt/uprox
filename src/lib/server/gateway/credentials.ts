@@ -1,9 +1,9 @@
 /** Upstream provider credentials, read from the encrypted provider secrets. */
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { providerSecret } from '$lib/server/db/schema';
-import { decrypt } from '$lib/server/crypto';
-import { selectProviderSecret } from '$lib/server/providers';
+import { db } from '#lib/server/db/index.ts';
+import { providerSecret } from '#lib/server/db/schema.ts';
+import { decrypt } from '#lib/server/crypto.ts';
+import { selectProviderSecret } from '#lib/server/providers.ts';
 
 export interface ProviderCreds {
 	apiKey: string;
@@ -14,7 +14,7 @@ export interface ProviderCreds {
 /**
  * Load the credentials to use for a provider. A provider may hold several
  * secrets (e.g. multiple Azure OpenAI resources); `preferSecretId` is the
- * calling service's pinned secret, honoured when it belongs to this provider,
+ * calling project's pinned secret, honoured when it belongs to this provider,
  * otherwise the provider's highest-priority secret is used. See
  * selectProviderSecret.
  */

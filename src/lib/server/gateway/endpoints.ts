@@ -1,7 +1,7 @@
 /** Declarative endpoint descriptors and the route handler factories built from them. */
 import type { RequestHandler } from '@sveltejs/kit';
-import type { GatewayScope } from '$lib/scopes';
-import { isRecord } from '$lib/server/json';
+import type { GatewayScope } from '#lib/scopes.ts';
+import { isRecord } from '#lib/server/json.ts';
 import { gatewayError } from './envelope';
 import { authenticateGateway } from './authenticate';
 import { proxyMultipartToProvider, proxyToProvider } from './pipeline';
@@ -19,7 +19,7 @@ export type ModelSource = 'body' | 'deployment' | ((body: unknown) => string);
 
 /** Declarative description of one model-routed gateway endpoint. */
 export interface EndpointDescriptor {
-	/** the gateway capability (and policy scope) the endpoint exercises */
+	/** the gateway capability (and template scope) the endpoint exercises */
 	scope: GatewayScope;
 	/** upstream path appended to the provider base url */
 	path: string;
@@ -152,7 +152,7 @@ export const ENDPOINTS = {
 
 /**
  * Azure-style URL surface (`/openai/…`, `/openai/v1/…`): same contract, but the
- * URL signals Azure intent, so it beats the policy's preferredProvider when both
+ * URL signals Azure intent, so it beats the template's preferredProvider when both
  * OpenAI and Azure are configured.
  */
 export function azureStyle(d: EndpointDescriptor): EndpointDescriptor {
@@ -192,7 +192,7 @@ export function resolveJsonModel(
  */
 export function gatewayEndpoint(d: EndpointDescriptor): RequestHandler {
 	return async (event) => {
-		const auth = await authenticateGateway(event);
+		const auth = await authenticateGateway(event, d.scope);
 		if (!auth.ok) return auth.response;
 
 		let deployment: string | undefined;
@@ -255,7 +255,7 @@ export function filesEndpoint(
 	resource: 'list' | 'file' | 'content'
 ): RequestHandler {
 	return async (event) => {
-		const auth = await authenticateGateway(event);
+		const auth = await authenticateGateway(event, 'files');
 		if (!auth.ok) return auth.response;
 		if (resource === 'list') {
 			return proxyRawUpstream(event, { auth: auth.auth, provider, path: '/files' });

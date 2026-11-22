@@ -1,8 +1,8 @@
 /** Per-request context, the audit writer and audited rejections. */
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ResolvedToken } from '$lib/server/tokens';
-import type { GatewayScope } from '$lib/scopes';
-import { audit } from '$lib/server/audit';
+import type { ResolvedToken } from '#lib/server/tokens.ts';
+import type { GatewayScope } from '#lib/scopes.ts';
+import { audit } from '#lib/server/audit.ts';
 import type { ErrorEnvelope } from './envelope';
 import type { GatewayAuth } from './authenticate';
 
@@ -41,7 +41,7 @@ interface RejectionAudit {
 	provider?: string | null;
 	statusCode: number;
 	detail: string;
-	/** a policy decision (status `deny`) rather than a gateway error */
+	/** a template decision (status `deny`) rather than a gateway error */
 	deny?: boolean;
 	/** record latency (for failures after work started, e.g. the upstream call) */
 	timed?: boolean;
@@ -58,7 +58,9 @@ export async function reject(
 		// gateway traffic by that prefix and tell denials apart by status
 		action: `gateway.${ctx.scope}`,
 		status: info.deny ? 'deny' : 'error',
-		serviceId: ctx.token.serviceId,
+		projectId: ctx.token.projectId,
+		teamId: ctx.token.teamId,
+		environmentId: ctx.token.environmentId,
 		tokenId: ctx.token.tokenId,
 		provider: info.provider,
 		model: ctx.model,

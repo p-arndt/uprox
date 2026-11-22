@@ -1,11 +1,11 @@
 /** Per-model unit economics. */
 import { and, desc, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { usageConds } from '$lib/server/usage-queries/predicates';
-import type { ModelEfficiency } from '$lib/features/usage/types';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import { usageConds, type Visibility } from '#lib/server/usage-queries/predicates.ts';
+import type { ModelEfficiency } from '#lib/features/usage/types.ts';
 
 /**
  * Per-model unit economics — the table behind "should we switch models".
@@ -17,7 +17,15 @@ import type { ModelEfficiency } from '$lib/features/usage/types';
  */
 export async function orgModelEfficiency(
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; serviceId?: string; tokenId?: string; limit?: number } = {}
+	opts: {
+		filters?: UsageFilter[];
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
+		limit?: number;
+	}
 ): Promise<ModelEfficiency[]> {
 	const rows = await db
 		.select({
@@ -39,7 +47,7 @@ export async function orgModelEfficiency(
 		.where(
 			and(
 				sql`${auditLog.model} is not null`,
-				...usageConds(range, opts.serviceId, opts.tokenId, opts.filters)
+				...usageConds(range, opts.visible, opts, opts.filters)
 			)
 		)
 		.groupBy(auditLog.model)

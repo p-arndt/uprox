@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectPageErrors, signInAdmin } from './helpers';
+import { collectPageErrors, shellLink, signInAdmin } from './helpers';
 import { inviteAndJoin, setMemberPermissions, type JoinedMember } from './member-helpers';
 
 /**
@@ -34,12 +34,6 @@ test.afterEach(() => {
 	expect(memberErrors, 'member browser console errors').toEqual([]);
 });
 
-/** The sidebar entry for a nav label, badge included. */
-const navItem = (page: Page, label: string) =>
-	page
-		.locator('[data-sidebar="menu-item"]')
-		.filter({ has: page.getByRole('link', { name: label, exact: true }) });
-
 test.describe('members and roles', () => {
 	test('the invited member appears in the list and the invitation is used up', async () => {
 		await adminPage.goto('/app/members');
@@ -54,71 +48,46 @@ test.describe('members and roles', () => {
 		).toHaveCount(0);
 	});
 
-	test('a member sees Members and Settings as view only', async () => {
-		const { page } = member;
-		await page.goto('/app/members');
-
-		for (const label of ['Members', 'Settings']) {
-			await expect(navItem(page, label)).toContainText('View only');
+	test('a member is kept out of Members and Settings, which answer 404', async () => {
+		// hidden, not locked: the API request keeps the console free of 404 noise
+		for (const path of ['/app/members', '/app/settings']) {
+			const res = await member.page.request.get(path);
+			expect(res.status(), path).toBe(404);
 		}
-		await expect(navItem(page, 'Services')).not.toContainText('View only');
-		// the admin sees no such badge
-		await expect(navItem(adminPage, 'Members')).not.toContainText('View only');
-
-		// read-only list: no invite button, no role select, no remove button
-		await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: /^Role of / })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
-		await expect(
-			page.getByText('Admins set this under Settings → Member permissions.')
-		).toBeVisible();
-
-		// settings: only the cache card, disabled, with no save button
-		await page.goto('/app/settings');
-		const cache = page
-			.locator('[data-slot="card"]')
-			.filter({ has: page.getByText('Response cache', { exact: true }) });
-		await expect(cache).toBeVisible();
-		await expect(cache.getByText('Only admins can change settings.')).toBeVisible();
-		await expect(cache.getByLabel('Default cache TTL (seconds)')).toBeDisabled();
-		await expect(cache.getByRole('button', { name: 'Save' })).toHaveCount(0);
-		await expect(page.getByText('Member permissions', { exact: true })).toHaveCount(0);
-		await expect(page.getByText('Instance budget', { exact: true })).toHaveCount(0);
+		await member.page.goto('/app/projects');
+		await expect(await shellLink(member.page, 'Build', 'Projects')).toBeVisible();
+		// the admin still gets the Members page
+		await adminPage.goto('/app/members');
+		await expect(adminPage.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
 	});
 
-	test('members gain create buttons only when the org lets them manage', async () => {
+	test('members gain the project create button only when their team lets them manage', async () => {
 		const { page } = member;
-		const newService = page.getByRole('button', { name: 'New service' }).first();
+		const newProject = page.getByRole('button', { name: 'New project' }).first();
 		const newToken = page.getByRole('button', { name: 'New token' }).first();
 
-		await page.goto('/app/services');
-		await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible();
-		await expect(newService).toHaveCount(0);
+		await page.goto('/app/projects');
+		await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+		await expect(newProject).toHaveCount(0);
+		// tokens are always creatable: without team rights they go to the member's sandbox
 		await page.goto('/app/tokens');
-		await expect(page.getByRole('heading', { name: 'Machine Tokens' })).toBeVisible();
-		await expect(newToken).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Tokens', exact: true })).toBeVisible();
+		await expect(newToken).toBeVisible();
 
-		await setMemberPermissions(adminPage, { tokens: true, services: true });
+		await setMemberPermissions(adminPage, { tokens: true, projects: true });
 		try {
-			await page.goto('/app/services');
-			await expect(newService).toBeVisible();
+			await page.goto('/app/projects');
+			await expect(newProject).toBeVisible();
 			await page.goto('/app/tokens');
 			await expect(newToken).toBeVisible();
-
-			// the role legend reflects the grant
-			await page.goto('/app/members');
-			await expect(
-				page.getByText(/can currently manage machine tokens and services/)
-			).toBeVisible();
 		} finally {
 			// members are read-only by default; the rest of the suite expects that
-			await setMemberPermissions(adminPage, { tokens: false, services: false });
+			await setMemberPermissions(adminPage, { tokens: false, projects: false });
 		}
 
-		await page.goto('/app/services');
-		await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible();
-		await expect(newService).toHaveCount(0);
+		await page.goto('/app/projects');
+		await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+		await expect(newProject).toHaveCount(0);
 	});
 
 	test('promoting to admin asks first; cancel keeps the role, confirm applies it', async () => {
@@ -146,13 +115,14 @@ test.describe('members and roles', () => {
 
 		// the promoted member now manages members and settings
 		await member.page.goto('/app/members');
-		await expect(navItem(member.page, 'Members')).not.toContainText('View only');
+		await expect(await shellLink(member.page, 'Workspace', 'Members')).toBeVisible();
 		await expect(member.page.getByRole('button', { name: 'Invite member' })).toBeVisible();
 	});
 
 	test('removing a member confirms and names them', async () => {
 		await adminPage.goto('/app/members');
-		await adminPage.getByRole('button', { name: `Remove ${member.user.name}` }).click();
+		await adminPage.getByRole('button', { name: `Actions for ${member.user.name}` }).click();
+		await adminPage.getByRole('menuitem', { name: 'Remove member' }).click();
 		const confirm = adminPage.getByRole('alertdialog');
 		await expect(confirm).toContainText(`Remove ${member.user.name}?`);
 		await confirm.getByRole('button', { name: 'Remove member' }).click();

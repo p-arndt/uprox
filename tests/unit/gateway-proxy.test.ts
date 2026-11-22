@@ -7,37 +7,39 @@
  */
 import { beforeEach, describe, expect, it, vi, assert } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ResolvedToken } from '$lib/server/tokens';
-import { PROVIDERS } from '$lib/server/providers';
-import { cacheKeyFor } from '$lib/server/cache';
-import { toGeminiChatRequest } from '$lib/server/adapters/gemini';
+import type { ResolvedToken } from '#lib/server/tokens.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
+import { cacheKeyFor } from '#lib/server/cache.ts';
+import { toGeminiChatRequest } from '#lib/server/adapters/gemini.ts';
 
-vi.mock('$lib/server/gateway/resolve-provider', () => ({ resolveRoutedProvider: vi.fn() }));
-vi.mock('$lib/server/gateway/guards', () => ({
+vi.mock('#lib/server/gateway/resolve-provider.ts', () => ({ resolveRoutedProvider: vi.fn() }));
+vi.mock('#lib/server/gateway/guards.ts', () => ({
 	checkAccess: vi.fn(),
 	replayCached: vi.fn(),
-	acquireUpstream: vi.fn()
+	acquireUpstream: vi.fn(),
+	sandboxDenial: () => null
 }));
-vi.mock('$lib/server/gateway/upstream', () => ({
+vi.mock('#lib/server/gateway/upstream.ts', () => ({
 	fetchUpstream: vi.fn(),
 	readUpstreamText: vi.fn()
 }));
-vi.mock('$lib/server/gateway/stream', () => ({ streamWithRecording: vi.fn() }));
-vi.mock('$lib/server/gateway/record-usage', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/gateway/record-usage')>()),
+vi.mock('#lib/server/gateway/stream.ts', () => ({ streamWithRecording: vi.fn() }));
+vi.mock('#lib/server/gateway/record-usage.ts', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/server/gateway/record-usage.ts')>()),
 	recordCompletion: vi.fn()
 }));
-vi.mock('$lib/server/gateway/credentials', () => ({
+vi.mock('#lib/server/gateway/credentials.ts', () => ({
 	loadProviderCreds: vi.fn(),
 	loadConfiguredProviders: vi.fn()
 }));
-vi.mock('$lib/server/policy', () => ({ evaluatePolicy: vi.fn() }));
-vi.mock('$lib/server/audit', () => ({ audit: vi.fn() }));
+vi.mock('#lib/server/template.ts', () => ({ evaluateTemplate: vi.fn() }));
+vi.mock('#lib/server/audit.ts', () => ({ audit: vi.fn() }));
 
-const { resolveRoutedProvider } = await import('$lib/server/gateway/resolve-provider');
-const { checkAccess, replayCached, acquireUpstream } = await import('$lib/server/gateway/guards');
-const { fetchUpstream, readUpstreamText } = await import('$lib/server/gateway/upstream');
-const { streamWithRecording } = await import('$lib/server/gateway/stream');
+const { resolveRoutedProvider } = await import('#lib/server/gateway/resolve-provider.ts');
+const { checkAccess, replayCached, acquireUpstream } =
+	await import('#lib/server/gateway/guards.ts');
+const { fetchUpstream, readUpstreamText } = await import('#lib/server/gateway/upstream.ts');
+const { streamWithRecording } = await import('#lib/server/gateway/stream.ts');
 const {
 	recordCompletion,
 	openAiUsageExtractor,
@@ -45,14 +47,14 @@ const {
 	usageFromText,
 	bufferedOpenAiUsageExtractor,
 	geminiNativeUsage
-} = await import('$lib/server/gateway/record-usage');
-const { loadProviderCreds } = await import('$lib/server/gateway/credentials');
-const { evaluatePolicy } = await import('$lib/server/policy');
-const { audit } = await import('$lib/server/audit');
-const { proxyToProvider, proxyGeminiNative } = await import('$lib/server/gateway/pipeline');
-const { proxyGeminiModels } = await import('$lib/server/gateway/passthrough');
+} = await import('#lib/server/gateway/record-usage.ts');
+const { loadProviderCreds } = await import('#lib/server/gateway/credentials.ts');
+const { evaluateTemplate } = await import('#lib/server/template.ts');
+const { audit } = await import('#lib/server/audit.ts');
+const { proxyToProvider, proxyGeminiNative } = await import('#lib/server/gateway/pipeline.ts');
+const { proxyGeminiModels } = await import('#lib/server/gateway/passthrough.ts');
 const { openAiEnvelope, geminiEnvelope, geminiNativeError } =
-	await import('$lib/server/gateway/envelope');
+	await import('#lib/server/gateway/envelope.ts');
 
 const openai = PROVIDERS.openai;
 const gemini = PROVIDERS.gemini;
@@ -60,8 +62,14 @@ const gemini = PROVIDERS.gemini;
 function makeToken(overrides: Partial<ResolvedToken['effective']> = {}): ResolvedToken {
 	return {
 		tokenId: 'tok-1',
-		serviceId: 'svc-1',
-		serviceName: 'Service',
+		teamId: 'team-1',
+		teamName: 'Default',
+		projectId: 'svc-1',
+		projectName: 'Project',
+		isSandbox: false,
+		sandboxEnabled: true,
+		environmentId: 'env-1',
+		environmentName: 'production',
 		scopes: [],
 		providerSecretId: 'secret-1',
 		effective: {
@@ -628,7 +636,7 @@ describe('characterization — proxyGeminiModels', () => {
 
 	beforeEach(() => {
 		denied.clear();
-		vi.mocked(evaluatePolicy).mockImplementation((_t, req) =>
+		vi.mocked(evaluateTemplate).mockImplementation((_t, req) =>
 			denied.has(req.model) ? { allow: false, reason: 'no' } : { allow: true }
 		);
 		vi.mocked(loadProviderCreds).mockResolvedValue({ apiKey: 'g-key', baseUrl: null } as never);
@@ -639,7 +647,9 @@ describe('characterization — proxyGeminiModels', () => {
 
 	const auditBase = {
 		action: 'gateway.models',
-		serviceId: 'svc-1',
+		projectId: 'svc-1',
+		teamId: 'team-1',
+		environmentId: 'env-1',
 		tokenId: 'tok-1',
 		provider: 'gemini',
 		ip: '10.0.0.3'
@@ -652,7 +662,7 @@ describe('characterization — proxyGeminiModels', () => {
 		denied.add('');
 		const res = await proxyGeminiModels(makeEvent('https://gw.test/v1beta/models'), auth, null);
 		expect(await res.json()).toEqual({ models: [] });
-		expect(evaluatePolicy).toHaveBeenCalledWith(token, {
+		expect(evaluateTemplate).toHaveBeenCalledWith(token, {
 			provider: 'gemini',
 			model: '',
 			scope: 'models'
@@ -767,7 +777,7 @@ describe('characterization — proxyGeminiModels', () => {
 		});
 	});
 
-	it('filters the list by policy and keeps the page token', async () => {
+	it('filters the list by template and keeps the page token', async () => {
 		denied.add('gemini-hidden');
 		fetchMock.mockResolvedValueOnce(
 			new Response(

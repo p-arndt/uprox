@@ -1,18 +1,18 @@
 /** Rate-card billing lines (model x tier x meter). */
 import { and, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 import {
 	NULL_VALUE,
 	OTHERS_KEY,
 	encodeBillingLineKey,
 	type UsageFilter
-} from '$lib/features/usage/group';
+} from '#lib/features/usage/group.ts';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -22,16 +22,16 @@ import {
 	effectiveRatePerMtok,
 	type MeterKey,
 	type MeterTokenSums
-} from '$lib/features/usage/meters';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+} from '#lib/features/usage/meters.ts';
+import { usageConds, type Visibility } from '#lib/server/usage-queries/predicates.ts';
 import type {
 	DimensionUsageRow,
 	GroupedSeries,
 	GroupedSeriesResult
-} from '$lib/features/usage/types';
-import { METER_SUM_SELECT, meterShortLabel } from '$lib/server/usage-queries/meter-sql';
-import { bucketedMeterCells } from '$lib/server/usage-queries/meter-cells';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
+} from '#lib/features/usage/types.ts';
+import { METER_SUM_SELECT, meterShortLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 
 /**
  * The window's spend as a list of rate-card lines: one row per
@@ -47,9 +47,17 @@ import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
  */
 export async function orgBillingLines(
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; limit?: number; serviceId?: string; tokenId?: string } = {}
+	opts: {
+		filters?: UsageFilter[];
+		limit?: number;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
+	}
 ): Promise<DimensionUsageRow[]> {
-	const conds = usageConds(range, opts.serviceId, opts.tokenId, opts.filters);
+	const conds = usageConds(range, opts.visible, opts, opts.filters);
 
 	const rows = await db
 		.select({
@@ -145,18 +153,24 @@ export async function orgBillingLineSeries(
 		unit?: BucketChoice;
 		filters?: UsageFilter[];
 		limit?: number;
-		serviceId?: string;
-		tokenId?: string;
+		visible: Visibility | null;
+		projectId?: string | null;
+		tokenId?: string | null;
+		teamId?: string | null;
+		environmentId?: string | null;
 		/** the unlimited {@link orgBillingLines} ranking, when already computed */
 		ranked?: DimensionUsageRow[];
-	} = {}
+	}
 ): Promise<GroupedSeriesResult> {
 	const ranked =
 		opts.ranked ??
 		(await orgBillingLines(range, {
+			visible: opts.visible,
 			filters: opts.filters,
-			serviceId: opts.serviceId,
-			tokenId: opts.tokenId
+			projectId: opts.projectId,
+			tokenId: opts.tokenId,
+			teamId: opts.teamId,
+			environmentId: opts.environmentId
 		}));
 	const top = ranked.slice(0, opts.limit ?? 8);
 	const topKeys = new Set(top.map((r) => r.key));

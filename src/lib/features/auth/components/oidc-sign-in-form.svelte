@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import Loader2 from '@lucide/svelte/icons/loader-circle';
 
@@ -47,7 +47,7 @@
 	{#if redirectTo !== undefined}
 		<input type="hidden" name="redirectTo" value={redirectTo} />
 	{/if}
-	<Button type="submit" variant="outline" class="w-full" disabled={loading}>
+	<Button type="submit" variant="outline" class="h-9 w-full rounded-lg" disabled={loading}>
 		{#if loading}<Loader2 class="size-4 animate-spin" />{:else}<LogIn class="size-4" />{/if}
 		Sign in with {label}
 	</Button>

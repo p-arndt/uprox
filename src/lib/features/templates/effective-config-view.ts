@@ -3,12 +3,12 @@
  * explainEffectiveConfig (in ./effective-config) resolves it; this module holds
  * only plain data types and formatters.
  */
-import { formatUsd } from '$lib/format';
+import { formatUsd } from '#lib/format.ts';
 
-/** The five cascade layers, most specific first. */
-export type ConfigLayer = 'token' | 'tokenPreset' | 'service' | 'servicePreset' | 'instance';
+/** The cascade layers, most specific first. */
+export type ConfigLayer = 'token' | 'environment' | 'project' | 'team' | 'instance';
 
-/** Where a value came from. `name` is the token/preset/service name, if known. */
+/** Where a value came from. `name` is the token, environment, project or team name, if known. */
 export interface ConfigSource {
 	layer: ConfigLayer;
 	name: string | null;
@@ -40,32 +40,36 @@ export interface ExplainedConfig {
 	/** requests/min, enforced per token; 0 = unlimited */
 	rateLimitPerMinute: Sourced<number>;
 	cacheTtlSeconds: Sourced<number>;
-	/** null when explaining a service on its own (no token in scope) */
+	/** null when explaining a project on its own (no token in scope) */
 	tokenBudget: SourcedBudget | null;
-	/** aggregate across all of the service's tokens */
-	serviceBudget: SourcedBudget;
+	/** null when no environment is in scope; aggregate across the environment's tokens */
+	environmentBudget: SourcedBudget | null;
+	/** aggregate across all of the project's tokens */
+	projectBudget: SourcedBudget;
+	/** null when the project has no team in scope; aggregate across the team's projects */
+	teamBudget: SourcedBudget | null;
 	/** aggregate across all traffic */
 	instanceBudget: SourcedBudget;
 }
 
-/** "token", "token preset Standard", "service billing", "instance default", … */
+/** "token", "environment staging", "project billing", "instance default", … */
 export function sourceLabel(source: ConfigSource): string {
 	const named = (prefix: string) => (source.name ? `${prefix} ${source.name}` : prefix);
 	switch (source.layer) {
 		case 'token':
 			return 'token';
-		case 'tokenPreset':
-			return named('token preset');
-		case 'service':
-			return named('service');
-		case 'servicePreset':
-			return named('service preset');
+		case 'environment':
+			return named('environment');
+		case 'project':
+			return named('project');
+		case 'team':
+			return named('team');
 		case 'instance':
 			return 'instance default';
 	}
 }
 
-/** "from service billing", or a fallback when no layer set the value. */
+/** "from project billing", or a fallback when no layer set the value. */
 export function fromLabel(source: ConfigSource | null, unset = 'not set anywhere'): string {
 	return source ? `from ${sourceLabel(source)}` : unset;
 }
@@ -77,7 +81,7 @@ export function intersectLists(lists: SourcedList[]): string[] | null {
 	return rest.reduce((acc, l) => acc.filter((v) => l.values.includes(v)), [...first.values]);
 }
 
-/** "narrowed by token, service billing" for the layers that contributed a list. */
+/** "narrowed by token, project billing" for the layers that contributed a list. */
 export function narrowedByLabel(lists: SourcedList[]): string {
 	return lists.length === 0
 		? 'no layer restricts this'
@@ -123,19 +127,19 @@ export interface SummaryRow {
 /**
  * Key/value rows for the effective-config summary. Budgets get one row per
  * scope because they don't cascade (all apply), and the wording makes the
- * asymmetry explicit: the rate counts per token, a service budget is shared.
+ * asymmetry explicit: the rate counts per token, a project budget is shared.
  */
 export function effectiveConfigRows(
 	c: ExplainedConfig,
 	opts: {
-		subject: 'token' | 'service';
-		serviceName?: string;
+		subject: 'token' | 'project';
+		projectName?: string;
 		providerLabels?: Record<string, string>;
 	}
 ): SummaryRow[] {
 	const label = (id: string) => opts.providerLabels?.[id] ?? id;
 	const allowed = intersectLists(c.providers);
-	const service = opts.serviceName ? `service ${opts.serviceName}` : 'this service';
+	const project = opts.projectName ? `project ${opts.projectName}` : 'this project';
 	const scoped = (b: SourcedBudget, suffix: string) => {
 		const text = formatBudget(b);
 		return text === 'Unlimited' ? text : `${text} ${suffix}`;
@@ -148,7 +152,7 @@ export function effectiveConfigRows(
 			value: formatRate(rate.value),
 			source:
 				fromLabel(rate.source) +
-				(opts.subject === 'service' && rate.value > 0 ? ' · each token counted separately' : '')
+				(opts.subject === 'project' && rate.value > 0 ? ' · each token counted separately' : '')
 		},
 		...(c.tokenBudget
 			? [
@@ -159,10 +163,28 @@ export function effectiveConfigRows(
 					}
 				]
 			: []),
+		...(c.environmentBudget
+			? [
+					{
+						key: 'Environment budget',
+						value: scoped(c.environmentBudget, 'shared by all tokens of this environment'),
+						source: budgetSourceLabel(c.environmentBudget)
+					}
+				]
+			: []),
+		...(c.teamBudget
+			? [
+					{
+						key: 'Team budget',
+						value: scoped(c.teamBudget, 'shared by all projects of this team'),
+						source: budgetSourceLabel(c.teamBudget)
+					}
+				]
+			: []),
 		{
-			key: 'Service budget',
-			value: scoped(c.serviceBudget, `shared by all tokens of ${service}`),
-			source: budgetSourceLabel(c.serviceBudget)
+			key: 'Project budget',
+			value: scoped(c.projectBudget, `shared by all tokens of ${project}`),
+			source: budgetSourceLabel(c.projectBudget)
 		},
 		{
 			key: 'Instance budget',
@@ -221,13 +243,20 @@ export interface InheritedLimits {
 /**
  * Map an explained config (computed with the edited layer's inline values blank)
  * to what that layer's form fields inherit. Budgets only inherit within their own
- * scope, so a token form shows the token budget and a service form the service one.
+ * scope, so a token form shows the token budget and a project form the project one.
  */
 export function toInheritedLimits(
 	config: ExplainedConfig,
-	scope: 'token' | 'service'
+	scope: 'token' | 'environment' | 'project' | 'team'
 ): InheritedLimits {
-	const budget = scope === 'token' ? config.tokenBudget : config.serviceBudget;
+	const budget =
+		scope === 'token'
+			? config.tokenBudget
+			: scope === 'environment'
+				? (config.environmentBudget ?? null)
+				: scope === 'team'
+					? config.teamBudget
+					: config.projectBudget;
 	return {
 		rateLimitPerMinute: config.rateLimitPerMinute.value,
 		dailyBudgetUsd: budget?.daily.value ?? 0,

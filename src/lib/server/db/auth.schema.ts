@@ -1,4 +1,5 @@
 import { relations } from 'drizzle-orm';
+import { team } from './team.schema';
 import {
 	pgTable,
 	text,
@@ -110,6 +111,9 @@ export const invitation = pgTable(
 		email: text('email').notNull(),
 		// invited instance role: "admin" | "member"
 		role: text('role').default('member').notNull(),
+		// optional placement: the team to join on acceptance, and the team role there
+		teamId: uuid('team_id').references(() => team.id, { onDelete: 'set null' }),
+		teamRole: text('team_role'),
 		// "pending" | "accepted" | "canceled"
 		status: text('status').default('pending').notNull(),
 		expiresAt: timestamp('expires_at').notNull(),

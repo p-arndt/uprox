@@ -1,10 +1,10 @@
 import { describe, it, expect, assert } from 'vitest';
-import { formatMetric, metricValue } from '$lib/features/usage/metric';
-import { DONUT_TAIL_KEY, donutArcs, donutSlices } from '$lib/features/usage/donut';
-import { formatLatencyMs, headlineCells, pctDelta } from '$lib/features/usage/headline';
-import { cacheSavings, meterRows } from '$lib/features/usage/token-meters';
-import { priceExtreme, priceExtremes } from '$lib/features/usage/efficiency';
-import { OTHERS_COLOR } from '$lib/features/usage/colors';
+import { formatMetric, metricValue } from '#lib/features/usage/metric.ts';
+import { DONUT_TAIL_KEY, donutArcs, donutSlices } from '#lib/features/usage/donut.ts';
+import { formatLatencyMs, headlineCells, pctDelta } from '#lib/features/usage/headline.ts';
+import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
+import { priceExtreme, priceExtremes } from '#lib/features/usage/efficiency.ts';
+import { OTHERS_COLOR } from '#lib/features/usage/colors.ts';
 
 describe('metric', () => {
 	const p = { costUsd: 1.5, requests: 3, tokens: 12_000 };
@@ -31,7 +31,7 @@ describe('donut', () => {
 
 	it('ranks by the displayed metric and folds the tail into Others', () => {
 		const rows = [row('a', 5, 1), row('b', 3, 9), row('c', 2, 0)];
-		const { total, slices } = donutSlices(rows, 'service', 'requests', 1, null);
+		const { total, slices } = donutSlices(rows, 'project', 'requests', 1, null);
 		expect(total).toBe(10);
 		expect(slices.map((s) => [s.key, s.value])).toEqual([
 			['b', 9],
@@ -42,7 +42,7 @@ describe('donut', () => {
 	});
 
 	it('reconciles against the scope total when given', () => {
-		const { total, slices } = donutSlices([row('a', 4)], 'service', 'cost', 5, 10);
+		const { total, slices } = donutSlices([row('a', 4)], 'project', 'cost', 5, 10);
 		expect(total).toBe(10);
 		expect(slices.at(-1)).toMatchObject({ key: DONUT_TAIL_KEY, label: 'Others', value: 6 });
 	});
@@ -74,6 +74,7 @@ describe('headline', () => {
 		inputTokens: 800,
 		outputTokens: 200,
 		savedInputTokens: 0,
+		savedUsd: 4,
 		providerCachedTokens: 200,
 		embeddingInputTokens: 0
 	};
@@ -89,36 +90,37 @@ describe('headline', () => {
 		expect(formatLatencyMs(1500)).toBe('1.50 s');
 	});
 
-	it('builds the six cells', () => {
+	it('builds the four KPI cells', () => {
 		const cells = headlineCells(totals, { ...totals, costUsd: 10 }, [
 			{ requests: 1, costUsd: 2, inputTokens: 3, outputTokens: 4 }
 		]);
-		expect(cells.map((c) => c.label)).toEqual([
-			'Spend',
-			'Requests',
-			'Tokens',
-			'Errors & denials',
-			'Cache rate',
-			'Latency p95'
-		]);
-		expect(cells[0]).toMatchObject({ value: '$20.00', delta: 100, note: '$0.20 avg / request' });
-		expect(cells[1]?.note).toBe('93 succeeded');
+		expect(cells.map((c) => c.label)).toEqual(['Spend', 'Requests', 'Tokens', 'Cache savings']);
+		expect(cells[0]).toMatchObject({
+			value: '$20.00',
+			delta: 100,
+			primary: true,
+			note: '$0.20 avg / request'
+		});
+		expect(cells[1]).toMatchObject({
+			value: '100',
+			note: '5 errors · 2 denied',
+			alert: true
+		});
+		expect(cells[1]?.primary).toBeUndefined();
 		expect(cells[2]?.spark).toEqual([7]);
-		expect(cells[3]).toMatchObject({ value: '7.0%', note: '5 errors · 2 denied', alert: true });
-		expect(cells[4]).toMatchObject({ value: '25.0%' });
-		assert(cells[4]);
-		expect(cells[4].delta).toBeUndefined();
-		expect(cells[5]).toMatchObject({ value: '1.50 s', note: 'p50 400 ms' });
+		expect(cells[3]).toMatchObject({ value: '$4.00' });
+		assert(cells[3]);
+		expect(cells[3].delta).toBeUndefined();
 	});
 
 	it('keeps the errors cell calm below the alert threshold', () => {
 		const cells = headlineCells({ ...totals, errors: 2, denied: 1 }, null, []);
-		expect(cells[3]).toMatchObject({ value: '3.0%', alert: false });
+		expect(cells[1]).toMatchObject({ note: '2 errors · 1 denied', alert: false });
 	});
 
 	it('does not alert on an empty window', () => {
 		const cells = headlineCells({ ...totals, requests: 0, errors: 0, denied: 0 }, null, []);
-		expect(cells[3]).toMatchObject({ value: '0.0%', alert: false });
+		expect(cells[1]).toMatchObject({ alert: false });
 	});
 });
 

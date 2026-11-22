@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import * as Alert from '$lib/components/ui/alert/index.js';
-	import ConnectSnippets from '$lib/features/tokens/components/connect-snippets.svelte';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import ConnectSnippets from '#lib/features/tokens/components/connect-snippets.svelte';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import { isOrgAdmin } from '#lib/permissions.ts';
 
 	let { data } = $props();
 
@@ -20,7 +21,7 @@
 		description="Where to point your client. One machine token works on every surface below."
 	>
 		{#snippet action()}
-			<Button href={resolve('/app/tokens')} variant="outline">Get a token</Button>
+			<Button href={resolve('app/tokens')} variant="outline">Get a token</Button>
 		{/snippet}
 	</PageHeader>
 
@@ -33,17 +34,22 @@
 					{#if missingKey}
 						<li>
 							No provider key yet, so requests have nowhere to go.
-							<a href={resolve('/app/providers')} class="font-medium underline underline-offset-4">
-								Add one
-							</a>
+							{#if isOrgAdmin(data.actor.role)}
+								<a href={resolve('app/providers')} class="font-medium underline underline-offset-4"
+									>Add one</a
+								>
+							{:else}
+								Ask an admin to add one.
+							{/if}
 						</li>
 					{/if}
 					{#if missingToken}
 						<li>
 							No machine token yet, so clients can't authenticate.
-							<a href={resolve('/app/tokens')} class="font-medium underline underline-offset-4">
-								Create one
-							</a>
+
+							<a href={resolve('app/tokens')} class="font-medium underline underline-offset-4"
+								>Create one</a
+							>
 						</li>
 					{/if}
 				</ul>

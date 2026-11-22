@@ -13,11 +13,11 @@
  * model-efficiency table keeps the plain aggregate.
  */
 import { and, isNotNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import { usageConds, type Visibility } from '#lib/server/usage-queries/predicates.ts';
 
 /** One histogram bucket: a latency value and how many requests measured it. */
 export interface LatencyBucket {
@@ -64,7 +64,14 @@ export function latencyPercentiles(buckets: readonly LatencyBucket[]): {
 	};
 }
 
-type ScopeOpts = { serviceId?: string; tokenId?: string; filters?: UsageFilter[] };
+type ScopeOpts = {
+	visible: Visibility | null;
+	projectId?: string | null;
+	tokenId?: string | null;
+	teamId?: string | null;
+	environmentId?: string | null;
+	filters?: UsageFilter[];
+};
 
 /**
  * Latency histogram over the window. Rows without a latency (cache hits,
@@ -72,16 +79,13 @@ type ScopeOpts = { serviceId?: string; tokenId?: string; filters?: UsageFilter[]
  */
 export async function latencyHistogram(
 	range: ResolvedRange,
-	opts: ScopeOpts = {}
+	opts: ScopeOpts
 ): Promise<LatencyBucket[]> {
 	const rows = await db
 		.select({ latencyMs: auditLog.latencyMs, count: sql<number>`count(*)::int` })
 		.from(auditLog)
 		.where(
-			and(
-				isNotNull(auditLog.latencyMs),
-				...usageConds(range, opts.serviceId, opts.tokenId, opts.filters)
-			)
+			and(isNotNull(auditLog.latencyMs), ...usageConds(range, opts.visible, opts, opts.filters))
 		)
 		.groupBy(auditLog.latencyMs);
 	return rows.map((r) => ({ latencyMs: Number(r.latencyMs), count: Number(r.count) }));

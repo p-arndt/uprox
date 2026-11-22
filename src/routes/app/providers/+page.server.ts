@@ -1,17 +1,19 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { requireOrg, requirePermission } from '$lib/server/org';
+import { requireOrgAdminPage, requirePermission } from '#lib/server/org.ts';
+import { emitNotification } from '#lib/server/notifications/emit.ts';
+import { visibilityOf } from '#lib/permissions.ts';
 import {
 	listProviderSecrets,
 	createProviderSecret,
 	updateProviderSecret,
 	deleteProviderSecret,
 	getProviderSecretCredential
-} from '$lib/server/provider-secrets';
-import { testProviderConnection } from '$lib/server/provider-connection';
-import { setupProgress } from '$lib/server/setup-progress';
-import { PROVIDERS, getProvider, type ProviderDef } from '$lib/server/providers';
-import { parsePriority } from '$lib/server/form';
+} from '#lib/server/provider-secrets.ts';
+import { testProviderConnection } from '#lib/server/provider-connection.ts';
+import { setupProgress } from '#lib/server/setup-progress.ts';
+import { PROVIDERS, getProvider, type ProviderDef } from '#lib/server/providers.ts';
+import { parsePriority } from '#lib/server/form.ts';
 
 /**
  * Validate a per-org endpoint URL, returning an error message or null. Endpoints
@@ -66,8 +68,8 @@ async function checkBeforeSave(
 }
 
 export const load: PageServerLoad = async (event) => {
-	await requireOrg(event);
-	const [secrets, progress] = await Promise.all([listProviderSecrets(), setupProgress()]);
+	const visible = visibilityOf(await requireOrgAdminPage(event));
+	const [secrets, progress] = await Promise.all([listProviderSecrets(), setupProgress(visible)]);
 	return {
 		secrets,
 		// drives the "next: create a token" hint once the first key is in
@@ -116,7 +118,7 @@ export const actions: Actions = {
 	},
 	// rotate the key of an existing secret in place
 	rotate: async (event) => {
-		await requirePermission(event, 'providers:manage');
+		const { userId } = await requirePermission(event, 'providers:manage');
 		const data = await event.request.formData();
 		const id = data.get('id')?.toString() ?? '';
 		if (!id) return fail(400, { action: 'rotate', message: 'Missing provider secret id' });
@@ -132,12 +134,12 @@ export const actions: Actions = {
 			return fail(400, { action: 'rotate', message: 'API key is required' });
 		const check = await checkBeforeSave('rotate', def, secret, stored.baseUrl, data);
 		if ('failure' in check) return check.failure;
-		await updateProviderSecret(id, { secret });
+		await updateProviderSecret(userId, id, { secret });
 		return { action: 'rotate', success: true, tested: check.tested };
 	},
 	// edit a secret's label / endpoint / priority (the key is left unchanged)
 	editMeta: async (event) => {
-		await requirePermission(event, 'providers:manage');
+		const { userId } = await requirePermission(event, 'providers:manage');
 		const data = await event.request.formData();
 		const id = data.get('id')?.toString() ?? '';
 		const provider = data.get('provider')?.toString() ?? '';
@@ -149,7 +151,7 @@ export const actions: Actions = {
 			const err = endpointError(def, baseUrl);
 			if (err) return fail(400, { action: 'editMeta', message: err });
 		}
-		await updateProviderSecret(id, {
+		await updateProviderSecret(userId, id, {
 			label: label || null,
 			baseUrl: baseUrl || null,
 			priority: parsePriority(data.get('priority'))
@@ -166,13 +168,24 @@ export const actions: Actions = {
 		const def = getProvider(stored.provider);
 		if (!def) return fail(400, { action: 'test', message: 'Unknown provider' });
 		const result = await testProviderConnection(def, stored.secret, stored.baseUrl);
+		if (result.status === 'failed') {
+			// one event per key per day: a key that stays broken is reported daily, not on every test click
+			await emitNotification({
+				kind: 'provider.test_failed',
+				level: 'danger',
+				title: `${def.label} key failed its connection test`,
+				body: result.message,
+				href: '/app/providers',
+				dedupeKey: `provider.test_failed:${id}:${new Date().toISOString().slice(0, 10)}`
+			});
+		}
 		return { action: 'test', id, result };
 	},
 	delete: async (event) => {
-		await requirePermission(event, 'providers:manage');
+		const { userId } = await requirePermission(event, 'providers:manage');
 		const data = await event.request.formData();
 		const id = data.get('id')?.toString();
-		if (id) await deleteProviderSecret(id);
+		if (id) await deleteProviderSecret(userId, id);
 		return { action: 'delete', success: true };
 	}
 };

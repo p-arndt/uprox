@@ -1,10 +1,10 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import type { Streamed } from '$lib/features/usage/types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { invalidateAll } from '$app/navigation';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import type { Streamed } from '#lib/features/usage/types.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { refreshAll } from '$app/navigation';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 
@@ -36,7 +36,7 @@
 	async function retry() {
 		retrying = true;
 		try {
-			await invalidateAll();
+			await refreshAll();
 		} finally {
 			retrying = false;
 		}

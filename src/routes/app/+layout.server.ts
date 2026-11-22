@@ -1,6 +1,9 @@
 import type { LayoutServerLoad } from './$types';
-import { requireOrg } from '$lib/server/org';
-import { getSettings } from '$lib/server/settings';
+import { requireOrg } from '#lib/server/org.ts';
+import { shellSummary } from '#lib/server/shell.ts';
+import { visibilityOf } from '#lib/permissions.ts';
+import { SCOPED_ROUTE_IDS } from '#lib/features/scope/scope.ts';
+import { loadScopeOptions, NO_SCOPE, resolveScope } from '#lib/server/scope.ts';
 // The running build's version, straight from the manifest that `pnpm version`
 // bumps — so it can never drift from a hand-maintained copy. Imported in a
 // server load, so the rest of package.json (scripts, dependency list) is read at
@@ -8,17 +11,21 @@ import { getSettings } from '$lib/server/settings';
 import { version } from '../../../package.json';
 
 export const load: LayoutServerLoad = async (event) => {
-	const ctx = await requireOrg(event);
-	const settings = await getSettings();
+	const actor = await requireOrg(event);
+	const shell = await shellSummary(visibilityOf(actor));
+	// Only the scoped pages carry a scope; the switcher and the queries read it from here.
+	const scoped = SCOPED_ROUTE_IDS.includes(event.route.id ?? '');
+	const scope = scoped ? await resolveScope(event.url, event.cookies, actor) : NO_SCOPE;
 
 	return {
 		version,
 		user: { name: event.locals.user!.name, email: event.locals.user!.email },
-		role: ctx.role,
-		// member-permission toggles, so pages can show/hide controls via `can()`
-		memberPermissions: {
-			membersCanManageTokens: settings.membersCanManageTokens,
-			membersCanManageServices: settings.membersCanManageServices
-		}
+		role: actor.role,
+		// who the caller is in teams, so pages can show/hide controls via `can()`
+		actor,
+		shell,
+		scoped,
+		scope,
+		scopeOptions: scoped ? await loadScopeOptions(actor, scope) : null
 	};
 };

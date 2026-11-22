@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '$lib/server/api/errors';
+import { ApiError } from '#lib/server/api/errors.ts';
 import {
 	isUuid,
 	optionalBoolean,
@@ -14,7 +14,7 @@ import {
 	requireSomeField,
 	requiredNumber,
 	requiredString
-} from '$lib/server/api/fields';
+} from '#lib/server/api/fields.ts';
 
 const UUID = '3f0c1c52-8a4e-4a3b-9d0e-6a1b2c3d4e5f';
 

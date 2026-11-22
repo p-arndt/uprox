@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '$lib/server/api/errors';
-import { parseInlineConfigBody } from '$lib/server/api/inline-config-body';
-import { parseServiceCreate, parseServicePatch } from '$lib/server/api/service-body';
-import { parseTokenCreate, parseTokenPatch, tokenResponse } from '$lib/server/api/token-body';
-import { parseProviderCreate } from '$lib/server/api/provider-body';
-import { PROVIDERS } from '$lib/server/providers';
+import { ApiError } from '#lib/server/api/errors.ts';
+import { parseInlineConfigBody } from '#lib/server/api/inline-config-body.ts';
+import { parseProjectCreate, parseProjectPatch } from '#lib/server/api/project-body.ts';
+import { parseTokenCreate, parseTokenPatch, tokenResponse } from '#lib/server/api/token-body.ts';
+import { parseProviderCreate } from '#lib/server/api/provider-body.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 const UUID = '3f0c1c52-8a4e-4a3b-9d0e-6a1b2c3d4e5f';
 
@@ -45,65 +45,75 @@ describe('parseInlineConfigBody', () => {
 	});
 });
 
-describe('parseServiceCreate', () => {
+describe('template links', () => {
+	const message = 'templates are applied by copying their values; send the limit fields instead';
+
+	it('refuses templateId and policyId on every project and token body', () => {
+		for (const key of ['templateId', 'policyId']) {
+			const err = apiError(() => parseProjectCreate({ name: 's', [key]: null }));
+			expect(err.message).toBe(message);
+			expect(err.field).toBe(key);
+			expect(apiError(() => parseProjectPatch({ name: 's', [key]: UUID })).message).toBe(message);
+			expect(apiError(() => parseTokenCreate({ name: 't', [key]: UUID })).message).toBe(message);
+			expect(apiError(() => parseTokenPatch({ name: 't', [key]: null })).message).toBe(message);
+		}
+	});
+});
+
+describe('parseProjectCreate', () => {
 	it('matches the provision example payload', () => {
-		expect(parseServiceCreate({ name: 'demo-agent', type: 'agent', policyId: UUID })).toEqual({
+		expect(parseProjectCreate({ name: 'demo-agent', type: 'agent' })).toEqual({
 			name: 'demo-agent',
 			type: 'agent',
-			description: undefined,
-			policyId: UUID,
-			providerSecretId: null
+			description: undefined
 		});
 	});
 
 	it('accepts inline overrides and a model allowlist', () => {
 		expect(
-			parseServiceCreate({ name: 's', allowedModels: ['gpt-4o'], monthlyBudgetUsd: 50 })
+			parseProjectCreate({ name: 's', allowedModels: ['gpt-4o'], monthlyBudgetUsd: 50 })
 		).toMatchObject({ allowedModels: ['gpt-4o'], monthlyBudgetUsd: 50 });
 	});
 
 	it('rejects a missing name and malformed ids', () => {
-		expect(apiError(() => parseServiceCreate({})).field).toBe('name');
-		expect(apiError(() => parseServiceCreate({ name: 's', policyId: 'nope' })).field).toBe(
-			'policyId'
-		);
+		expect(apiError(() => parseProjectCreate({})).field).toBe('name');
 	});
 });
 
-describe('parseServicePatch', () => {
+describe('parseProjectPatch', () => {
 	it('keeps present fields and clears with null', () => {
-		expect(
-			parseServicePatch({ name: ' renamed ', description: '', policyId: null, deletedAt: 'x' })
-		).toEqual({ name: 'renamed', description: null, policyId: null });
+		expect(parseProjectPatch({ name: ' renamed ', description: '', deletedAt: 'x' })).toEqual({
+			name: 'renamed',
+			description: null
+		});
 	});
 
 	it('rejects blank names and empty patches', () => {
-		expect(apiError(() => parseServicePatch({ name: '' })).field).toBe('name');
-		expect(apiError(() => parseServicePatch({})).status).toBe(400);
+		expect(apiError(() => parseProjectPatch({ name: '' })).field).toBe('name');
+		expect(apiError(() => parseProjectPatch({})).status).toBe(400);
 	});
 });
 
 describe('parseTokenCreate', () => {
 	it('matches the provision example payload', () => {
-		expect(parseTokenCreate({ serviceId: UUID, name: 'demo' })).toEqual({
-			serviceId: UUID,
+		expect(parseTokenCreate({ projectId: UUID, name: 'demo' })).toEqual({
+			projectId: UUID,
 			name: 'demo',
 			scopes: [],
 			allowedModels: [],
-			policyId: null,
-			expiresAt: null
+			sandbox: false
 		});
 	});
 
-	it('defaults to the Default service and parses expiry', () => {
-		const input = parseTokenCreate({ name: 't', serviceId: '', expiresAt: '2027-01-01T00:00:00Z' });
-		expect(input.serviceId).toBeUndefined();
+	it('defaults to the Default project and parses expiry', () => {
+		const input = parseTokenCreate({ name: 't', projectId: '', expiresAt: '2027-01-01T00:00:00Z' });
+		expect(input.projectId).toBeUndefined();
 		expect(input.expiresAt?.toISOString()).toBe('2027-01-01T00:00:00.000Z');
 	});
 
 	it('rejects invalid fields', () => {
 		expect(apiError(() => parseTokenCreate({})).field).toBe('name');
-		expect(apiError(() => parseTokenCreate({ name: 't', serviceId: 'x' })).field).toBe('serviceId');
+		expect(apiError(() => parseTokenCreate({ name: 't', projectId: 'x' })).field).toBe('projectId');
 		expect(apiError(() => parseTokenCreate({ name: 't', expiresAt: 'later' })).field).toBe(
 			'expiresAt'
 		);
@@ -114,15 +124,17 @@ describe('parseTokenCreate', () => {
 describe('parseTokenPatch', () => {
 	it('keeps whitelisted fields only', () => {
 		expect(
-			parseTokenPatch({ scopes: ['chat'], policyId: null, hashedToken: 'x', rateLimitPerMinute: 5 })
-		).toEqual({ scopes: ['chat'], policyId: null, rateLimitPerMinute: 5 });
+			parseTokenPatch({
+				scopes: ['chat'],
+				hashedToken: 'x',
+				rateLimitPerMinute: 5
+			})
+		).toEqual({ scopes: ['chat'], rateLimitPerMinute: 5 });
 	});
 
 	it('rejects null for non-null arrays and empty patches', () => {
 		expect(apiError(() => parseTokenPatch({ allowedModels: null })).field).toBe('allowedModels');
-		expect(apiError(() => parseTokenPatch({ serviceId: UUID })).message).toBe(
-			'No updatable fields provided'
-		);
+		expect(apiError(() => parseTokenPatch({})).message).toBe('No updatable fields provided');
 	});
 
 	it('sets a future expiry or clears it with null', () => {
@@ -187,12 +199,12 @@ describe('parseProviderCreate', () => {
 	});
 });
 
-describe('model allowlist patterns on services and tokens', () => {
+describe('model allowlist patterns on projects and tokens', () => {
 	it('rejects a * that is not at the end, naming the field', () => {
 		const bad = { name: 'x', allowedModels: ['gpt-*-mini'] };
 		for (const parse of [
-			parseServiceCreate,
-			parseServicePatch,
+			parseProjectCreate,
+			parseProjectPatch,
 			parseTokenCreate,
 			parseTokenPatch
 		]) {
@@ -204,7 +216,7 @@ describe('model allowlist patterns on services and tokens', () => {
 
 	it('accepts exact ids and trailing prefix globs', () => {
 		const ok = { name: 'x', allowedModels: ['gpt-4o*', 'claude-sonnet-4-6'] };
-		expect(parseServiceCreate(ok).allowedModels).toEqual(ok.allowedModels);
+		expect(parseProjectCreate(ok).allowedModels).toEqual(ok.allowedModels);
 		expect(parseTokenCreate(ok).allowedModels).toEqual(ok.allowedModels);
 	});
 });

@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import { endpointPlaceholder } from '$lib/components/form/form-options';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import { endpointPlaceholder } from '#lib/components/form/form-options.ts';
 	import {
 		credentialNoun,
 		keyPlaceholder,
 		labelPlaceholder,
 		type ProviderKeyDraft
-	} from '$lib/features/providers/providers';
+	} from '#lib/features/providers/providers.ts';
 
 	let {
 		adding,
@@ -47,7 +47,7 @@
 		</div>
 	</div>
 	<p class="text-xs text-muted-foreground">
-		When a service hasn't pinned a key, the highest-priority one for the provider is used.
+		When a project hasn't pinned a key, the highest-priority one for the provider is used.
 	</p>
 {/snippet}
 
@@ -97,7 +97,7 @@
 				{:else}
 					<p class="text-xs text-muted-foreground">
 						Your Azure resource endpoint. Call models by their deployment name (e.g.
-						<code>gpt-4o</code>) — no prefix. Add one key per resource and pick it on each service.
+						<code>gpt-4o</code>) — no prefix. Add one key per resource and pick it on each project.
 					</p>
 				{/if}
 			</div>

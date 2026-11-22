@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { formatBudget, formatDateTime, relativeTime, formatUsd, formatUsdRate } from '$lib/format';
+import {
+	formatBudget,
+	formatDateTime,
+	relativeTime,
+	formatUsd,
+	formatUsdRate
+} from '#lib/format.ts';
 
 // `formatUsd` deliberately uses the runtime locale (toLocaleString), so the
 // decimal separator is "." or "," depending on the machine. We assert with a

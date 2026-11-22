@@ -1,8 +1,8 @@
 /**
  * Shared form values for the inline limits & access fields, used by both the
- * token form and the service form. Every field maps to one inline override
- * column; blank means "inherit" (the cascade falls through to the preset / the
- * service / the instance default). See effective-config.ts for the resolution.
+ * token form and the project form. Every field maps to one inline override
+ * column; blank means "inherit" (the cascade falls through to the layers above
+ * it and then the instance default). See effective-config.ts for the resolution.
  */
 export interface InlineLimitValues {
 	/** allowed provider ids; empty = no extra restriction from this layer */
@@ -32,7 +32,7 @@ export const emptyInlineLimits = (): InlineLimitValues => ({
 	cacheTtlSeconds: ''
 });
 
-/** The inline override columns as they come back on a service/token/preset row. */
+/** The inline override columns as they come back on a project, token, environment, team or template row. */
 export interface InlineLimitRow {
 	allowedProviders?: string[] | null;
 	allowedModels?: string[] | null;

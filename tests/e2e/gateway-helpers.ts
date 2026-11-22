@@ -4,7 +4,7 @@ import { uniqueSuffix } from './helpers';
 
 /**
  * Store an Ollama key pointing at the mock upstream over the admin API and
- * return its id, so a service can pin it. The label keeps it apart from keys
+ * return its id, so a project can pin it. The label keeps it apart from keys
  * other tests add to the same provider.
  */
 export async function createMockProviderKey(page: Page, label: string): Promise<string> {
@@ -21,28 +21,37 @@ export async function createMockProviderKey(page: Page, label: string): Promise<
 }
 
 /**
- * A service routed to the mock. Ollama claims any model name, but so do Azure
+ * A project routed to the mock. Ollama claims any model name, but so do Azure
  * and the custom provider, which other specs may configure in the same
  * database: preferring Ollama and pinning the mock key makes routing
  * independent of them. A zero cache TTL keeps every call an upstream call.
  */
-export async function createMockService(page: Page, providerSecretId: string, name?: string) {
-	const res = await page.request.post('/api/services', {
+export async function createMockProject(page: Page, providerSecretId: string, name?: string) {
+	const res = await page.request.post('/api/projects', {
 		data: {
 			name: name ?? `gateway-e2e-${uniqueSuffix()}`,
-			providerSecretId,
 			preferredProvider: 'ollama',
 			cacheTtlSeconds: 0
 		}
 	});
 	expect(res.status()).toBe(201);
-	return (await res.json()) as { id: string; name: string };
+	const project = (await res.json()) as { id: string; name: string };
+	// the pinned key lives on the environment: pin the project's production one
+	const envs = await page.request.get(`/api/projects/${project.id}/environments`);
+	expect(envs.status()).toBe(200);
+	const [production] = (await envs.json()) as { id: string; isDefault: boolean }[];
+	const pinned = await page.request.patch(
+		`/api/projects/${project.id}/environments/${production!.id}`,
+		{ data: { providerSecretId } }
+	);
+	expect(pinned.status()).toBe(200);
+	return project;
 }
 
 /** Issue a machine token over the admin API; returns its id and one-time secret. */
 export async function createToken(
 	page: Page,
-	data: { name: string; serviceId: string; scopes?: string[]; allowedModels?: string[] }
+	data: { name: string; projectId: string; scopes?: string[]; allowedModels?: string[] }
 ) {
 	const res = await page.request.post('/api/tokens', { data });
 	expect(res.status()).toBe(201);

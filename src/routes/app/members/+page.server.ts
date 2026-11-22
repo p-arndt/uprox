@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { requireOrg, requirePermission } from '$lib/server/org';
+import { requireOrgAdminPage, requirePermission } from '#lib/server/org.ts';
+import { listTeams, getTeam, teamMembershipsByUser } from '#lib/server/teams.ts';
 import {
 	changeMemberRole,
 	createInvitation,
@@ -9,16 +10,22 @@ import {
 	normalizeRole,
 	removeMember,
 	revokeInvitation
-} from '$lib/server/members';
-import { sendInvitationEmail } from '$lib/server/email';
-import { env } from '$env/dynamic/private';
+} from '#lib/server/members.ts';
+import { sendInvitationEmail } from '#lib/server/email.ts';
+import { ORG_NAME } from '$app/env/private';
 
 export const load: PageServerLoad = async (event) => {
-	const { userId } = await requireOrg(event);
-	const [members, invitations] = await Promise.all([listMembers(), listPendingInvitations()]);
+	const { userId } = await requireOrgAdminPage(event);
+	const [members, invitations, teams, memberships] = await Promise.all([
+		listMembers(),
+		listPendingInvitations(),
+		listTeams(null),
+		teamMembershipsByUser()
+	]);
 	return {
-		members,
+		members: members.map((m) => ({ ...m, teams: memberships.get(m.id) ?? [] })),
 		invitations,
+		teams: teams.map((t) => ({ id: t.id, name: t.name, slug: t.slug })),
 		currentUserId: userId,
 		inviteBaseUrl: event.url.origin
 	};
@@ -32,7 +39,19 @@ export const actions: Actions = {
 		const role = normalizeRole(data.get('role')?.toString());
 		if (!email) return fail(400, { action: 'invite', message: 'Email is required' });
 
-		const result = await createInvitation({ email, role, inviterId: ctx.userId });
+		// optional placement: a team and the role the new member gets in it
+		const teamId = data.get('teamId')?.toString() || null;
+		const teamRole = data.get('teamRole')?.toString() === 'admin' ? 'admin' : 'member';
+		if (teamId && !(await getTeam(teamId, null))) {
+			return fail(400, { action: 'invite', message: 'Team not found' });
+		}
+
+		const result = await createInvitation({
+			email,
+			role,
+			inviterId: ctx.userId,
+			placement: teamId ? { teamId, teamRole } : null
+		});
 		if ('error' in result)
 			return fail(result.error.status, { action: 'invite', message: result.error.message });
 
@@ -41,7 +60,7 @@ export const actions: Actions = {
 		await sendInvitationEmail({
 			to: email,
 			inviteUrl: `${event.url.origin}/invite/${result.invitation.id}`,
-			orgName: env.ORG_NAME?.trim() || 'uprox',
+			orgName: ORG_NAME?.trim() || 'uprox',
 			inviterName: event.locals.user?.name,
 			role
 		});

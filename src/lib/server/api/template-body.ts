@@ -1,8 +1,8 @@
 /**
- * Request body parsing for /api/policies. Only the fields listed here are read;
+ * Request body parsing for /api/templates. Only the fields listed here are read;
  * any other key in the body (e.g. `id`, `createdAt`) is ignored.
  */
-import type { createPolicy, updatePolicy } from '$lib/server/policies';
+import type { createTemplate, updateTemplate } from '#lib/server/templates.ts';
 import {
 	definedOnly,
 	optionalNumber,
@@ -11,14 +11,14 @@ import {
 	requireSomeField,
 	requiredString,
 	type JsonBody
-} from '$lib/server/api/fields';
-import { checkedModelPatterns } from '$lib/server/api/inline-config-body';
+} from '#lib/server/api/fields.ts';
+import { checkedModelPatterns } from '#lib/server/api/inline-config-body.ts';
 
-export type PolicyCreateInput = Parameters<typeof createPolicy>[0];
-export type PolicyPatch = Parameters<typeof updatePolicy>[1];
+export type TemplateCreateInput = Parameters<typeof createTemplate>[0];
+export type TemplatePatch = Parameters<typeof updateTemplate>[1];
 
-/** POST /api/policies. Absent (or null) limits fall back to the column defaults. */
-export function parsePolicyCreate(body: JsonBody): PolicyCreateInput {
+/** POST /api/templates. Absent (or null) limits fall back to the column defaults. */
+export function parseTemplateCreate(body: JsonBody): TemplateCreateInput {
 	return {
 		name: requiredString(body, 'name').trim(),
 		allowedProviders: optionalStringArray(body, 'allowedProviders') ?? [],
@@ -33,12 +33,12 @@ export function parsePolicyCreate(body: JsonBody): PolicyCreateInput {
 }
 
 /**
- * PATCH /api/policies/[id]. Only accepted fields that are present are updated.
+ * PATCH /api/templates/[id]. Only accepted fields that are present are updated.
  * Non-nullable columns reject `null`; `preferredProvider` and `cacheTtlSeconds`
  * accept `null` to clear back to "inherit".
  */
-export function parsePolicyPatch(body: JsonBody): PolicyPatch {
-	const patch = definedOnly<PolicyPatch>({
+export function parseTemplatePatch(body: JsonBody): TemplatePatch {
+	const patch = definedOnly<TemplatePatch>({
 		name: body.name === undefined ? undefined : requiredString(body, 'name').trim(),
 		allowedProviders: optionalStringArray(body, 'allowedProviders', { nullable: false }),
 		allowedModels: checkedModelPatterns(

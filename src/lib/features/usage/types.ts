@@ -1,6 +1,6 @@
 /**
  * Client-facing result shapes of the cost-analysis queries. They live outside
- * `$lib/server` so components and pages can type their props without reaching
+ * `#lib/server` so components and pages can type their props without reaching
  * into server modules; the query modules import (and re-export) them from here.
  */
 import type {
@@ -8,18 +8,18 @@ import type {
 	ResolvedRangeKey,
 	SeriesBucket,
 	UsageRangeOption
-} from '$lib/features/usage/range';
-import type { UsageDimension, UsageFilter, UsageFilterOptions } from '$lib/features/usage/group';
+} from '#lib/features/usage/range.ts';
+import type { UsageDimension, UsageFilter, UsageFilterOptions } from '#lib/features/usage/group.ts';
 import type { TokenMeterBreakdown } from './meter-types';
 
-export type { UsageFilterOption, UsageFilterOptions } from '$lib/features/usage/group';
+export type { UsageFilterOption, UsageFilterOptions } from '#lib/features/usage/group.ts';
 
 export interface UsageTotals {
 	requests: number;
 	costUsd: number;
 	/** requests the upstream/gateway answered with an error status */
 	errors: number;
-	/** requests blocked by policy/budget before reaching upstream */
+	/** requests blocked by template/budget before reaching upstream */
 	denied: number;
 	/** median upstream latency in ms over the window, or null when unmeasured */
 	latencyP50: number | null;
@@ -28,6 +28,8 @@ export interface UsageTotals {
 	inputTokens: number;
 	outputTokens: number;
 	savedInputTokens: number;
+	/** USD uprox's own response cache avoided (replayed requests), exact */
+	savedUsd: number;
 	providerCachedTokens: number;
 	/** subset of input/output tokens attributable to embedding models */
 	embeddingInputTokens: number;
@@ -147,7 +149,7 @@ export interface UsageWindow {
 }
 
 /**
- * The cost-analysis payload shared by the usage, service and token pages. The
+ * The cost-analysis payload shared by the usage, project and token pages. The
  * fields the first paint needs are plain values; the secondary panels arrive
  * as promises that SvelteKit streams in.
  */
@@ -183,4 +185,6 @@ export interface UsageAnalysis {
 	meters: Promise<Streamed<TokenMeterBreakdown | null>>;
 	movers: Promise<Streamed<UsageMover[]>>;
 	efficiency: Promise<Streamed<ModelEfficiency[]>>;
+	/** the "Token types" chart mode: the same buckets, stacked by token type */
+	tokenTypes: Promise<Streamed<GroupedSeriesResult>>;
 }

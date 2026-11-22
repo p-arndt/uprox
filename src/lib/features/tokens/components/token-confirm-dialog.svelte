@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 
 	// A controlled confirm for revoke/delete. Unlike ConfirmAction it has no
 	// trigger of its own, so a dropdown menu item can open it, and it tracks the

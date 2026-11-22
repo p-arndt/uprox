@@ -1,4 +1,11 @@
-import { env } from '$env/dynamic/private';
+import {
+	EMAIL_AUTH_DISABLED,
+	OIDC_CLIENT_ID,
+	OIDC_CLIENT_SECRET,
+	OIDC_ISSUER,
+	OIDC_SCOPES,
+	OIDC_PROVIDER_NAME
+} from '$app/env/private';
 
 /**
  * Auth method configuration, driven entirely by environment variables.
@@ -38,7 +45,7 @@ export interface EnabledProviders {
  * admin account is always created with one.
  */
 export function isEmailAuthEnabled(): boolean {
-	return env.EMAIL_AUTH_DISABLED !== 'true';
+	return EMAIL_AUTH_DISABLED !== 'true';
 }
 
 /**
@@ -47,9 +54,9 @@ export function isEmailAuthEnabled(): boolean {
  * never silently breaks login.
  */
 export function getOidcConfig(): OidcConfig | null {
-	const clientId = env.OIDC_CLIENT_ID?.trim();
-	const clientSecret = env.OIDC_CLIENT_SECRET?.trim();
-	const issuer = env.OIDC_ISSUER?.trim().replace(/\/+$/, '');
+	const clientId = OIDC_CLIENT_ID?.trim();
+	const clientSecret = OIDC_CLIENT_SECRET?.trim();
+	const issuer = OIDC_ISSUER?.trim().replace(/\/+$/, '');
 
 	if (!clientId || !clientSecret || !issuer) {
 		if (clientId || clientSecret || issuer) {
@@ -60,15 +67,15 @@ export function getOidcConfig(): OidcConfig | null {
 		return null;
 	}
 
-	const scopes = env.OIDC_SCOPES?.trim()
-		? env.OIDC_SCOPES.split(',')
+	const scopes = OIDC_SCOPES?.trim()
+		? OIDC_SCOPES.split(',')
 				.map((s) => s.trim())
 				.filter(Boolean)
 		: ['openid', 'email', 'profile'];
 
 	return {
 		providerId: 'oidc',
-		providerName: env.OIDC_PROVIDER_NAME?.trim() || 'Single sign-on',
+		providerName: OIDC_PROVIDER_NAME?.trim() || 'Single sign-on',
 		clientId,
 		clientSecret,
 		issuer,

@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { Badge } from '$lib/components/ui/badge/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import X from '@lucide/svelte/icons/x';
-	import { addModelPatterns, matchSuggestions } from '$lib/features/policies/model-pattern-chips';
-	import { modelPatternError, patternMatchesKnown } from '$lib/model-patterns';
+	import {
+		addModelPatterns,
+		matchSuggestions
+	} from '#lib/features/templates/model-pattern-chips.ts';
+	import { modelPatternError, patternMatchesKnown } from '#lib/model-patterns.ts';
 
 	// Model patterns as removable chips. The list still posts as one
 	// comma-separated field so the server-side parsing stays the same as for the
@@ -14,21 +16,21 @@
 	let {
 		id,
 		name,
-		value,
+		value = $bindable(''),
 		suggestions = [],
 		placeholder
 	}: {
 		id: string;
 		/** form field name; posts the comma-joined patterns */
 		name: string;
-		/** initial comma-separated patterns */
-		value: string;
+		/** comma-separated patterns; the chips are derived from it, so a parent can replace them */
+		value?: string;
 		/** known model ids offered while typing; also used to flag likely typos */
 		suggestions?: string[];
 		placeholder?: string;
 	} = $props();
 
-	let chips = $state<string[]>(untrack(() => addModelPatterns([], value)));
+	const chips = $derived(addModelPatterns([], value));
 	let draft = $state('');
 	// Opened by typing or ArrowDown, closed after a pick: a list left open over
 	// the rest of the form swallows clicks meant for the fields below it.
@@ -53,9 +55,13 @@
 		active = -1;
 	});
 
+	function setChips(next: string[]) {
+		value = next.join(', ');
+	}
+
 	function add(raw: string) {
 		if (raw.trim() === '') return;
-		chips = addModelPatterns(chips, raw);
+		setChips(addModelPatterns(chips, raw));
 		draft = '';
 		listOpen = false;
 	}
@@ -86,7 +92,7 @@
 			if (e.key !== 'Tab') e.preventDefault();
 			add(draft);
 		} else if (e.key === 'Backspace' && draft === '' && chips.length > 0) {
-			chips = chips.slice(0, -1);
+			setChips(chips.slice(0, -1));
 		}
 	}
 
@@ -96,7 +102,7 @@
 		if (draft.includes(',')) add(draft);
 	}
 
-	const remove = (chip: string) => (chips = chips.filter((c) => c !== chip));
+	const remove = (chip: string) => setChips(chips.filter((c) => c !== chip));
 </script>
 
 <input type="hidden" {name} value={chips.join(', ')} />

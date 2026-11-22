@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import postgres from 'postgres';
 
 export interface TestUser {
@@ -52,11 +52,32 @@ export async function signInAdmin(page: Page): Promise<TestUser> {
 		await page.getByLabel('Password').fill(ADMIN.password);
 		await page.getByRole('button', { name: 'Sign in' }).click();
 	}
-	// /app forwards to the cost analysis page once the instance has traffic
+	// /app is the overview; its page heading shows the app has rendered
 	await page.waitForURL(APP_URL);
-	// the sidebar nav link, exact so it doesn't collide with overview summary links
-	await expect(page.getByRole('link', { name: 'Services', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	return ADMIN;
+}
+
+/**
+ * A link in the app shell's navigation. The dock flyout (or, on a phone, the
+ * section sheet) holds the links, so it is opened first unless it already is.
+ * Pass the section's dock label ("Build") and the page label ("Tokens").
+ */
+export async function shellLink(page: Page, section: string, label: string): Promise<Locator> {
+	const trigger = page.getByRole('button', { name: new RegExp(`^${section}\\b`) });
+	if ((await trigger.count()) > 0 && (await trigger.first().isVisible())) {
+		if ((await trigger.first().getAttribute('aria-expanded')) !== 'true') {
+			await trigger.first().click();
+		}
+		return page
+			.getByRole('navigation', { name: section, exact: true })
+			.getByRole('link', { name: new RegExp(`^${label}\\b`) });
+	}
+	// phone: the pill opens a sheet titled with the section
+	await page.getByRole('button', { name: new RegExp(`^${section}\\b`) }).click();
+	return page
+		.getByRole('dialog', { name: section, exact: true })
+		.getByRole('link', { name: new RegExp(`^${label}\\b`) });
 }
 
 /**
@@ -66,7 +87,16 @@ export async function signInAdmin(page: Page): Promise<TestUser> {
 export function collectPageErrors(page: Page): string[] {
 	const errors: string[] = [];
 	page.on('console', (msg) => {
-		if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
+		if (msg.type() !== 'error') return;
+		// Enhanced form actions answer a failed validation with the fail() status,
+		// and the browser logs every 4xx response; those `?/action` responses are expected.
+		if (
+			/^Failed to load resource: .* status of 4\d\d/.test(msg.text()) &&
+			msg.location().url.includes('?/')
+		) {
+			return;
+		}
+		errors.push(`console: ${msg.text()}`);
 	});
 	page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 	return errors;

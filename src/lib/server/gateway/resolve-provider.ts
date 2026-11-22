@@ -1,5 +1,5 @@
 /** Model-based provider routing for the OpenAI-compatible surface. */
-import { providerForModel, resolveProvider, type ProviderDef } from '$lib/server/providers';
+import { providerForModel, resolveProvider, type ProviderDef } from '#lib/server/providers.ts';
 import { loadConfiguredProviders } from './credentials';
 import { reject, type RequestContext } from './context';
 
@@ -7,7 +7,7 @@ import { reject, type RequestContext } from './context';
  * Route by model, choosing among the providers this instance has configured.
  * OpenAI and Azure share the model namespace; an explicit `preferProvider` (set
  * by Azure-style URL routes to signal URL-level intent) wins, otherwise the
- * policy's preferredProvider breaks the tie. See resolveProvider.
+ * template's preferredProvider breaks the tie. See resolveProvider.
  */
 export async function resolveRoutedProvider(
 	ctx: RequestContext,

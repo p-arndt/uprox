@@ -1,14 +1,14 @@
 /**
  * Token meter shapes: what the meter query returns and the token-meter card
  * renders. Client-safe (types only), so components can import them without
- * reaching into `$lib/server`.
+ * reaching into `#lib/server`.
  */
-import type { MeterKey } from '$lib/features/usage/meters';
+import type { MeterKey } from '#lib/features/usage/meters.ts';
 
 /**
  * One consumption meter — uprox's answer to an Azure "meter", the sub-line a
  * resource's cost decomposes into. The vocabulary and the arithmetic live in
- * `$lib/features/usage/meters`; the server query only supplies the sums.
+ * `#lib/features/usage/meters.ts`; the server query only supplies the sums.
  */
 export interface TokenMeter {
 	key: MeterKey;

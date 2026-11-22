@@ -1,6 +1,6 @@
 /**
  * The LLM gateway: authenticates machine tokens, routes requests to upstream
- * providers and applies policy, rate limits, budgets, caching, cost accounting
+ * providers and applies template, rate limits, budgets, caching, cost accounting
  * and audit on the way.
  *
  *   envelope          error response shapes (OpenAI, native Gemini)
@@ -8,7 +8,7 @@
  *   credentials       upstream provider secrets
  *   context           per-request context, audit writer, audited rejections
  *   resolve-provider  model-based provider routing
- *   guards            capability, policy, rate limit, cache replay, budget
+ *   guards            capability, template, rate limit, cache replay, budget
  *   upstream          upstream fetch and failure handling
  *   record-usage      usage extraction and the cost/audit/cache recorder
  *   stream            SSE pass-through tap and streamed recording

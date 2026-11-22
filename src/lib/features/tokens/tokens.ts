@@ -7,12 +7,15 @@ export interface Token {
 	display: string;
 	scopes: string[];
 	allowedModels: string[];
-	serviceId: string;
-	serviceName: string;
-	policyId: string | null;
-	policyName: string | null;
-	/** the owning service's preset, which applies when the token has none */
-	servicePolicyName?: string | null;
+	projectId: string;
+	projectName: string;
+	/** the team the project belongs to; null for a sandbox */
+	teamId?: string | null;
+	teamName?: string | null;
+	/** the token lives in the owner's personal sandbox */
+	isSandbox: boolean;
+	environmentId: string;
+	environmentName: string;
 	// inline overrides (NULL = inherit); surfaced so the edit form can prefill them
 	allowedProviders: string[] | null;
 	preferredProvider: string | null;
@@ -45,10 +48,10 @@ export interface TokenStatus {
 
 /** A token's lifecycle state, derived from its revoked/expiry timestamps. */
 export function tokenStatus(t: Pick<Token, 'revokedAt' | 'expiresAt'>): TokenStatus {
-	if (t.revokedAt) return { label: 'revoked', dot: 'bg-red-500' };
+	if (t.revokedAt) return { label: 'revoked', dot: 'bg-destructive' };
 	if (t.expiresAt && new Date(t.expiresAt).getTime() < Date.now())
-		return { label: 'expired', dot: 'bg-amber-500' };
-	return { label: 'active', dot: 'bg-emerald-500', pulse: true };
+		return { label: 'expired', dot: 'bg-warning' };
+	return { label: 'active', dot: 'bg-success', pulse: true };
 }
 
 export interface TokenStats {

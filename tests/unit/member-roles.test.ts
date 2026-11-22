@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	isEscalation,
-	memberGrants,
 	roleLabel,
 	roleVariant
 } from '../../src/routes/app/members/member-roles';
@@ -27,13 +26,4 @@ describe('member roles', () => {
 		expect(isEscalation('member', 'member')).toBe(false);
 	});
 
-	it('lists what member-permission toggles grant', () => {
-		expect(
-			memberGrants({ membersCanManageTokens: false, membersCanManageServices: false })
-		).toEqual([]);
-		expect(memberGrants({ membersCanManageTokens: true, membersCanManageServices: true })).toEqual([
-			'machine tokens',
-			'services'
-		]);
-	});
 });

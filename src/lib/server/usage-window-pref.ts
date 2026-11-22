@@ -21,7 +21,7 @@ import {
 	normalizeRangeKey,
 	type BucketChoice,
 	type ResolvedRangeKey
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 
 export const USAGE_WINDOW_COOKIE = 'uprox_usage_window';
 

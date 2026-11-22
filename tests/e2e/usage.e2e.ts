@@ -2,12 +2,12 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectPageErrors, signInAdmin, testDb } from './helpers';
 
 /**
- * The cost-analysis page (/app/usage). Gateway traffic cannot be produced from
+ * The costs page (/app/usage). Gateway traffic cannot be produced from
  * the UI without a real upstream, so audit rows are seeded straight into the
  * test database. Rows span the last ~80 days (plus a few minutes ago, so the
- * rolling windows always contain traffic) across two services and two models.
+ * rolling windows always contain traffic) across two projects and two models.
  *
- * The seed is idempotent (fixed service names, skipped when present): Playwright
+ * The seed is idempotent (fixed project names, skipped when present): Playwright
  * re-runs `beforeAll` in a fresh worker after a failure, and a second copy of the
  * traffic would both change the figures and be hidden by the page's query cache.
  */
@@ -27,33 +27,38 @@ test.beforeAll(async ({ browser }) => {
 	const sql = testDb();
 	try {
 		const existing = await sql<{ id: string; name: string }[]>`
-			select id, name from service where name in (${ALPHA}, ${BETA})
+			select id, name from project where name in (${ALPHA}, ${BETA})
 		`;
 		if (existing.length === 2) {
 			alphaId = existing.find((s) => s.name === ALPHA)!.id;
 			return;
 		}
 
+		// every non-sandbox project belongs to a team, so the seed files under the Default team
+		const [defaultTeam] = await sql<{ id: string }[]>`
+			select id from team where slug = 'default' and deleted_at is null
+		`;
+		if (!defaultTeam) throw new Error('the Default team is missing');
 		const [alpha, beta] = await sql<{ id: string }[]>`
-			insert into service ${sql([
-				{ name: ALPHA, type: 'agent', description: 'e2e usage seed' },
-				{ name: BETA, type: 'workload', description: 'e2e usage seed' }
+			insert into project ${sql([
+				{ name: ALPHA, type: 'agent', description: 'e2e usage seed', team_id: defaultTeam.id },
+				{ name: BETA, type: 'workload', description: 'e2e usage seed', team_id: defaultTeam.id }
 			])}
 			returning id
 		`;
-		if (!alpha || !beta) throw new Error('seeding the usage services returned no rows');
+		if (!alpha || !beta) throw new Error('seeding the usage projects returned no rows');
 		alphaId = alpha.id;
 
 		const now = Date.now();
 		const rows = [];
 		// one request per "slot": minutes ago up to 80 days back, alternating
-		// services and models so every grouping has more than one series
+		// projects and models so every grouping has more than one series
 		const offsets = [2 * 60_000, 10 * 60_000, 60 * 60_000];
 		for (let day = 1; day <= 80; day += 3) offsets.push(day * DAY_MS + 3_600_000);
 		offsets.forEach((offset, i) => {
 			const alphaRow = i % 2 === 0;
 			rows.push({
-				service_id: alphaRow ? alpha.id : beta.id,
+				project_id: alphaRow ? alpha.id : beta.id,
 				action: 'gateway.chat',
 				provider: 'openai',
 				model: alphaRow ? 'gpt-5.5' : 'gpt-4o-mini',
@@ -71,7 +76,7 @@ test.beforeAll(async ({ browser }) => {
 		});
 		// a denial inside the rolling windows, so the status dimension has two values
 		rows.push({
-			service_id: beta.id,
+			project_id: beta.id,
 			action: 'gateway.chat',
 			provider: 'openai',
 			model: 'gpt-4o-mini',
@@ -98,12 +103,14 @@ async function expectStreamsSettled(page: Page) {
 	await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
 	await expect(page.getByText('This panel could not be loaded')).toHaveCount(0);
 	await expect(page.getByText('Comparison unavailable')).toHaveCount(0);
-	await expect(page.getByText('Budget headroom could not be loaded')).toHaveCount(0);
 }
 
-/** The value cell under a headline label ("Spend", "Requests", ...). */
+/**
+ * The value under a headline label ("Spend", "Requests", ...). The label and the
+ * value sit in sibling blocks: the value is the first paragraph of the cell after the label.
+ */
 const headlineValue = (page: Page, label: string) =>
-	page.locator(`p:text-is("${label}") + p`).first();
+	page.locator(`xpath=//p[normalize-space()="${label}"]/following-sibling::div[1]/p[1]`).first();
 
 /** The popover a toolbar dropdown opens. */
 const popover = (page: Page) => page.locator('[data-slot="popover-content"]');
@@ -121,9 +128,9 @@ test.describe('cost analysis page', () => {
 	});
 
 	test('renders the headline and chart with non-zero spend', async ({ page }) => {
-		await page.goto('/app/usage?range=30d&group=service');
+		await page.goto('/app/usage?range=30d&group=project');
 
-		await expect(page.getByRole('heading', { name: 'Cost analysis' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Costs' })).toBeVisible();
 		await expect(headlineValue(page, 'Spend')).toHaveText(/\$\d/);
 		await expect(headlineValue(page, 'Spend')).not.toHaveText(/^\$0\.00$/);
 		await expect(headlineValue(page, 'Requests')).not.toHaveText(/^0$/);
@@ -132,7 +139,7 @@ test.describe('cost analysis page', () => {
 		await expect(chart).toBeVisible();
 		await expect(chart.locator('svg').first()).toBeVisible();
 
-		// the breakdown lists both seeded services, linking to their detail pages
+		// the breakdown lists both seeded projects, linking to their detail pages
 		await expect(page.getByRole('link', { name: ALPHA, exact: true })).toBeVisible();
 		await expect(page.getByRole('link', { name: BETA, exact: true })).toBeVisible();
 	});
@@ -143,22 +150,22 @@ test.describe('cost analysis page', () => {
 
 		// the previous-period comparison landed in the headline, and its tooltip
 		// names the exact dates it compares against
-		const comparison = page.getByText('vs previous period').first();
+		const comparison = page.getByText('vs prev.').first();
 		await expect(comparison).toBeVisible();
 		await comparison.hover();
 		await expect(page.getByText(/^Compared with .*\d{4}/).first()).toBeVisible();
 
 		// each secondary panel is behind a tab; open every one that is offered
-		for (const tab of ['What changed', 'Composition', 'Model efficiency', 'Token meters']) {
+		for (const tab of ['What changed', 'Composition', 'Efficiency', 'Budgets']) {
 			const trigger = page.getByRole('tab', { name: tab });
 			if ((await trigger.count()) === 0) continue;
 			await trigger.click();
 			await expect(trigger).toHaveAttribute('data-state', 'active');
 			await expectStreamsSettled(page);
 		}
-		// with two models, two services and a previous window, these must be offered
+		// with two models, two projects and a previous window, these must be offered
 		await expect(page.getByRole('tab', { name: 'Composition' })).toBeVisible();
-		await expect(page.getByRole('tab', { name: 'Model efficiency' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Efficiency' })).toBeVisible();
 	});
 
 	test('switching the range updates the URL and the content', async ({ page }) => {
@@ -193,30 +200,30 @@ test.describe('cost analysis page', () => {
 		await expect(page.getByRole('cell', { name: 'gpt-5.5' }).first()).toBeVisible();
 
 		await page.getByRole('button', { name: /Group by/ }).click();
-		await popover(page).getByRole('button', { name: 'Service', exact: true }).click();
+		await popover(page).getByRole('button', { name: 'Project', exact: true }).click();
 
-		await expect(page).toHaveURL(/[?&]group=service(&|$)/);
-		await expect(page.getByText('Detail by service')).toBeVisible();
-		await expect(page.getByRole('button', { name: /Group by\s*Service/ })).toBeVisible();
+		await expect(page).toHaveURL(/[?&]group=project(&|$)/);
+		await expect(page.getByText('Detail by project')).toBeVisible();
+		await expect(page.getByRole('button', { name: /Group by\s*Project/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: ALPHA, exact: true })).toBeVisible();
 		await expect(page.getByRole('link', { name: BETA, exact: true })).toBeVisible();
 		await expectStreamsSettled(page);
 	});
 
 	test('adds and removes a filter pill', async ({ page }) => {
-		await page.goto('/app/usage?range=30d&group=service');
+		await page.goto('/app/usage?range=30d&group=project');
 		await expectStreamsSettled(page);
 
 		await page.getByRole('button', { name: 'Add filter' }).click();
-		await popover(page).getByRole('button', { name: 'Service', exact: true }).click();
+		await popover(page).getByRole('button', { name: 'Project', exact: true }).click();
 		await popover(page).locator('[data-slot="command-item"]').filter({ hasText: ALPHA }).click();
 
-		await expect(page).toHaveURL(new RegExp(`[?&]f=service(%3A|:)${alphaId}`));
+		await expect(page).toHaveURL(new RegExp(`[?&]f=project(%3A|:)${alphaId}`));
 		await page.keyboard.press('Escape');
 
-		const remove = page.getByRole('button', { name: `Remove filter Service: ${ALPHA}` });
+		const remove = page.getByRole('button', { name: `Remove filter Project: ${ALPHA}` });
 		await expect(remove).toBeVisible();
-		// the filtered breakdown no longer lists the other service
+		// the filtered breakdown no longer lists the other project
 		await expect(page.getByRole('link', { name: BETA, exact: true })).toHaveCount(0);
 
 		await remove.click();
@@ -226,7 +233,7 @@ test.describe('cost analysis page', () => {
 	});
 
 	test('refresh reloads with fresh=1 and then strips it from the URL', async ({ page }) => {
-		await page.goto('/app/usage?range=30d&group=service');
+		await page.goto('/app/usage?range=30d&group=project');
 		await expectStreamsSettled(page);
 
 		const freshRequest = page.waitForRequest((req) => req.url().includes('fresh=1'));
@@ -237,21 +244,21 @@ test.describe('cost analysis page', () => {
 		await expect(page).not.toHaveURL(/fresh=/);
 		// the rest of the view state survives the refresh
 		await expect(page).toHaveURL(/[?&]range=30d(&|$)/);
-		await expect(page).toHaveURL(/[?&]group=service(&|$)/);
+		await expect(page).toHaveURL(/[?&]group=project(&|$)/);
 		await expectStreamsSettled(page);
 	});
 
 	test('export links return CSV', async ({ page }) => {
-		await page.goto('/app/usage?range=30d&group=service');
+		await page.goto('/app/usage?range=30d&group=project');
 
 		for (const [item, header] of [
-			['Breakdown (CSV)', 'Service,Detail,Spend (USD)'],
-			['Time series (CSV)', 'Bucket,Service,Spend (USD)']
+			['Breakdown (CSV)', 'Project,Detail,Spend (USD)'],
+			['Time series (CSV)', 'Bucket,Project,Spend (USD)']
 		] as const) {
 			await page.getByRole('button', { name: 'Export' }).click();
 			const link = page.getByRole('menuitem', { name: item });
 			const href = await link.getAttribute('href');
-			expect(href).toContain('group=service');
+			expect(href).toContain('group=project');
 			await page.keyboard.press('Escape');
 
 			const res = await page.request.get(href!);
@@ -266,7 +273,7 @@ test.describe('cost analysis page', () => {
 	test('a window without traffic renders the empty state', async ({ page }) => {
 		await page.goto('/app/usage?range=custom&from=2001-01-01&to=2001-01-02');
 
-		await expect(page.getByRole('heading', { name: 'Cost analysis' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Costs' })).toBeVisible();
 		const empty = page.getByText(/No gateway traffic for/);
 		await expect(empty).toBeVisible();
 		// the custom range is labelled as a readable date span (en-US in Playwright)
@@ -291,14 +298,15 @@ test.describe('cost analysis page', () => {
 		await expect(headlineValue(page, 'Requests')).not.toHaveText(/^0$/);
 	});
 
-	test('the headline has an errors & denials cell counting the seeded denial', async ({ page }) => {
+	test('the requests cell carries the errors and denials as a sub-line', async ({ page }) => {
 		await page.goto('/app/usage?range=7d');
 		await expectStreamsSettled(page);
 
-		const cell = page.locator('p:text-is("Errors & denials")').locator('..');
-		await expect(headlineValue(page, 'Errors & denials')).toHaveText(/^\d+\.\d%$/);
-		await expect(headlineValue(page, 'Errors & denials')).not.toHaveText('0.0%');
-		await expect(cell).toContainText(/\d+ errors · [1-9]\d* denied/);
+		await expect(headlineValue(page, 'Requests')).not.toHaveText(/^0$/);
+		await expect(page.locator('p:text-is("Errors & denials")')).toHaveCount(0);
+		await expect(
+			page.locator('p.mono-data', { hasText: /\d+ errors · [1-9]\d* denied/ })
+		).toBeVisible();
 	});
 
 	test('the chart metric switch is kept in the URL', async ({ page }) => {
@@ -327,27 +335,20 @@ test.describe('cost analysis page', () => {
 		await expect(page.getByText('Spend over time')).toBeVisible();
 	});
 
-	test('a budget ceiling shows its gauge between the headline and the chart', async ({ page }) => {
+	test('a budget ceiling is listed under the Budgets tab', async ({ page }) => {
 		await setInstanceMonthlyBudget(page, '100000');
 		try {
-			await page.goto('/app/usage?range=30d');
+			await page.goto('/app/usage?range=30d&tab=budgets');
 			await expectStreamsSettled(page);
 
-			const gauge = page
-				.locator('[data-slot="card"]')
-				.filter({ has: page.getByText('Budget headroom', { exact: true }) });
-			await expect(gauge).toBeVisible();
-			await expect(gauge).toContainText('$100,000.00');
-
-			const chart = page.locator('[data-slot="card"]').filter({ hasText: 'Spend over time' });
-			const headline = headlineValue(page, 'Spend');
-			const [headlineBox, gaugeBox, chartBox] = await Promise.all([
-				headline.boundingBox(),
-				gauge.boundingBox(),
-				chart.boundingBox()
-			]);
-			expect(gaugeBox!.y).toBeGreaterThan(headlineBox!.y);
-			expect(gaugeBox!.y).toBeLessThan(chartBox!.y);
+			await expect(page.getByRole('tab', { name: 'Budgets' })).toHaveAttribute(
+				'data-state',
+				'active'
+			);
+			const row = page.getByRole('listitem').filter({ hasText: 'Instance ceiling' });
+			await expect(row).toBeVisible();
+			await expect(row).toContainText('of $100,000.00');
+			await expect(row).toContainText('monthly');
 		} finally {
 			// an instance ceiling is enforced by the gateway, so never leave one behind
 			await setInstanceMonthlyBudget(page, '');
@@ -357,11 +358,45 @@ test.describe('cost analysis page', () => {
 
 /** Set (or with '' clear) the instance's monthly ceiling through the settings page. */
 async function setInstanceMonthlyBudget(page: Page, value: string) {
-	await page.goto('/app/settings');
-	const card = page
-		.locator('[data-slot="card"]')
-		.filter({ has: page.getByText('Instance budget', { exact: true }) });
-	await card.getByLabel('Monthly ceiling (USD)').fill(value);
-	await card.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Instance budget saved')).toBeVisible();
+	await page.goto('/app/settings/budgets');
+	const monthly = page.getByLabel('Monthly ceiling (USD)');
+	await monthly.fill(value);
+	// an unchanged value leaves nothing to save, so the bar stays hidden
+	const bar = page.getByRole('status').filter({ hasText: 'Unsaved changes' });
+	if (await bar.count()) {
+		await bar.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByText('Settings saved').first()).toBeVisible();
+	}
 }
+
+test.describe('scope switcher', () => {
+	let errors: string[];
+
+	test.beforeEach(async ({ page }) => {
+		errors = collectPageErrors(page);
+		await signInAdmin(page);
+	});
+
+	test.afterEach(() => {
+		expect(errors, 'browser console errors').toEqual([]);
+	});
+
+	test('a project picked on Costs is kept in the URL and through the dock to Requests', async ({
+		page
+	}) => {
+		await page.goto('/app/usage?range=30d');
+		await page.getByRole('button', { name: 'Project scope' }).click();
+		await page.getByRole('option', { name: ALPHA }).click();
+		await expect(page).toHaveURL(new RegExp(`[?&]project=${alphaId}(&|$)`));
+		await expect(page.getByRole('button', { name: 'Project scope' })).toContainText(ALPHA);
+
+		// the scope rides along on the scoped dock links, so the scope stays on Requests
+		await page.getByRole('button', { name: /^Monitor\b/ }).click();
+		await page
+			.getByRole('navigation', { name: 'Monitor', exact: true })
+			.getByRole('link', { name: /^Requests\b/ })
+			.click();
+		await expect(page).toHaveURL(new RegExp(`/app/audit\\?.*project=${alphaId}`));
+		await expect(page.getByRole('button', { name: 'Project scope' })).toContainText(ALPHA);
+	});
+});

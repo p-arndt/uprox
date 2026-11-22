@@ -1,14 +1,12 @@
 /** The instance settings singleton. */
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { settings } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { settings } from '#lib/server/db/schema.ts';
 
 export interface Settings {
 	cacheTtlSeconds: number;
-	membersCanManageTokens: boolean;
-	membersCanManageServices: boolean;
 	tokensRecopyableDefault: boolean;
-	// instance-wide spend ceilings across all services/tokens; null = unlimited
+	// instance-wide spend ceilings across all projects/tokens; null = unlimited
 	dailyBudgetUsd: number | null;
 	monthlyBudgetUsd: number | null;
 	budgetAlertsEnabled: boolean;
@@ -16,6 +14,11 @@ export interface Settings {
 	budgetAlertEmail: string | null;
 	// whether SSO sign-in may create accounts for users who aren't members yet
 	ssoSignupEnabled: boolean;
+	// personal sandboxes: whether they run, the monthly ceiling copied onto each
+	// new one (0 = unlimited) and how long their tokens live by default
+	sandboxEnabled: boolean;
+	sandboxMonthlyBudgetUsd: number;
+	sandboxTokenTtlDays: number;
 }
 
 /**
@@ -42,8 +45,6 @@ const FIELDS: Record<keyof Settings, FieldCodec> = {
 		fallback: 0,
 		write: (input: number) => Math.max(0, Math.floor(input) || 0)
 	},
-	membersCanManageTokens: { fallback: false },
-	membersCanManageServices: { fallback: false },
 	tokensRecopyableDefault: { fallback: false },
 	dailyBudgetUsd: { fallback: null, read: numeric, write: ceiling },
 	monthlyBudgetUsd: { fallback: null, read: numeric, write: ceiling },
@@ -60,7 +61,18 @@ const FIELDS: Record<keyof Settings, FieldCodec> = {
 		fallback: null,
 		write: (input: string | null) => input?.trim() || null
 	},
-	ssoSignupEnabled: { fallback: true }
+	ssoSignupEnabled: { fallback: true },
+	sandboxEnabled: { fallback: true },
+	sandboxMonthlyBudgetUsd: {
+		fallback: 10,
+		read: numeric,
+		write: (input: number) => String(Math.max(0, Number(input) || 0))
+	},
+	sandboxTokenTtlDays: {
+		fallback: 7,
+		// a token lives at least a day and at most a year
+		write: (input: number) => Math.min(365, Math.max(1, Math.floor(input) || 7))
+	}
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as (keyof Settings)[];

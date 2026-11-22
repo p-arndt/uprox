@@ -7,7 +7,7 @@ import {
 	realtimeClientSecretModel,
 	realtimeSessionModel,
 	realtimeTranscriptionSessionModel
-} from '$lib/server/gateway';
+} from '#lib/server/gateway/index.ts';
 
 describe('ENDPOINTS', () => {
 	it('only asks for a trailing usage chunk on chat completions', () => {

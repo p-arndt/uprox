@@ -48,18 +48,18 @@ function grows past a few calls, the orchestration belongs in a server module.
 
 ### Logic in pure, tested modules
 
-Decisions (budget windows, policy evaluation, pricing, range resolution, usage
+Decisions (budget windows, template evaluation, pricing, range resolution, usage
 normalization, permission checks) live in plain `.ts` modules that take data in and
 return data out. They do not touch `db`, `fetch` or `env` directly, so they can be
 unit tested without mocks. I/O wrappers stay thin and call into them.
 
 ### Server modules by domain
 
-- `src/lib/server/<domain>.ts` (or `src/lib/server/<domain>/`) per domain: services,
-  tokens, providers, policies, pricing, budgets, usage, members, settings.
+- `src/lib/server/<domain>.ts` (or `src/lib/server/<domain>/`) per domain: projects,
+  tokens, providers, templates, pricing, budgets, usage, members, settings.
 - There is no catch-all barrel. Import each function from the module that defines it.
 - The gateway is a request pipeline
-  (authenticate -> resolve endpoint -> policy/budget/rate limit -> cache -> upstream
+  (authenticate -> resolve endpoint -> template/budget/rate limit -> cache -> upstream
   adapter -> meter/audit) driven by **endpoint descriptors**: one declarative
   entry per public endpoint (path, request kind, model extraction, streaming,
   metering). A new endpoint should be a descriptor plus, if needed, an adapter, not
@@ -68,9 +68,9 @@ unit tested without mocks. I/O wrappers stay thin and call into them.
 ### Client code never value-imports server code
 
 Anything that can reach the browser bundle (`src/lib/**` outside `server/`, `.svelte`
-files, `+page.ts`, `+layout.ts`) may only use `import type` from `$lib/server/**`.
+files, `+page.ts`, `+layout.ts`) may only use `import type` from `#lib/server/**`.
 Shared runtime code (constants, formatters, permission checks) goes in `src/lib/*.ts`
-or a feature folder. Server code must not import `$lib/components`.
+or a feature folder. Server code must not import `#lib/components`.
 Both rules are enforced by `no-restricted-imports` in `eslint.config.js`.
 
 ### Feature folders
@@ -92,8 +92,8 @@ src/lib/features/
     components/ provider-key-dialog, rotate-key-dialog, edit-meta-dialog, provider-secret-row
   pricing/      pricing.ts
     components/ price-row, price-cell, add-model-dialog
-  policies/     inline-limits.ts, inline-limits-hints.ts
-    components/ policy-form, inline-limits-fields, inline-limits-advanced
+  templates/     inline-limits.ts, inline-limits-hints.ts, effective-config.ts
+    components/ template-form, inline-limits-fields, apply-template-select
   budget/       budget.ts
     components/ budget-alert, budget-gauge
   auth/
@@ -103,7 +103,7 @@ src/lib/features/
 Tests for pure modules stay in `tests/unit/`.
 
 Put new domain-specific code in the matching feature folder. A component used by a
-single route (e.g. `src/routes/app/services/service-form.svelte`) stays colocated
+single route (e.g. `src/routes/app/projects/project-form.svelte`) stays colocated
 with that route. `src/lib/components/` is only for building blocks used across
 features.
 
@@ -133,7 +133,7 @@ and nesting depth 4. A warning means: split before adding more.
 | E2E   | `tests/e2e/`  | `pnpm test:e2e`  | critical user flows against a production build and a real Postgres |
 
 - **DB tests** run against [PGlite](https://pglite.dev) (Postgres in WASM, in-process).
-  `tests/setup/db.ts` mocks `$lib/server/db` with a fresh PGlite database per test
+  `tests/setup/db.ts` mocks `#lib/server/db/index.ts` with a fresh PGlite database per test
   file and applies every migration from `drizzle/`. Seed with drizzle, call the real
   server function, assert on the result. No Docker needed.
 - Prefer a DB test over hand-mocking `db` for any function whose correctness depends
@@ -169,4 +169,4 @@ must stay index-friendly:
 
 `.github/workflows/ci.yaml` runs on every push and pull request: type check, lint,
 unit tests, DB tests, migration drift check, production build, and E2E against a
-Postgres service container.
+Postgres project container.

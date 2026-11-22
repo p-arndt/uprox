@@ -2,30 +2,30 @@
 	import {
 		effectiveConfigRows,
 		type ExplainedConfig
-	} from '$lib/features/policies/effective-config-view';
+	} from '#lib/features/templates/effective-config-view.ts';
 
-	// The resolved limits and access for a token (full cascade) or a service
-	// (service → service preset → instance), each with the layer it came from.
+	// The resolved limits and access for a token (full cascade) or a project
+	// (project → team → instance), each with the layer it came from.
 
 	let {
 		config,
 		subject,
-		serviceName,
+		projectName,
 		providerLabels = {},
 		class: className = ''
 	}: {
 		/** from explainEffectiveConfig (server) */
 		config: ExplainedConfig;
-		/** whose settings these are; a service view explains the per-token rate */
-		subject: 'token' | 'service';
-		/** names the service in the shared-budget line */
-		serviceName?: string;
+		/** whose settings these are; a project view explains the per-token rate */
+		subject: 'token' | 'project';
+		/** names the project in the shared-budget line */
+		projectName?: string;
 		/** provider id → display label */
 		providerLabels?: Record<string, string>;
 		class?: string;
 	} = $props();
 
-	const rows = $derived(effectiveConfigRows(config, { subject, serviceName, providerLabels }));
+	const rows = $derived(effectiveConfigRows(config, { subject, projectName, providerLabels }));
 </script>
 
 <dl class="divide-y text-sm {className}">

@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import ConfirmAction from '$lib/components/form/confirm-action.svelte';
-	import { relativeTime } from '$lib/format';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import ConfirmAction from '#lib/components/form/confirm-action.svelte';
+	import { relativeTime } from '#lib/format.ts';
 	import {
 		connectionTestToast,
 		endpointHost,
 		maskedHint,
 		type ConnectionTestOutcome,
 		type ProviderSecret
-	} from '$lib/features/providers/providers';
+	} from '#lib/features/providers/providers.ts';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 
@@ -97,7 +97,7 @@
 			<ConfirmAction
 				action="?/delete"
 				title={`Remove this ${provider.label} key?`}
-				description={`Services pinned to it fall back to the provider's default key. Any service left without a usable key stops reaching ${provider.label}. The encrypted key is deleted permanently.`}
+				description={`Projects pinned to it fall back to the provider's default key. Any project left without a usable key stops reaching ${provider.label}. The encrypted key is deleted permanently.`}
 				actionLabel="Remove key"
 			>
 				{#snippet trigger({ props })}

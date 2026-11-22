@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryFromForm, KEEP_EXPIRY, recopyFromForm } from '$lib/server/token-actions';
+import { expiryFromForm, KEEP_EXPIRY, recopyFromForm } from '#lib/server/token-actions.ts';
 
 const NOW = Date.parse('2026-01-01T00:00:00Z');
 const DAY_MS = 86_400_000;

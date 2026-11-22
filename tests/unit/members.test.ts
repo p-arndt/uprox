@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { invitationProblem, normalizeRole } from '$lib/server/members';
+import { invitationProblem, normalizeRole } from '#lib/server/members.ts';
 
 describe('normalizeRole', () => {
 	it('only grants admin when asked explicitly', () => {

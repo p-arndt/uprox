@@ -7,7 +7,7 @@ import {
 	errorResponse,
 	notFound,
 	pgErrorCode
-} from '$lib/server/api/errors';
+} from '#lib/server/api/errors.ts';
 
 async function parse(res: Response) {
 	return { status: res.status, body: await res.json() };

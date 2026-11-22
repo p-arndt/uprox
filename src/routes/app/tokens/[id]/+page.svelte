@@ -1,35 +1,44 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import * as Alert from '$lib/components/ui/alert/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import EffectiveConfigSummary from '$lib/features/policies/components/effective-config-summary.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import UsageWorkbench from '$lib/features/usage/components/usage-workbench.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import EffectiveConfigSummary from '#lib/features/templates/components/effective-config-summary.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { createUsageView } from '$lib/features/usage/view.svelte';
-	import type { UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
+	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
+	import type { UsageDimension } from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
 	import { toast } from 'svelte-sonner';
-	import { formatDateTime, relativeTime } from '$lib/format';
-	import { can } from '$lib/permissions';
-	import { scopeBadges } from '$lib/scopes';
+	import { formatDateTime, relativeTime } from '#lib/format.ts';
+	import { can } from '#lib/permissions.ts';
+	import { scopeBadges } from '#lib/scopes.ts';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import DetailHeader from '$lib/components/layout/detail-header.svelte';
+	import DetailHeader from '#lib/components/layout/detail-header.svelte';
 	import Eye from '@lucide/svelte/icons/eye';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import EditTokenDialog, {
 		type EditTokenValues
-	} from '$lib/features/tokens/components/edit-token-dialog.svelte';
-	import SecretDialog from '$lib/features/tokens/components/secret-dialog.svelte';
-	import TokenConfirmDialog from '$lib/features/tokens/components/token-confirm-dialog.svelte';
-	import { tokenStatus as statusOf, type RevealedSecret } from '$lib/features/tokens/tokens';
-	import { actionToast, dialogMessage } from '$lib/features/tokens/action-feedback';
+	} from '#lib/features/tokens/components/edit-token-dialog.svelte';
+	import SecretDialog from '#lib/features/tokens/components/secret-dialog.svelte';
+	import TokenConfirmDialog from '#lib/features/tokens/components/token-confirm-dialog.svelte';
+	import { tokenStatus as statusOf, type RevealedSecret } from '#lib/features/tokens/tokens.ts';
+	import { SANDBOX_CHOICE } from '#lib/features/tokens/token-helpers.ts';
+	import { actionToast, dialogMessage } from '#lib/features/tokens/action-feedback.ts';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import CircleOff from '@lucide/svelte/icons/circle-off';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import ScrollText from '@lucide/svelte/icons/scroll-text';
+	import RotateTokenDialog from '#lib/features/tokens/components/rotate-token-dialog.svelte';
 
 	let { data, form } = $props();
 
@@ -38,7 +47,7 @@
 		basePath: () => resolve('/app/tokens/[id]', { id: data.token.id })
 	});
 
-	const canManage = $derived(can(data.role, 'tokens:manage', data.memberPermissions));
+	const canManage = $derived(can(data.actor, 'tokens:manage'));
 
 	// Holds the revealed secret for the copy dialog (re-copyable tokens only).
 	let secret = $state<RevealedSecret | null>(null);
@@ -46,14 +55,36 @@
 	let revealing = $state(false);
 	let revokeOpen = $state(false);
 	let deleteOpen = $state(false);
+	let promoteOpen = $state(false);
+	let promoteEnvironment = $state('');
+	let rotateOpen = $state(false);
+
+	// a sandbox token may move into an environment of a real project the caller can manage
+	const promoteOptions = $derived(
+		data.environments.flatMap((e) => {
+			const p = data.projects.find((proj) => proj.id === e.projectId);
+			if (!p || p.type === 'sandbox' || !can(data.actor, 'tokens:manage', { teamId: p.teamId })) {
+				return [];
+			}
+			return [{ value: e.id, label: `${p.name} / ${e.name}` }];
+		})
+	);
+	const canPromote = $derived(
+		data.token.isSandbox && !data.token.revokedAt && canManage && promoteOptions.length > 0
+	);
 
 	$effect(() => {
 		const result = form;
 		untrack(() => {
-			const t = actionToast(result, editing ? 'update' : null);
+			const t = actionToast(
+				result,
+				editing ? 'update' : result?.action === 'rotate' ? 'rotate' : null
+			);
 			if (t) toast[t.kind](t.message);
 			if (result?.revealed) secret = { ...result.revealed, recopyable: true };
+			if (result?.rotated) secret = result.rotated;
 			if (result?.action === 'update' && result.success) editing = null;
+			if (result?.action === 'promote' && result.success) promoteOpen = false;
 		});
 	});
 
@@ -62,9 +93,9 @@
 		editing = {
 			id: t.id,
 			name: t.name,
-			serviceId: t.serviceId,
+			projectId: t.isSandbox && data.sandboxDays !== undefined ? SANDBOX_CHOICE : t.projectId,
+			environmentId: t.environmentId,
 			scopes: [...t.scopes],
-			policyId: t.policyId ?? '',
 			...data.inlineLimits,
 			expiresAt: t.expiresAt,
 			recopyable: t.recopyable
@@ -131,23 +162,33 @@
 			{/if}
 		{/snippet}
 		{#snippet meta()}
-			Service:
+			Project:
 			<a
-				href={resolve('/app/services/[id]', { id: data.token.serviceId })}
+				href={resolve('/app/projects/[id]', { id: data.token.projectId })}
 				class="font-medium hover:underline"
 			>
-				{data.token.serviceName}
+				{data.token.projectName}
 			</a>
-			· Preset: {data.token.policyId
-				? (data.token.policyName ?? 'none')
-				: `inherits service preset (${data.token.servicePresetName ?? 'none'})`} · created {relativeTime(
-				data.token.createdAt
-			)} · last used {relativeTime(data.token.lastUsedAt)} · {expiryLabel}
+			/ <span class="font-medium text-foreground">{data.token.environmentName}</span>
+			· created {relativeTime(data.token.createdAt)} · last used {relativeTime(
+				data.token.lastUsedAt
+			)} · {expiryLabel}
 		{/snippet}
 		{#snippet action()}
-			{#if canManage}
-				<div class="flex items-center gap-2">
+			<div class="flex items-center gap-2">
+				<Button variant="outline" href="{resolve('/app/audit')}?token={data.token.id}">
+					<ScrollText class="size-4" /> View requests
+				</Button>
+				{#if canManage}
+					{#if canPromote}
+						<Button variant="outline" onclick={() => (promoteOpen = true)}>
+							<ArrowUpRight class="size-4" /> Promote to project…
+						</Button>
+					{/if}
 					{#if !data.token.revokedAt}
+						<Button variant="outline" onclick={() => (rotateOpen = true)}>
+							<RefreshCw class="size-4" /> Rotate…
+						</Button>
 						<Button variant="outline" onclick={startEdit}>
 							<Pencil class="size-4" /> Edit
 						</Button>
@@ -166,8 +207,8 @@
 					>
 						<Trash2 class="size-4" /> Delete
 					</Button>
-				</div>
-			{/if}
+				{/if}
+			</div>
 		{/snippet}
 		{#snippet extra()}
 			<div class="flex flex-wrap items-center gap-1 pt-0.5">
@@ -190,15 +231,15 @@
 		<Card.Header>
 			<Card.Title class="text-base">Effective settings</Card.Title>
 			<Card.Description>
-				What applies to this token after combining token, presets, service and instance defaults.
-				All budgets that are set apply at once.
+				What applies to this token after combining token, environment, project, team and instance
+				defaults. All budgets that are set apply at once.
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			<EffectiveConfigSummary
 				config={data.effectiveConfig}
 				subject="token"
-				serviceName={data.token.serviceName}
+				projectName={data.token.projectName}
 				providerLabels={data.providerLabels}
 			/>
 		</Card.Content>
@@ -207,13 +248,49 @@
 	<UsageWorkbench analysis={data} {view} {rowLabel} />
 </PageShell>
 
+<EntityDialog
+	open={promoteOpen}
+	onClose={() => (promoteOpen = false)}
+	title="Promote to project"
+	description="Move this sandbox token into a project environment. Its secret and expiry stay the same; its past requests stay under your sandbox."
+>
+	<form method="post" action="?/promote" class="space-y-4">
+		<div class="space-y-2">
+			<Label for="promote-environment">Project and environment</Label>
+			<SelectField
+				id="promote-environment"
+				name="environmentId"
+				bind:value={promoteEnvironment}
+				options={promoteOptions}
+			/>
+		</div>
+		<FormError message={dialogMessage(form, 'promote')} />
+		<div class="flex justify-end">
+			<Button type="submit" disabled={!promoteEnvironment}>Promote token</Button>
+		</div>
+	</form>
+</EntityDialog>
+
+{#if canManage && !data.token.revokedAt}
+	<RotateTokenDialog
+		open={rotateOpen}
+		onClose={() => (rotateOpen = false)}
+		action="?/rotate"
+		tokenName={data.token.name}
+		message={dialogMessage(form, 'rotate')}
+	/>
+{/if}
+
 <EditTokenDialog
 	{editing}
 	onClose={() => (editing = null)}
-	policies={data.policies}
+	templates={data.templates}
 	providers={data.providers}
-	services={data.services}
-	canCreateService={can(data.role, 'services:manage', data.memberPermissions)}
+	projects={data.projects.filter((p) => p.type !== 'sandbox')}
+	teams={data.teams}
+	sandboxDays={data.sandboxDays}
+	environments={data.environments}
+	canCreateProject={can(data.actor, 'projects:manage')}
 	defaults={data.defaults}
 	modelSuggestions={data.modelSuggestions}
 	message={dialogMessage(form, 'update')}
@@ -226,7 +303,7 @@
 		bind:open={revokeOpen}
 		action="?/revoke"
 		title={`Revoke “${data.token.name}”?`}
-		description="Any service still using this token will immediately fail to authenticate. This can't be undone."
+		description="Any project still using this token will immediately fail to authenticate. This can't be undone."
 		actionLabel="Revoke token"
 		pendingLabel="Revoking…"
 	/>

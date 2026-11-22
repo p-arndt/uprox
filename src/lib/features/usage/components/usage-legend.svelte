@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { GroupedSeries } from '$lib/features/usage/types';
-	import { colorForSeries } from '$lib/features/usage/colors';
-	import { formatMetric, metricValue, type UsageMetric } from '$lib/features/usage/metric';
+	import type { GroupedSeries } from '#lib/features/usage/types.ts';
+	import { colorForSeries } from '#lib/features/usage/colors.ts';
+	import { formatMetric, metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
 
 	// Always present whenever the chart carries two or more series: three of the
 	// light-mode palette slots sit below 3:1 against the card, so these text

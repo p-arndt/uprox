@@ -11,7 +11,7 @@
 
 /** The dimensions traffic can be sliced by. Order is the order rendered. */
 export const USAGE_DIMENSIONS = [
-	{ key: 'service', label: 'Service', plural: 'Services' },
+	{ key: 'project', label: 'Project', plural: 'Projects' },
 	{ key: 'model', label: 'Model', plural: 'Models' },
 	{ key: 'provider', label: 'Provider', plural: 'Providers' },
 	{ key: 'token', label: 'Machine token', plural: 'Machine tokens' },
@@ -25,9 +25,9 @@ export type UsageDimension = (typeof USAGE_DIMENSIONS)[number]['key'];
 
 /**
  * Model is the default slice: it's the dimension that actually explains a bill.
- * Two services can spend identically and be doing completely different things,
+ * Two projects can spend identically and be doing completely different things,
  * whereas a jump in spend almost always traces to which model served the
- * traffic — and it's the one dimension every scope (org, service, token) shares.
+ * traffic — and it's the one dimension every scope (org, project, token) shares.
  */
 export const DEFAULT_GROUP_BY: UsageDimension = 'model';
 
@@ -78,7 +78,7 @@ export function dimensionLabel(dim: UsageDimension): string {
 /**
  * One filter clause: a dimension narrowed to a set of values, OR-ed within the
  * dimension and AND-ed across dimensions (the behaviour Azure's filter pills
- * have, and the one people expect — "service A or B, but only model X").
+ * have, and the one people expect — "project A or B, but only model X").
  */
 export interface UsageFilter {
 	dim: UsageDimension;
@@ -87,7 +87,7 @@ export interface UsageFilter {
 
 /**
  * The sentinel standing in for "the grouping column was NULL" — a request whose
- * service was since deleted, or one denied before a model was ever resolved.
+ * project was since deleted, or one denied before a model was ever resolved.
  * Real ids are uuids and real model names are non-empty, so this can't collide.
  */
 export const NULL_VALUE = '__none__';
@@ -163,12 +163,12 @@ export function countFilterValues(filters: UsageFilter[]): number {
 /**
  * A selectable value for a dimension, as offered by the "Add filter" popover.
  * The server derives these from the traffic actually present in the window, so
- * the picker never lists a service that hasn't called the gateway.
+ * the picker never lists a project that hasn't called the gateway.
  */
 export interface UsageFilterOption {
 	value: string;
 	label: string;
-	/** secondary line — e.g. the service a token belongs to */
+	/** secondary line — e.g. the project a token belongs to */
 	hint?: string | null;
 }
 

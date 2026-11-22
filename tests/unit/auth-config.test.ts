@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mayCreateAccount, oauthErrorMessage, safeRedirect } from '$lib/server/auth-config';
+import { mayCreateAccount, oauthErrorMessage, safeRedirect } from '#lib/server/auth-config.ts';
 
 describe('safeRedirect', () => {
 	it('keeps internal single-slash paths', () => {

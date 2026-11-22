@@ -1,7 +1,7 @@
 <script lang="ts">
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import * as Command from '$lib/components/ui/command/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		addFilterValue,
 		countFilterValues,
@@ -10,7 +10,7 @@
 		type UsageDimension,
 		type UsageFilter,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
+	} from '#lib/features/usage/group.ts';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Check from '@lucide/svelte/icons/check';
 
@@ -56,7 +56,7 @@
 <Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" size="sm" class="gap-1.5">
+			<Button {...props} variant="outline" size="sm" class="gap-1.5 rounded-lg">
 				<ListFilter class="size-4 text-muted-foreground" />
 				Add filter
 				{#if activeCount > 0}

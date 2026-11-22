@@ -1,10 +1,10 @@
 /** Usage extraction and the shared usage -> cost -> audit -> cache recorder. */
-import { mapUsage } from '$lib/server/adapters/gemini';
-import { normalizeUsage, type NormalizedUsage } from '$lib/server/usage';
-import { putCached } from '$lib/server/cache';
-import { estimateCost, type CostEstimate } from '$lib/server/pricing';
-import type { ProviderDef } from '$lib/server/providers';
-import { isRecord } from '$lib/server/json';
+import { mapUsage } from '#lib/server/adapters/gemini.ts';
+import { normalizeUsage, type NormalizedUsage } from '#lib/server/usage.ts';
+import { putCached } from '#lib/server/cache.ts';
+import { estimateCost, type CostEstimate } from '#lib/server/pricing.ts';
+import type { ProviderDef } from '#lib/server/providers.ts';
+import { isRecord } from '#lib/server/json.ts';
 import type { RequestContext } from './context';
 
 /**
@@ -104,7 +104,9 @@ export async function recordCompletion(ctx: RequestContext, r: CompletionRecord)
 		await ctx.audit({
 			action: `gateway.${ctx.scope}`,
 			status: r.ok ? 'ok' : 'error',
-			serviceId: ctx.token.serviceId,
+			projectId: ctx.token.projectId,
+			teamId: ctx.token.teamId,
+			environmentId: ctx.token.environmentId,
 			tokenId: ctx.token.tokenId,
 			provider: r.provider.id,
 			model: ctx.model,

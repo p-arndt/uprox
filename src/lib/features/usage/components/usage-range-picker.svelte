@@ -1,11 +1,11 @@
 <script lang="ts">
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import { RangeCalendar } from '$lib/components/ui/range-calendar/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { parseDate, type DateValue } from '@internationalized/date';
 	import type { ResolvedPathname } from '$app/types';
-	import type { UsageUrlOverrides } from '$lib/features/usage/url';
-	import { formatDayRange } from '$lib/features/usage/date-range';
+	import type { UsageUrlOverrides } from '#lib/features/usage/url.ts';
+	import { formatDayRange } from '#lib/features/usage/date-range.ts';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -76,7 +76,7 @@
 <Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" size="sm" class="gap-1.5 font-medium">
+			<Button {...props} variant="outline" size="sm" class="gap-1.5 rounded-lg font-medium">
 				<CalendarIcon class="size-4 text-muted-foreground" />
 				{label}
 				<ChevronDown class="size-3.5 text-muted-foreground" />
@@ -96,7 +96,7 @@
 					<li>
 						<a
 							href={hrefWith({ range: r.key })}
-							data-sveltekit-noscroll
+							data-sveltekit-reset="false"
 							onclick={() => (open = false)}
 							class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
 						>

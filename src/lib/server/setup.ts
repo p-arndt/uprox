@@ -1,5 +1,5 @@
-import { db } from '$lib/server/db';
-import { user } from '$lib/server/db/auth.schema';
+import { db } from '#lib/server/db/index.ts';
+import { user } from '#lib/server/db/auth.schema.ts';
 import { sql } from 'drizzle-orm';
 
 /**

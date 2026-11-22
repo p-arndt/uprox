@@ -35,7 +35,7 @@ const LOCALE = 'en-US';
 
 /**
  * Format an LLM token count compactly (e.g. 1.2M, 47.3K, 812). LLM usage adds
- * up fast — tens of millions of tokens are routine for a busy service — so the
+ * up fast — tens of millions of tokens are routine for a busy project — so the
  * raw "12,485,201" reads as wall-of-digits in tight UI. Falls back to a plain
  * locale string below 10k where precision is still useful.
  */
@@ -122,7 +122,7 @@ export function formatDuration(ms: number | null | undefined): string {
 	return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${Math.round(ms)}ms`;
 }
 
-/** A preset's budget ceilings as a short label, e.g. "$5/day · $100/mo". */
+/** A template's budget ceilings as a short label, e.g. "$5/day · $100/mo". */
 export function formatBudget(daily: string | number, monthly: string | number): string {
 	const d = Number(daily);
 	const m = Number(monthly);

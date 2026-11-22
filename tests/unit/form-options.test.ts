@@ -1,15 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { endpointPlaceholder, presetOptions } from '$lib/components/form/form-options';
-
-describe('presetOptions', () => {
-	it('leads with the empty "No preset" choice', () => {
-		expect(presetOptions([{ id: 'p1', name: 'Strict' }])).toEqual([
-			{ value: '', label: 'No preset' },
-			{ value: 'p1', label: 'Strict' }
-		]);
-		expect(presetOptions([])).toEqual([{ value: '', label: 'No preset' }]);
-	});
-});
+import { endpointPlaceholder } from '#lib/components/form/form-options.ts';
 
 describe('endpointPlaceholder', () => {
 	it('matches the provider', () => {

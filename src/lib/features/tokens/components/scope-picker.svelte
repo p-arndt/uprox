@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
-	import * as RadioGroup from '$lib/components/ui/radio-group/index.js';
-	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import {
 		GATEWAY_SCOPES,
 		SCOPE_BUNDLES,
@@ -13,7 +13,7 @@
 		scopeSelectionError,
 		scopesForBundle,
 		type ScopeMode
-	} from '$lib/scopes';
+	} from '#lib/scopes.ts';
 
 	let {
 		selected,

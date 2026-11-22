@@ -9,55 +9,117 @@ import {
 	uniqueIndex,
 	index,
 	primaryKey,
-	type AnyPgColumn
+	check
 } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 import { user } from './auth.schema';
+import { team, teamMember } from './team.schema';
+
+export * from './team.schema';
 
 /**
  * A machine identity: an app, workload, or agent that authenticates to the
  * gateway with machine tokens. The whole instance is a single workspace, so
- * services are not scoped to any organization.
+ * projects are not scoped to any organization.
  */
-export const service = pgTable('service', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	name: text('name').notNull(),
-	// free-form classification e.g. "agent", "workload", "app"
-	type: text('type').notNull().default('app'),
-	description: text('description'),
-	// Optional reusable preset. Its limits/access are the lowest-priority layer in
-	// the effective-config cascade (see effective-config.ts): the service's own
-	// inline fields below override it field-by-field, and a token overrides both.
-	policyId: uuid('policy_id').references(() => policy.id, { onDelete: 'set null' }),
-	// ---- inline limits & access (NULL = inherit the preset / instance default) ----
-	// These let you set limits directly on the service without authoring a preset.
-	// Each is merged independently; see effective-config.ts for the exact cascade.
-	// Empty (non-null) allowlist still means "allow all" — same as a preset's.
-	allowedProviders: text('allowed_providers').array(),
-	allowedModels: text('allowed_models').array(),
-	preferredProvider: text('preferred_provider'),
-	// requests/min; NULL = inherit, 0 = explicitly unlimited
-	rateLimitPerMinute: integer('rate_limit_per_minute'),
-	// USD spend ceilings summed across ALL of this service's tokens (the aggregate
-	// ceiling). NULL = inherit, 0 = unlimited. Enforced alongside per-token budgets.
-	dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }),
-	monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 }),
-	// NULL = inherit, 0 = off, >0 = TTL seconds
-	cacheTtlSeconds: integer('cache_ttl_seconds'),
-	// Pinned upstream credential. When set, the gateway routes this service's
-	// traffic for that secret's provider to this specific secret — e.g. one of
-	// several Azure OpenAI resources. NULL = use the provider's default secret
-	// (highest priority). The FK nulls out automatically if the secret is removed.
-	providerSecretId: uuid('provider_secret_id').references((): AnyPgColumn => providerSecret.id, {
-		onDelete: 'set null'
-	}),
-	createdAt: timestamp('created_at').defaultNow().notNull(),
-	// Soft delete: services are retired, not removed, so historical audit-log
-	// and usage rows keep resolving the service name (a hard delete would null
-	// out auditLog.serviceId and surface "Deleted service"). A retired service
-	// is hidden from listings and its tokens are revoked; see deleteService.
-	deletedAt: timestamp('deleted_at')
-});
+export const project = pgTable(
+	'project',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		name: text('name').notNull(),
+		// free-form classification e.g. "agent", "workload", "app"
+		type: text('type').notNull().default('app'),
+		description: text('description'),
+		// The team that owns the project. Nullable only for sandboxes; every other
+		// project belongs to exactly one team (see the check constraint below).
+		teamId: uuid('team_id').references(() => team.id, { onDelete: 'restrict' }),
+		// The user a sandbox belongs to. Set exactly when type is 'sandbox'.
+		ownerUserId: uuid('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+		// ---- inline limits & access (NULL = inherit the team / instance default) ----
+		// Each is merged independently; see effective-config.ts for the exact cascade.
+		// Empty (non-null) allowlist still means "allow all".
+		allowedProviders: text('allowed_providers').array(),
+		allowedModels: text('allowed_models').array(),
+		preferredProvider: text('preferred_provider'),
+		// requests/min; NULL = inherit, 0 = explicitly unlimited
+		rateLimitPerMinute: integer('rate_limit_per_minute'),
+		// USD spend ceilings summed across ALL of this project's tokens (the aggregate
+		// ceiling). NULL = inherit, 0 = unlimited. Enforced alongside per-token budgets.
+		dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }),
+		monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 }),
+		// NULL = inherit, 0 = off, >0 = TTL seconds
+		cacheTtlSeconds: integer('cache_ttl_seconds'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		// Soft delete: projects are retired, not removed, so historical audit-log
+		// and usage rows keep resolving the project name (a hard delete would null
+		// out auditLog.projectId and surface "Deleted project"). A retired project
+		// is hidden from listings and its tokens are revoked; see deleteProject.
+		deletedAt: timestamp('deleted_at')
+	},
+	(t) => [
+		// one live sandbox per user; a retired one does not count
+		uniqueIndex('project_sandbox_owner_uidx')
+			.on(t.ownerUserId)
+			.where(sql`${t.type} = 'sandbox' and ${t.deletedAt} is null`),
+		// a sandbox has an owner and no team; every other project has a team and no owner
+		check(
+			'project_ownership_check',
+			sql`(${t.type} = 'sandbox' and ${t.ownerUserId} is not null and ${t.teamId} is null)
+			or (${t.type} <> 'sandbox' and ${t.ownerUserId} is null and ${t.teamId} is not null)`
+		)
+	]
+);
+
+/**
+ * A deployment stage of a project (production, staging, dev, …). Tokens belong to
+ * one environment, and the environment carries its own limit layer and budget
+ * pool between the project and the token. The upstream provider key a project
+ * pins now lives here, so staging can use a different Azure resource than
+ * production.
+ */
+export const environment = pgTable(
+	'environment',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => project.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		// lowercase [a-z0-9-], unique per project among live environments
+		slug: text('slug').notNull(),
+		// the project's fallback environment (production); tokens default to it
+		isDefault: boolean('is_default').notNull().default(false),
+		// ---- inline limits & access (NULL = inherit), same fields as the project ----
+		allowedProviders: text('allowed_providers').array(),
+		allowedModels: text('allowed_models').array(),
+		preferredProvider: text('preferred_provider'),
+		// requests/min; NULL = inherit, 0 = explicitly unlimited
+		rateLimitPerMinute: integer('rate_limit_per_minute'),
+		// USD ceilings summed across every token of this environment
+		dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }),
+		monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 }),
+		// NULL = inherit, 0 = off, >0 = TTL seconds
+		cacheTtlSeconds: integer('cache_ttl_seconds'),
+		// Pinned upstream credential for this environment. NULL = the provider's
+		// default secret. The FK nulls out automatically if the secret is removed.
+		providerSecretId: uuid('provider_secret_id').references(() => providerSecret.id, {
+			onDelete: 'set null'
+		}),
+		// reserved for the Requests drawer; not read by the gateway yet
+		logBodies: boolean('log_bodies').notNull().default(false),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		// soft delete, like projects, so historical audit rows keep their name
+		deletedAt: timestamp('deleted_at')
+	},
+	(t) => [
+		uniqueIndex('environment_project_slug_uidx')
+			.on(t.projectId, t.slug)
+			.where(sql`${t.deletedAt} is null`),
+		uniqueIndex('environment_project_default_uidx')
+			.on(t.projectId)
+			.where(sql`${t.isDefault} = true`)
+	]
+);
 
 /**
  * Opaque machine token. We NEVER store the raw token — only its sha256 hash,
@@ -67,9 +129,14 @@ export const machineToken = pgTable(
 	'machine_token',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
-		serviceId: uuid('service_id')
+		projectId: uuid('project_id')
 			.notNull()
-			.references(() => service.id, { onDelete: 'cascade' }),
+			.references(() => project.id, { onDelete: 'cascade' }),
+		// the environment this token belongs to. projectId is kept in sync with
+		// environment.projectId (denormalized) so project-level sums stay one index.
+		environmentId: uuid('environment_id')
+			.notNull()
+			.references(() => environment.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
 		// non-secret prefix kept for display, e.g. "uprox_live_a1b2…"
 		display: text('display').notNull(),
@@ -95,20 +162,15 @@ export const machineToken = pgTable(
 			.array()
 			.notNull()
 			.default(sql`'{}'::text[]`),
-		// Optional reusable preset for this token. Lower priority than the token's
-		// own inline fields below, higher than the service's. NULL = no preset.
-		// The FK nulls out if the preset is deleted.
-		policyId: uuid('policy_id').references(() => policy.id, { onDelete: 'set null' }),
 		// ---- inline limits & access (NULL = inherit) ----
 		// Highest-priority layer in the effective-config cascade: a value set here
-		// overrides the token's preset, the service, and the service's preset.
-		// See effective-config.ts.
+		// overrides the environment, the project and the team. See effective-config.ts.
 		allowedProviders: text('allowed_providers').array(),
 		preferredProvider: text('preferred_provider'),
 		// requests/min; NULL = inherit, 0 = unlimited
 		rateLimitPerMinute: integer('rate_limit_per_minute'),
 		// Per-token USD spend ceilings (this token's personal cap). NULL = inherit,
-		// 0 = unlimited. Enforced in ADDITION to the service's aggregate budget.
+		// 0 = unlimited. Enforced in ADDITION to the project's aggregate budget.
 		dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }),
 		monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 }),
 		// NULL = inherit, 0 = off, >0 = TTL seconds
@@ -119,14 +181,17 @@ export const machineToken = pgTable(
 		createdByUserId: uuid('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
-	(t) => [index('machine_token_service_idx').on(t.serviceId)]
+	(t) => [
+		index('machine_token_project_idx').on(t.projectId),
+		index('machine_token_environment_idx').on(t.environmentId)
+	]
 );
 
 /**
  * Upstream provider API key (OpenAI, Anthropic, …), encrypted at rest with
  * AES-256-GCM. A provider may have several secrets — e.g. multiple Azure OpenAI
- * resources, each its own endpoint + key. A service can pin one of them via
- * `service.providerSecretId`; otherwise the gateway uses the provider's
+ * resources, each its own endpoint + key. A project can pin one of them via
+ * `project.providerSecretId`; otherwise the gateway uses the provider's
  * highest-`priority` secret (see selectProviderSecret / loadProviderCreds).
  */
 export const providerSecret = pgTable(
@@ -136,17 +201,17 @@ export const providerSecret = pgTable(
 		// "openai" | "anthropic" | "azure" | …
 		provider: text('provider').notNull(),
 		// human-readable name to tell several secrets of one provider apart
-		// (e.g. "Azure East US", "Azure Sweden"). Shown in the service picker.
+		// (e.g. "Azure East US", "Azure Sweden"). Shown in the project picker.
 		label: text('label'),
 		// Upstream endpoint override. Required for providers whose base URL is
 		// deployment-specific (Azure OpenAI's resource endpoint); NULL otherwise,
 		// in which case the provider's static baseUrl is used.
 		baseUrl: text('base_url'),
 		// Default-selection priority among several secrets of the SAME provider.
-		// When a service hasn't pinned a specific secret, the highest-priority one
+		// When a project hasn't pinned a specific secret, the highest-priority one
 		// for the resolved provider is used (oldest breaks ties). Default 0. See
 		// selectProviderSecret. (Routing *between* providers for a shared model
-		// namespace — OpenAI vs Azure — is the policy's preferredProvider, not this.)
+		// namespace — OpenAI vs Azure — is the preferredProvider limit, not this.)
 		priority: integer('priority').notNull().default(0),
 		// AES-256-GCM payload: iv:authTag:ciphertext (all base64)
 		encryptedSecret: text('encrypted_secret').notNull(),
@@ -165,10 +230,10 @@ export const providerSecret = pgTable(
 );
 
 /**
- * Access policy: which providers/models a service is allowed to reach, plus
- * optional rate / spend limits.
+ * A reusable set of limit values. Nothing links to a template: a form copies its
+ * values into the inline fields, and later edits to the template change nothing.
  */
-export const policy = pgTable('policy', {
+export const template = pgTable('template', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: text('name').notNull(),
 	// empty array means "all allowed"
@@ -181,11 +246,11 @@ export const policy = pgTable('policy', {
 		.notNull()
 		.default(sql`'{}'::text[]`),
 	// When OpenAI and Azure both serve a shared model namespace, this provider
-	// id wins for this policy's services. NULL = fall back to priority/order.
+	// id is copied in as the preferred backend. NULL = fall back to priority/order.
 	preferredProvider: text('preferred_provider'),
 	// requests per minute, 0 = unlimited
 	rateLimitPerMinute: integer('rate_limit_per_minute').notNull().default(0),
-	// spend ceilings in USD over a rolling window, summed per service. 0 = unlimited.
+	// spend ceilings in USD over a rolling window, summed per project. 0 = unlimited.
 	dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }).notNull().default('0'),
 	monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 })
 		.notNull()
@@ -199,8 +264,8 @@ export const policy = pgTable('policy', {
 /**
  * Exact-match response cache. Keyed by a hash of (provider, path, normalized
  * request body) and shared instance-wide, so identical requests from any
- * service hit the same entry. Only successful, non-streaming responses are
- * cached, and only when the request's policy opts in via cacheTtlSeconds.
+ * project hit the same entry. Only successful, non-streaming responses are
+ * cached, and only when the request's effective cacheTtlSeconds is above zero.
  */
 export const responseCache = pgTable(
 	'response_cache',
@@ -234,32 +299,28 @@ export const responseCache = pgTable(
 /**
  * Instance-wide gateway settings — a single row (id = 1). Holds optimization
  * knobs that aren't access control (the default response-cache TTL, applied to
- * every service unless a policy overrides it), the member-permission toggles,
- * and budget-alert configuration.
+ * every project unless a project or token overrides it) and budget-alert
+ * configuration.
  */
 export const settings = pgTable('settings', {
 	// fixed singleton id; there is only ever one settings row
 	id: integer('id').primaryKey().default(1),
 	// default exact-match cache TTL in seconds for the whole instance. 0 = off.
 	cacheTtlSeconds: integer('cache_ttl_seconds').notNull().default(0),
-	// member-permission toggles: when on, plain members (not just owners/admins)
-	// may perform the corresponding action. Default off = members are read-only.
-	membersCanManageTokens: boolean('members_can_manage_tokens').notNull().default(false),
-	membersCanManageServices: boolean('members_can_manage_services').notNull().default(false),
 	// default for the "allow re-copying" checkbox when issuing a new token. When on,
 	// new tokens are stored re-copyable (encrypted at rest) unless the issuer opts
 	// out per token; when off, new tokens are hash-only unless the issuer opts in.
 	// Off by default — the secure hash-only behaviour stays the default. Only the
 	// default; never forces existing or individual tokens. See machineToken.encryptedToken.
 	tokensRecopyableDefault: boolean('tokens_recopyable_default').notNull().default(false),
-	// Instance-wide spend ceilings, summed across EVERY service and token. The
-	// top, broadest layer of budget enforcement (above the per-service aggregate
+	// Instance-wide spend ceilings, summed across EVERY project and token. The
+	// top, broadest layer of budget enforcement (above the per-project aggregate
 	// and per-token caps) — a request must stay within all that apply. NULL or 0
 	// = unlimited. UTC daily/monthly windows, summed from the audit log like the
 	// other budgets. See budget.ts ('instance' scope) and effective-config.ts.
 	dailyBudgetUsd: numeric('daily_budget_usd', { precision: 12, scale: 4 }),
 	monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 12, scale: 4 }),
-	// budget alerts: when on, a service crossing the warn threshold (or its
+	// budget alerts: when on, a project crossing the warn threshold (or its
 	// ceiling) emails the instance's owners/admins (plus budgetAlertEmail if set).
 	// Opt-in because it sends mail; threshold is a percentage of the ceiling.
 	budgetAlertsEnabled: boolean('budget_alerts_enabled').notNull().default(false),
@@ -270,43 +331,20 @@ export const settings = pgTable('settings', {
 	// members, invited addresses and the very first (bootstrap) account get in.
 	// On by default, matching the original auto-provisioning behaviour.
 	ssoSignupEnabled: boolean('sso_signup_enabled').notNull().default(true),
+	// Personal sandboxes: created on first use, one per user. Disabling them keeps
+	// the rows; the gateway rejects their tokens until they are turned back on.
+	sandboxEnabled: boolean('sandbox_enabled').notNull().default(true),
+	// monthly USD ceiling copied onto each sandbox project when it is created (0 = unlimited)
+	sandboxMonthlyBudgetUsd: numeric('sandbox_monthly_budget_usd', { precision: 12, scale: 4 })
+		.notNull()
+		.default('10'),
+	// how long a token issued in a sandbox lives by default, and at most
+	sandboxTokenTtlDays: integer('sandbox_token_ttl_days').notNull().default(7),
 	updatedAt: timestamp('updated_at')
 		.defaultNow()
 		.$onUpdate(() => new Date())
 		.notNull()
 });
-
-/**
- * Dedup ledger for budget alerts: one row per (scope, scopeId, window) records
- * the highest alert level already emailed for the *current* spend window. The
- * gateway evaluates alerts on every budgeted request, so without this a budget
- * past its threshold would email on every call. We re-alert only when the window
- * rolls over (windowStart changes) or the level escalates (warn → over). See
- * budget-alerts.ts.
- */
-export const budgetAlertState = pgTable(
-	'budget_alert_state',
-	{
-		// which budget scope this row tracks, mirroring budget.ts BudgetScope:
-		// 'service' | 'instance' (per-token alerts could be added the same way).
-		scope: text('scope').notNull().default('service'),
-		// the scope's id: a service uuid (as text) for 'service', or the literal
-		// 'instance' for the instance-wide ceiling. Plain text (not a service FK)
-		// so one ledger covers both — the instance scope has no service row to
-		// reference. Service rows are soft-deleted, so no cascade is needed.
-		scopeId: text('scope_id').notNull(),
-		// "daily" | "monthly"
-		window: text('window').notNull(),
-		// highest level emailed this window: "warn" | "over"
-		lastLevel: text('last_level').notNull(),
-		// start of the spend window the alert was sent for (UTC)
-		windowStart: timestamp('window_start').notNull(),
-		sentAt: timestamp('sent_at').defaultNow().notNull()
-	},
-	// One ledger row per (scope, scopeId, window): the primary key is also the
-	// upsert conflict target in budget-alerts.ts.
-	(t) => [primaryKey({ columns: [t.scope, t.scopeId, t.window] })]
-);
 
 /**
  * Per-token request counters for the gateway rate limiter (ratelimit.ts): one
@@ -395,7 +433,14 @@ export const auditLog = pgTable(
 	'audit_log',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
-		serviceId: uuid('service_id').references(() => service.id, { onDelete: 'set null' }),
+		projectId: uuid('project_id').references(() => project.id, { onDelete: 'set null' }),
+		// the environment the request or change belongs to; set on write
+		environmentId: uuid('environment_id').references(() => environment.id, {
+			onDelete: 'set null'
+		}),
+		// the team that owned the project when the row was written; keeps history
+		// correct if the project later moves. NULL for org-level admin actions.
+		teamId: uuid('team_id').references(() => team.id, { onDelete: 'set null' }),
 		tokenId: uuid('token_id').references(() => machineToken.id, { onDelete: 'set null' }),
 		// "gateway.chat", "gateway.models", "token.create", … (rows before 2026-09 also used "policy.deny" for gateway denials)
 		action: text('action').notNull(),
@@ -437,6 +482,9 @@ export const auditLog = pgTable(
 		latencyMs: integer('latency_ms'),
 		ip: text('ip'),
 		detail: text('detail'),
+		// the signed-in user behind an admin action; NULL for gateway traffic and
+		// system work. Kept as NULL (not deleted) when the user is removed.
+		actorUserId: uuid('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(t) => [
@@ -447,25 +495,127 @@ export const auditLog = pgTable(
 		index('audit_log_gateway_created_idx')
 			.on(t.createdAt)
 			.where(sql`${t.action} like 'gateway.%'`),
-		// budget enforcement sums spend per service / per token since a day or month start
-		index('audit_log_service_created_idx').on(t.serviceId, t.createdAt),
-		index('audit_log_token_created_idx').on(t.tokenId, t.createdAt)
+		// budget enforcement sums spend per project / per token since a day or month start
+		index('audit_log_project_created_idx').on(t.projectId, t.createdAt),
+		index('audit_log_token_created_idx').on(t.tokenId, t.createdAt),
+		// environment budgets sum spend per environment since a day or month start
+		index('audit_log_environment_created_idx').on(t.environmentId, t.createdAt),
+		// team budgets and the Requests page for members sum spend per team
+		index('audit_log_team_created_idx').on(t.teamId, t.createdAt)
 	]
 );
 
-export const serviceRelations = relations(service, ({ one, many }) => ({
-	policy: one(policy, { fields: [service.policyId], references: [policy.id] }),
+/**
+ * A notification event: something that happened and is worth telling someone
+ * about (a budget crossed, a token expiring, a provider failing). Created once per
+ * `dedupeKey`, so a sweep or a retried request can never announce the same thing
+ * twice. Who sees it is decided by the receipts, not by the event itself.
+ */
+export const notificationEvent = pgTable(
+	'notification_event',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		// a NOTIFICATION_KINDS id, e.g. "budget.over" or "token.expiring"
+		kind: text('kind').notNull(),
+		// "info" | "warn" | "danger"
+		level: text('level').notNull(),
+		title: text('title').notNull(),
+		body: text('body'),
+		// where the fix lives, relative to the app origin
+		href: text('href'),
+		// the scope the event is about; recipients are picked from these
+		teamId: uuid('team_id').references(() => team.id, { onDelete: 'set null' }),
+		projectId: uuid('project_id').references(() => project.id, { onDelete: 'set null' }),
+		environmentId: uuid('environment_id').references(() => environment.id, {
+			onDelete: 'set null'
+		}),
+		tokenId: uuid('token_id').references(() => machineToken.id, { onDelete: 'set null' }),
+		// the person the event is about (a token's creator, a sandbox owner, a new member)
+		subjectUserId: uuid('subject_user_id').references(() => user.id, { onDelete: 'set null' }),
+		// identifies the thing and the window it happened in; the unique key is the dedupe ledger
+		dedupeKey: text('dedupe_key').notNull().unique(),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(t) => [index('notification_event_created_idx').on(t.createdAt)]
+);
+
+/** One row per recipient of an event: the inbox entry and its read state. */
+export const notificationReceipt = pgTable(
+	'notification_receipt',
+	{
+		eventId: uuid('event_id')
+			.notNull()
+			.references(() => notificationEvent.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		readAt: timestamp('read_at'),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.eventId, t.userId] }),
+		index('notification_receipt_user_idx').on(t.userId, t.createdAt)
+	]
+);
+
+/**
+ * An outbound webhook. Email is built in and needs no row. The URL is a secret
+ * (Slack and Teams URLs carry their token in the path), so it is stored encrypted;
+ * `urlHost` keeps the host for display without decrypting.
+ */
+export const notificationChannel = pgTable('notification_channel', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	name: text('name').notNull(),
+	// "slack" | "teams" | "discord" | "generic"
+	preset: text('preset').notNull(),
+	urlHost: text('url_host').notNull(),
+	encryptedUrl: text('encrypted_url').notNull(),
+	enabled: boolean('enabled').notNull().default(true),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+/**
+ * Whether an event kind goes to a channel. `channelKey` is "email" or a
+ * notification_channel id. A missing row means the kind's built-in default.
+ */
+export const notificationRule = pgTable(
+	'notification_rule',
+	{
+		eventKind: text('event_kind').notNull(),
+		channelKey: text('channel_key').notNull(),
+		enabled: boolean('enabled').notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull()
+	},
+	(t) => [primaryKey({ columns: [t.eventKind, t.channelKey] })]
+);
+
+export const teamRelations = relations(team, ({ many }) => ({
+	members: many(teamMember),
+	projects: many(project)
+}));
+
+export const teamMemberRelations = relations(teamMember, ({ one }) => ({
+	team: one(team, { fields: [teamMember.teamId], references: [team.id] }),
+	user: one(user, { fields: [teamMember.userId], references: [user.id] })
+}));
+
+export const projectRelations = relations(project, ({ one, many }) => ({
+	team: one(team, { fields: [project.teamId], references: [team.id] }),
+	environments: many(environment),
+	tokens: many(machineToken)
+}));
+
+export const environmentRelations = relations(environment, ({ one, many }) => ({
+	project: one(project, { fields: [environment.projectId], references: [project.id] }),
 	tokens: many(machineToken)
 }));
 
 export const machineTokenRelations = relations(machineToken, ({ one }) => ({
-	service: one(service, { fields: [machineToken.serviceId], references: [service.id] }),
-	policy: one(policy, { fields: [machineToken.policyId], references: [policy.id] })
-}));
-
-export const policyRelations = relations(policy, ({ many }) => ({
-	services: many(service),
-	tokens: many(machineToken)
+	project: one(project, { fields: [machineToken.projectId], references: [project.id] }),
+	environment: one(environment, {
+		fields: [machineToken.environmentId],
+		references: [environment.id]
+	})
 }));
 
 export * from './auth.schema';

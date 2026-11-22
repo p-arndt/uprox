@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { tapSseStream, type UsageExtractor } from '$lib/server/gateway';
-import { normalizeUsage } from '$lib/server/usage';
+import { tapSseStream, type UsageExtractor } from '#lib/server/gateway/index.ts';
+import { normalizeUsage } from '#lib/server/usage.ts';
 
 const encoder = new TextEncoder();
 const extract: UsageExtractor = (obj) => normalizeUsage(obj.usage);

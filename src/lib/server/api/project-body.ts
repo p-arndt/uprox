@@ -1,8 +1,8 @@
 /**
- * Request body parsing for /api/services. Only the fields listed here are read;
+ * Request body parsing for /api/projects. Only the fields listed here are read;
  * unknown keys are ignored.
  */
-import type { createService, updateService } from '$lib/server/services';
+import type { createProject, updateProject } from '#lib/server/projects.ts';
 import {
 	definedOnly,
 	optionalString,
@@ -11,14 +11,17 @@ import {
 	requireSomeField,
 	requiredString,
 	type JsonBody
-} from '$lib/server/api/fields';
-import { checkedModelPatterns, parseInlineConfigBody } from '$lib/server/api/inline-config-body';
+} from '#lib/server/api/fields.ts';
+import { checkedModelPatterns, parseInlineConfigBody } from '#lib/server/api/inline-config-body.ts';
 
-export type ServiceCreateInput = Parameters<typeof createService>[0];
-export type ServicePatch = Parameters<typeof updateService>[1];
+/** The team is optional: the route falls back to the caller's default team. */
+export type ProjectCreateInput = Omit<Parameters<typeof createProject>[0], 'teamId'> & {
+	teamId?: string;
+};
+export type ProjectPatch = Parameters<typeof updateProject>[1];
 
-/** POST /api/services. */
-export function parseServiceCreate(body: JsonBody): ServiceCreateInput {
+/** POST /api/projects. `teamId` picks the owning team; omit it to use the default. */
+export function parseProjectCreate(body: JsonBody): ProjectCreateInput {
 	return {
 		...parseInlineConfigBody(body),
 		...definedOnly({
@@ -27,21 +30,19 @@ export function parseServiceCreate(body: JsonBody): ServiceCreateInput {
 		name: requiredString(body, 'name').trim(),
 		type: optionalString(body, 'type')?.trim() || undefined,
 		description: optionalString(body, 'description') ?? undefined,
-		policyId: optionalUuid(body, 'policyId') ?? null,
-		providerSecretId: optionalUuid(body, 'providerSecretId') ?? null
+		teamId: optionalUuid(body, 'teamId', { nullable: false }) ?? undefined
 	};
 }
 
-/** PATCH /api/services/[id]. `null` clears description, policyId, providerSecretId and inline overrides. */
-export function parseServicePatch(body: JsonBody): ServicePatch {
-	const patch = definedOnly<ServicePatch>({
+/** PATCH /api/projects/[id]. `null` clears description and inline overrides. */
+export function parseProjectPatch(body: JsonBody): ProjectPatch {
+	const patch = definedOnly<ProjectPatch>({
 		...parseInlineConfigBody(body),
 		allowedModels: checkedModelPatterns(optionalStringArray(body, 'allowedModels')),
 		name: body.name === undefined ? undefined : requiredString(body, 'name').trim(),
 		type: body.type === undefined ? undefined : requiredString(body, 'type').trim(),
 		description: optionalString(body, 'description'),
-		policyId: optionalUuid(body, 'policyId'),
-		providerSecretId: optionalUuid(body, 'providerSecretId')
+		teamId: optionalUuid(body, 'teamId', { nullable: false })
 	});
 	requireSomeField(patch);
 	return patch;

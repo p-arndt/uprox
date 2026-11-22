@@ -9,8 +9,8 @@ import {
 	scopeLabel,
 	scopeSelectionError,
 	scopesForBundle
-} from '$lib/scopes';
-import { ENDPOINTS } from '$lib/server/gateway/endpoints';
+} from '#lib/scopes.ts';
+import { ENDPOINTS } from '#lib/server/gateway/endpoints.ts';
 
 describe('SCOPE_INFO', () => {
 	it('labels and describes every scope', () => {

@@ -1,19 +1,19 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
-import { auth } from '$lib/server/auth';
+import { auth } from '#lib/server/auth.ts';
 import { APIError } from 'better-auth/api';
 import {
 	getEnabledProviders,
 	getOidcConfig,
 	isEmailAuthEnabled,
 	safeRedirect
-} from '$lib/server/auth-config';
+} from '#lib/server/auth-config.ts';
 import {
 	acceptInvitation,
 	findInvitation,
 	invitationProblem,
 	type InvitationProblem
-} from '$lib/server/members';
+} from '#lib/server/members.ts';
 
 const invalidReasons: Record<InvitationProblem, string> = {
 	missing: 'This invitation could not be found.',
@@ -147,6 +147,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { message: 'Could not start SSO sign-in.' });
 		}
-		redirect(302, res.url);
+		// The authorization URL comes from better-auth's OIDC discovery, not from the request.
+		redirect(302, res.url, { external: true });
 	}
 };

@@ -1,9 +1,11 @@
-/** Load data and form parsing shared by the service list and detail pages. */
-import { knownModelIds, listPolicies } from '$lib/server/policies';
-import { listProviderSecrets } from '$lib/server/provider-secrets';
-import { inlineFromForm } from '$lib/server/parse-config';
-import { PROVIDERS } from '$lib/server/providers';
-import { getSettings } from '$lib/server/settings';
+/** Load data and form parsing shared by the project list and detail pages. */
+import { knownModelIds, listTemplates } from '#lib/server/templates.ts';
+import { listProviderSecrets } from '#lib/server/provider-secrets.ts';
+import { inlineFromForm } from '#lib/server/parse-config.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import type { Visibility } from '#lib/server/usage-queries/predicates.ts';
 
 type Secret = Awaited<ReturnType<typeof listProviderSecrets>>[number];
 
@@ -13,18 +15,19 @@ export function secretLabel(s: Pick<Secret, 'provider' | 'label' | 'hint'>) {
 }
 
 /**
- * Everything service-form.svelte needs besides the values themselves, plus the
+ * Everything project-form.svelte needs besides the values themselves, plus the
  * raw secret list so a page can name a pinned key server-side (the picker omits
  * single-key providers, so it can't be used for that lookup).
  */
-export async function serviceFormOptions() {
-	const [policies, secrets, settings, modelSuggestions] = await Promise.all([
-		listPolicies(),
+export async function projectFormOptions(visible: Visibility | null) {
+	const [templates, secrets, settings, modelSuggestions, teams] = await Promise.all([
+		listTemplates(),
 		listProviderSecrets(),
 		getSettings(),
-		knownModelIds()
+		knownModelIds(),
+		listTeams(visible)
 	]);
-	// Options for the per-service "upstream key" picker. Only meaningful where a
+	// Options for the per-project "upstream key" picker. Only meaningful where a
 	// provider has more than one key (e.g. several Azure resources); single-key
 	// providers route automatically, so we leave them out to keep the list short.
 	const counts = new Map<string, number>();
@@ -39,7 +42,9 @@ export async function serviceFormOptions() {
 			hint: s.hint
 		}));
 	return {
-		policies,
+		templates,
+		// the teams the caller can see; the form offers the ones they may manage
+		teams: teams.map((t) => ({ id: t.id, name: t.name })),
 		providerSecrets,
 		secrets,
 		providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, label: p.label })),
@@ -53,13 +58,21 @@ export async function serviceFormOptions() {
 	};
 }
 
-/** The create/update payload of a submitted service form, minus the (validated) name. */
-export function serviceFromForm(data: FormData) {
+/** The payload of a submitted environment form, minus the (validated) name and slug. */
+export function environmentFromForm(data: FormData) {
+	return {
+		providerSecretId: data.get('providerSecretId')?.toString() || null,
+		...inlineFromForm(data, { includeModels: true })
+	};
+}
+
+/** The create/update payload of a submitted project form, minus the (validated) name. */
+export function projectFromForm(data: FormData) {
 	return {
 		type: data.get('type')?.toString() || 'app',
 		description: data.get('description')?.toString() || null,
-		policyId: data.get('policyId')?.toString() || null,
-		providerSecretId: data.get('providerSecretId')?.toString() || null,
+		// absent when the team picker is hidden (one team), so the caller's default applies
+		teamId: data.get('teamId')?.toString() || undefined,
 		...inlineFromForm(data, { includeModels: true })
 	};
 }

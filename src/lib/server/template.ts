@@ -1,13 +1,13 @@
-import type { ResolvedToken } from '$lib/server/tokens';
+import type { ResolvedToken } from '#lib/server/tokens.ts';
 
-export interface PolicyRequest {
+export interface TemplateRequest {
 	provider: string;
 	model: string;
 	/** scope the request needs, e.g. "chat" | "responses" | "embeddings" | "models" */
 	scope: string;
 }
 
-export type PolicyResult = { allow: true } | { allow: false; reason: string };
+export type TemplateResult = { allow: true } | { allow: false; reason: string };
 
 /**
  * Match a model name against an allowlist of patterns. A trailing "*" is a
@@ -24,11 +24,11 @@ export function modelAllowed(patterns: string[], model: string): boolean {
 }
 
 /**
- * The policy engine. Decides whether a resolved token may perform a given
+ * The template engine. Decides whether a resolved token may perform a given
  * gateway request against its effective config. Rules, in order:
  *   1. token scopes — empty means "all scopes"
  *   2. provider allowlists — the provider must appear in EVERY non-empty list
- *      contributed by the layers (token/preset/service/service-preset)
+ *      contributed by the layers (token/environment/project/team)
  *   3. model allowlists — same intersection, with trailing "*" prefix globs
  *
  * The allowlists are pre-merged into `effective.providerLists` / `modelLists`
@@ -36,7 +36,7 @@ export function modelAllowed(patterns: string[], model: string): boolean {
  * An empty `req.model` (e.g. the provider-only probe the /v1/models listing
  * makes) skips the model rules — there is no model to constrain.
  */
-export function evaluatePolicy(token: ResolvedToken, req: PolicyRequest): PolicyResult {
+export function evaluateTemplate(token: ResolvedToken, req: TemplateRequest): TemplateResult {
 	// 1. scope check
 	if (token.scopes.length > 0 && !token.scopes.includes(req.scope)) {
 		return { allow: false, reason: `token is not scoped for "${req.scope}"` };

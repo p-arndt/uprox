@@ -15,8 +15,10 @@
  * Pending promises are cached, so concurrent requests for the same key share
  * one query; a rejected load is evicted so the next request retries.
  */
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
+import type { Visibility } from '#lib/permissions.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import type { UsageNarrow } from '#lib/server/usage-queries/predicates.ts';
 
 export const CLOSED_WINDOW_TTL_MS = 10 * 60_000;
 export const ROLLING_WINDOW_TTL_MS = 30_000;
@@ -111,8 +113,10 @@ export function cacheWindow(
 export function usageCacheKey(parts: {
 	query: string;
 	window: CacheWindow;
-	serviceId?: string;
-	tokenId?: string;
+	/** the scope the query is narrowed to; a scoped result must never serve another scope */
+	narrow?: UsageNarrow;
+	/** the teams the reader may see (null = all); a member's result must not serve an admin */
+	visible?: Visibility | null;
 	dim?: string;
 	filters?: UsageFilter[];
 	bucket?: string;
@@ -125,8 +129,11 @@ export function usageCacheKey(parts: {
 	return JSON.stringify([
 		parts.query,
 		parts.window.id,
-		parts.serviceId ?? null,
-		parts.tokenId ?? null,
+		parts.narrow?.teamId ?? null,
+		parts.narrow?.environmentId ?? null,
+		parts.narrow?.projectId ?? null,
+		parts.narrow?.tokenId ?? null,
+		parts.visible == null ? 'all' : [...parts.visible.teamIds].sort(),
 		parts.dim ?? null,
 		filters,
 		parts.bucket ?? null,

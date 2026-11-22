@@ -1,22 +1,18 @@
 <script lang="ts">
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import PolicyForm, {
-		type PolicyFormValues
-	} from '$lib/features/policies/components/policy-form.svelte';
-	import { editDescription, type PolicyUsage } from './policy-display';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import TemplateForm, {
+		type TemplateFormValues
+	} from '#lib/features/templates/components/template-form.svelte';
 
 	let {
 		editing,
-		usage,
 		providers,
 		modelSuggestions,
 		message,
 		onClose
 	}: {
-		/** the preset being edited, or null when the dialog is closed */
-		editing: PolicyFormValues | null;
-		/** who uses the preset, so the description says who a change reaches */
-		usage: PolicyUsage;
+		/** the template being edited, or null when the dialog is closed */
+		editing: TemplateFormValues | null;
 		providers: { id: string; label: string }[];
 		modelSuggestions: string[];
 		/** the update action's error, shown inline while this dialog is open */
@@ -28,16 +24,16 @@
 <EntityDialog
 	open={editing !== null}
 	{onClose}
-	title="Edit preset"
-	description={editDescription(usage)}
+	title="Edit template"
+	description="Forms that applied this template keep the values they copied. Only forms applied from now on see this change."
 	class="max-h-[88vh] overflow-y-auto sm:max-w-lg"
 >
 	{#if editing}
 		{#key editing.id}
-			<PolicyForm
+			<TemplateForm
 				{providers}
 				action="?/update"
-				submitLabel="Save preset"
+				submitLabel="Save template"
 				idPrefix="edit"
 				values={editing}
 				{modelSuggestions}

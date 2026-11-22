@@ -1,6 +1,6 @@
 /**
  * Exact-match response cache for the gateway. Caching is enabled by a non-zero
- * TTL (instance-wide default, overridable per policy) and applies to chat
+ * TTL (instance-wide default, overridable per template) and applies to chat
  * completions, embeddings, and the Responses API — streamed or buffered.
  * Entries are shared
  * instance-wide and keyed by a hash of the upstream target plus a
@@ -18,10 +18,10 @@
  * model instead of replaying one stored answer.
  */
 import { and, eq, gt, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { responseCache } from '$lib/server/db/schema';
-import { sha256 } from '$lib/server/crypto';
-import { isRecord } from '$lib/server/json';
+import { db } from '#lib/server/db/index.ts';
+import { responseCache } from '#lib/server/db/schema.ts';
+import { sha256 } from '#lib/server/crypto.ts';
+import { isRecord } from '#lib/server/json.ts';
 
 /**
  * Top-level request fields that don't affect the model's output, so they're

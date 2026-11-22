@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { PROVIDERS, type ProviderDef } from '$lib/server/providers';
+import { PROVIDERS, type ProviderDef } from '#lib/server/providers.ts';
 import {
 	connectionTestRequest,
 	testProviderConnection,
 	upstreamErrorMessage
-} from '$lib/server/provider-connection';
+} from '#lib/server/provider-connection.ts';
 
 describe('connectionTestRequest', () => {
 	it('lists models on the static base URL with the provider auth header', () => {

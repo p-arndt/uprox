@@ -1,14 +1,14 @@
 <script lang="ts">
-	import UsageGroupByPicker from '$lib/features/usage/components/usage-group-by-picker.svelte';
-	import UsageFilterPicker from '$lib/features/usage/components/usage-filter-picker.svelte';
-	import UsageFilterPills from '$lib/features/usage/components/usage-filter-pills.svelte';
+	import UsageGroupByPicker from '#lib/features/usage/components/usage-group-by-picker.svelte';
+	import UsageFilterPicker from '#lib/features/usage/components/usage-filter-picker.svelte';
+	import UsageFilterPills from '#lib/features/usage/components/usage-filter-pills.svelte';
 	import {
 		USAGE_DIMENSIONS,
 		FILTERABLE_DIMENSIONS,
 		type UsageDimension,
 		type UsageFilter,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
+	} from '#lib/features/usage/group.ts';
 
 	// "Group by" + "Add filter", both as fixed-width dropdowns so the command row
 	// keeps its shape no matter how many dimensions a page allows. Both live in
@@ -31,7 +31,7 @@
 		/** the options are still streaming in */
 		optionsPending?: boolean;
 		/** which dimensions this page allows; a scoped page hides the ones that
-		 *  would collapse to a single row (service, on a service-detail page) */
+		 *  would collapse to a single row (project, on a project-detail page) */
 		dimensions: readonly UsageDimension[];
 		onGroupBy: (dim: UsageDimension) => void;
 		onFilters: (next: UsageFilter[]) => void;
@@ -46,7 +46,7 @@
 <div class="flex flex-wrap items-center gap-2">
 	<UsageGroupByPicker {groupBy} {dims} {onGroupBy} />
 	<!-- the value list defaults to whatever this page actually allows rather
-	     than a hard-coded 'service' -->
+	     than a hard-coded 'project' -->
 	<UsageFilterPicker
 		{filters}
 		{options}

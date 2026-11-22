@@ -1,45 +1,58 @@
-import { modelPatternsError } from '$lib/model-patterns';
+import { modelPatternsError } from '#lib/model-patterns.ts';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { requireOrg, requirePermission } from '$lib/server/org';
-import { listTokens, createToken } from '$lib/server/tokens-admin';
+import { requireOrg } from '#lib/server/org.ts';
+import { visibilityOf } from '#lib/permissions.ts';
+import {
+	listTokens,
+	createToken,
+	tokenDailyRequests,
+	TokenTargetError
+} from '#lib/server/tokens-admin.ts';
 import {
 	deleteTokenAction,
 	expiryFromForm,
 	revealTokenAction,
 	revokeTokenAction,
+	rotateTokenAction,
 	updateTokenAction
-} from '$lib/server/token-actions';
-import { listServices } from '$lib/server/services';
-import { knownModelIds, listPolicies } from '$lib/server/policies';
-import { getSettings } from '$lib/server/settings';
-import { inlineFromForm, splitList } from '$lib/server/parse-config';
-import { isOn } from '$lib/server/form';
-import { PROVIDERS } from '$lib/server/providers';
+} from '#lib/server/token-actions.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import { SANDBOX_CHOICE } from '#lib/features/tokens/token-helpers.ts';
+import { listEnvironmentsForProjects } from '#lib/server/environments.ts';
+import { knownModelIds, listTemplates } from '#lib/server/templates.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { inlineFromForm, splitList } from '#lib/server/parse-config.ts';
+import { isOn } from '#lib/server/form.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 export const load: PageServerLoad = async (event) => {
-	await requireOrg(event);
-	const [tokens, services, policies, settings] = await Promise.all([
-		listTokens(),
-		listServices(),
-		listPolicies(),
+	const actor = await requireOrg(event);
+	const visible = visibilityOf(actor);
+	const { scope } = await event.parent();
+	const [tokens, projects, teams, templates, settings] = await Promise.all([
+		listTokens(visible, scope),
+		listProjects(visible),
+		listTeams(visible),
+		listTemplates(),
 		getSettings()
 	]);
-	// drives the default state of the "allow re-copying" checkbox in the create form
-	// the service's preset still applies to tokens without their own, so the row names it
-	const presetNames = new Map(policies.map((p) => [p.id, p.name]));
-	const servicePresets = new Map(
-		services.map((s) => [s.id, s.policyId ? (presetNames.get(s.policyId) ?? null) : null])
-	);
+	const environments = await listEnvironmentsForProjects(projects.map((p) => p.id));
 	return {
-		tokens: tokens.map((t) => ({
-			...t,
-			servicePolicyName: servicePresets.get(t.serviceId) ?? null
-		})),
-		services,
-		policies,
+		tokens,
+		// gateway requests per token over the last 7 days, for the row sparklines
+		requestDaily: await tokenDailyRequests(tokens.map((t) => t.id)),
+		projects,
+		teams: teams.map((t) => ({ id: t.id, name: t.name })),
+		// the scope switcher's pick, which the create dialog starts on
+		scope,
+		environments,
+		templates,
 		providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, label: p.label })),
 		recopyDefault: settings.tokensRecopyableDefault,
+		// the lifetime of a sandbox token; undefined when sandboxes are off
+		sandboxDays: settings.sandboxEnabled ? settings.sandboxTokenTtlDays : undefined,
 		// the bottom of the cascade, so the token forms can show what blank fields inherit
 		modelSuggestions: await knownModelIds(),
 		defaults: {
@@ -52,10 +65,14 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	create: async (event) => {
-		const { userId } = await requirePermission(event, 'tokens:manage');
+		const actor = await requireOrg(event);
 		const data = await event.request.formData();
-		// blank/absent = let createToken drop the token into the Default service
-		const serviceId = data.get('serviceId')?.toString() || undefined;
+		// blank/absent = let createToken drop the token into the Default project
+		const choice = data.get('projectId')?.toString() || undefined;
+		const sandbox = choice === SANDBOX_CHOICE;
+		const projectId = sandbox ? undefined : choice;
+		// blank = the project's default environment (createToken resolves it)
+		const environmentId = data.get('environmentId')?.toString() || undefined;
 		const name = data.get('name')?.toString().trim();
 		if (!name) return fail(400, { action: 'create' as const, message: 'Name is required' });
 
@@ -63,20 +80,20 @@ export const actions: Actions = {
 		const allowedModels = splitList(data.get('allowedModels'));
 		const modelsError = modelPatternsError(allowedModels);
 		if (modelsError) return fail(400, { action: 'create' as const, message: modelsError });
-		// blank = no token preset; the service's preset (if any) still applies
-		const policyId = data.get('policyId')?.toString() || null;
-		const expiresAt = expiryFromForm(data.get('expiresInDays')) ?? null;
+		// undefined (blank) lets createToken apply the sandbox lifetime or no expiry
+		const expiresAt = expiryFromForm(data.get('expiresInDays'));
 		// checkbox: present only when ticked. When on, the raw token is stored
 		// encrypted so it can be revealed/copied again later.
 		const recopyable = isOn(data.get('recopyable'));
 
 		try {
-			const { plaintext } = await createToken(userId, {
-				serviceId,
+			const { plaintext } = await createToken(actor, {
+				projectId,
+				sandbox,
+				environmentId,
 				name,
 				scopes,
 				allowedModels,
-				policyId,
 				expiresAt,
 				recopyable,
 				...inlineFromForm(data)
@@ -84,6 +101,9 @@ export const actions: Actions = {
 			// shown immediately; recoverable later only if recopyable was set
 			return { action: 'create' as const, created: { name, plaintext, recopyable } };
 		} catch (err) {
+			if (err instanceof TokenTargetError && err.reason === 'forbidden') {
+				return fail(403, { action: 'create' as const, message: err.message });
+			}
 			return fail(400, {
 				action: 'create' as const,
 				message: err instanceof Error ? err.message : 'Failed to create token'
@@ -91,6 +111,7 @@ export const actions: Actions = {
 		}
 	},
 	reveal: (event) => revealTokenAction(event),
+	rotate: (event) => rotateTokenAction(event),
 	update: (event) => updateTokenAction(event),
 	revoke: (event) => revokeTokenAction(event),
 	delete: (event) => deleteTokenAction(event)
