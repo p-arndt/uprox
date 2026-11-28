@@ -133,7 +133,11 @@ export function usageCacheKey(parts: {
 		parts.narrow?.environmentId ?? null,
 		parts.narrow?.projectId ?? null,
 		parts.narrow?.tokenId ?? null,
-		parts.visible == null ? 'all' : [...parts.visible.teamIds].sort(),
+		// the user id selects the caller's own sandbox rows, so two members of the
+		// same teams must not share an entry
+		parts.visible == null
+			? 'all'
+			: [[...parts.visible.teamIds].sort(), parts.visible.userId ?? null],
 		parts.dim ?? null,
 		filters,
 		parts.bucket ?? null,

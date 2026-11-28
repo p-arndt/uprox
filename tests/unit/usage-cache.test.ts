@@ -162,4 +162,11 @@ describe('usageCacheKey', () => {
 		]);
 		expect(keys.size).toBe(11);
 	});
+
+	it("keeps one member's sandbox rows out of another member's cache entry", () => {
+		const base = { query: 'totals', window };
+		const alice = usageCacheKey({ ...base, visible: { teamIds: ['t'], userId: 'alice' } });
+		const bob = usageCacheKey({ ...base, visible: { teamIds: ['t'], userId: 'bob' } });
+		expect(alice).not.toBe(bob);
+	});
 });
