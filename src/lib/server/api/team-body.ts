@@ -15,11 +15,20 @@ import {
 import { parseInlineConfigBody } from '#lib/server/api/inline-config-body.ts';
 import { badRequest } from '#lib/server/api/errors.ts';
 
-/** POST /api/teams. The name is required; limits and flags are optional. */
+/** `department`: a string, or null to clear it; absent leaves it unchanged. */
+function optionalDepartment(body: JsonBody): string | null | undefined {
+	const v = body.department;
+	if (v === undefined || v === null) return v;
+	if (typeof v !== 'string') throw badRequest('department must be a string or null', 'department');
+	return v;
+}
+
+/** POST /api/teams. The name is required; department, limits and flags are optional. */
 export function parseTeamCreate(body: JsonBody): TeamInput {
 	return {
 		...parseInlineConfigBody(body),
 		name: requiredString(body, 'name').trim(),
+		department: optionalDepartment(body),
 		membersCanCreateTokens: optionalBoolean(body, 'membersCanCreateTokens', { nullable: false }),
 		membersCanManageProjects: optionalBoolean(body, 'membersCanManageProjects', { nullable: false })
 	};
@@ -30,6 +39,7 @@ export function parseTeamPatch(body: JsonBody): TeamPatch {
 	const patch = definedOnly<TeamPatch>({
 		...parseInlineConfigBody(body),
 		name: body.name === undefined ? undefined : requiredString(body, 'name').trim(),
+		department: optionalDepartment(body),
 		membersCanCreateTokens: optionalBoolean(body, 'membersCanCreateTokens', { nullable: false }),
 		membersCanManageProjects: optionalBoolean(body, 'membersCanManageProjects', { nullable: false })
 	});

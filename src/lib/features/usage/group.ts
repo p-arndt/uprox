@@ -11,6 +11,8 @@
 
 /** The dimensions traffic can be sliced by. Order is the order rendered. */
 export const USAGE_DIMENSIONS = [
+	{ key: 'department', label: 'Department', plural: 'Departments' },
+	{ key: 'team', label: 'Team', plural: 'Teams' },
 	{ key: 'project', label: 'Project', plural: 'Projects' },
 	{ key: 'model', label: 'Model', plural: 'Models' },
 	{ key: 'provider', label: 'Provider', plural: 'Providers' },

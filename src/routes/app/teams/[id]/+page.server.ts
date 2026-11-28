@@ -7,6 +7,7 @@ import { can, isOrgAdmin, visibilityOf, type TeamRole } from '#lib/permissions.t
 import {
 	deleteTeam,
 	getTeam,
+	listDepartments,
 	listTeamMembers,
 	removeTeamMember,
 	setTeamMember,
@@ -34,22 +35,35 @@ export const load: PageServerLoad = async (event) => {
 	if (!team) error(404, 'Team not found');
 
 	const canManage = can(actor, 'team:manage', { teamId: team.id });
+	// the department is an org-wide reporting label, set by Org admins only
+	const canSetDepartment = isOrgAdmin(actor.role);
 	const monthStart = monthPeriod(new Date()).monthStart;
 	// a team page shows the team's own rows only, never anyone's sandbox
 	const teamOnly = { teamIds: [team.id], userId: null };
-	const [members, projects, tokens, usage, budgets, settings, modelSuggestions, templates, users] =
-		await Promise.all([
-			listTeamMembers(team.id),
-			listProjects(teamOnly),
-			countActiveTokensByProject(teamOnly),
-			orgUsageByProject({ key: 'this-month', start: monthStart }, teamOnly),
-			orgBudgetStatus(teamOnly),
-			getSettings(),
-			knownModelIds(),
-			listTemplates(),
-			// the picker only matters to people who can change the team
-			canManage ? listMembers() : Promise.resolve([])
-		]);
+	const [
+		members,
+		projects,
+		tokens,
+		usage,
+		budgets,
+		settings,
+		modelSuggestions,
+		templates,
+		users,
+		departments
+	] = await Promise.all([
+		listTeamMembers(team.id),
+		listProjects(teamOnly),
+		countActiveTokensByProject(teamOnly),
+		orgUsageByProject({ key: 'this-month', start: monthStart }, teamOnly),
+		orgBudgetStatus(teamOnly),
+		getSettings(),
+		knownModelIds(),
+		listTemplates(),
+		// the picker only matters to people who can change the team
+		canManage ? listMembers() : Promise.resolve([]),
+		canSetDepartment ? listDepartments() : Promise.resolve([])
+	]);
 
 	const spend = spendByProjectId(usage);
 	const memberIds = new Set(members.map((m) => m.userId));
@@ -79,6 +93,8 @@ export const load: PageServerLoad = async (event) => {
 			: null,
 		canManage,
 		canDelete: isOrgAdmin(actor.role),
+		canSetDepartment,
+		departments,
 		providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, label: p.label })),
 		templates,
 		modelSuggestions,
@@ -94,11 +110,18 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	rename: async (event) => {
-		const { team } = await requireTeamAccess(event, event.params.id, 'team:manage');
+		const { actor, team } = await requireTeamAccess(event, event.params.id, 'team:manage');
 		const data = await event.request.formData();
 		const name = data.get('name')?.toString().trim();
 		if (!name) return fail(400, { action: 'rename', message: 'Name is required' });
-		await updateTeam(team.id, { name });
+		const department = data.get('department');
+		// team admins see the field read-only; only an Org admin's post changes it
+		await updateTeam(team.id, {
+			name,
+			...(department !== null && isOrgAdmin(actor.role)
+				? { department: department.toString() }
+				: {})
+		});
 		return { action: 'rename', success: true };
 	},
 	updateLimits: async (event) => {

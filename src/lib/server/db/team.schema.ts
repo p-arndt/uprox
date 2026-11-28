@@ -12,6 +12,10 @@ export const team = pgTable('team', {
 	name: text('name').notNull(),
 	// lowercase [a-z0-9-], unique across the instance
 	slug: text('slug').notNull().unique(),
+	// Free-text grouping label (department, business unit, cost center) for
+	// reporting only: costs can be grouped and filtered by it. Carries no rights,
+	// limits or budget. NULL = no department. Set by Org admins.
+	department: text('department'),
 	// ---- inline limits & access (NULL = inherit the org default), same fields as a project ----
 	allowedProviders: text('allowed_providers').array(),
 	allowedModels: text('allowed_models').array(),

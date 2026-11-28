@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
 import { requireOrgApi, requirePermission } from '#lib/server/org.ts';
 import { requireTeamAccess } from '#lib/server/access.ts';
-import { visibilityOf } from '#lib/permissions.ts';
+import { can, visibilityOf } from '#lib/permissions.ts';
 import { deleteTeam, getTeam, updateTeam } from '#lib/server/teams.ts';
 import { ApiError, apiHandler, notFound } from '#lib/server/api/errors.ts';
 import { pathId, readJson } from '#lib/server/api/fields.ts';
@@ -15,11 +15,18 @@ export const GET: RequestHandler = apiHandler(async (event) => {
 	return Response.json(team);
 });
 
-/** Rename a team or change its limits and flags. Team admins and Org admins. */
+/**
+ * Rename a team or change its limits and flags. Team admins and Org admins; the
+ * department is an org-wide reporting label, so only Org admins change it.
+ */
 export const PATCH: RequestHandler = apiHandler(async (event) => {
 	const id = pathId(event.params.id);
-	await requireTeamAccess(event, id, 'team:manage');
-	const row = await updateTeam(id, parseTeamPatch(await readJson(event.request)));
+	const { actor } = await requireTeamAccess(event, id, 'team:manage');
+	const patch = parseTeamPatch(await readJson(event.request));
+	if (patch.department !== undefined && !can(actor, 'teams:admin')) {
+		throw new ApiError(403, "Only Org admins can change a team's department");
+	}
+	const row = await updateTeam(id, patch);
 	if (!row) throw notFound('Team not found');
 	return Response.json(row);
 });

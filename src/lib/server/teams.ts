@@ -32,6 +32,7 @@ export async function listTeams(visible: Visibility | null) {
 			id: team.id,
 			name: team.name,
 			slug: team.slug,
+			department: team.department,
 			membersCanCreateTokens: team.membersCanCreateTokens,
 			membersCanManageProjects: team.membersCanManageProjects,
 			dailyBudgetUsd: team.dailyBudgetUsd,
@@ -103,8 +104,29 @@ export async function teamSlugTaken(slug: string, exceptId?: string): Promise<bo
 	return !!row;
 }
 
+/**
+ * A department label as stored: trimmed, inner whitespace collapsed, at most 80
+ * characters; blank means none. Free text, so "Finance" and "finance " land in
+ * one group.
+ */
+export function normalizeDepartment(value: string | null | undefined): string | null {
+	const v = (value ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+	return v === '' ? null : v;
+}
+
+/** Every department label in use on a live team, sorted, for the picker. */
+export async function listDepartments(): Promise<string[]> {
+	const rows = await db
+		.selectDistinct({ department: team.department })
+		.from(team)
+		.where(and(isNull(team.deletedAt), sql`${team.department} is not null`))
+		.orderBy(asc(team.department));
+	return rows.map((r) => r.department).filter((d): d is string => d !== null);
+}
+
 export interface TeamInput extends InlineConfigInput {
 	name: string;
+	department?: string | null;
 	membersCanCreateTokens?: boolean;
 	membersCanManageProjects?: boolean;
 }
@@ -119,6 +141,7 @@ export async function createTeam(input: TeamInput) {
 		.values({
 			name: input.name.trim(),
 			slug,
+			department: normalizeDepartment(input.department),
 			membersCanCreateTokens: input.membersCanCreateTokens ?? true,
 			membersCanManageProjects: input.membersCanManageProjects ?? false,
 			...inlineConfigColumns(input)
@@ -130,14 +153,17 @@ export async function createTeam(input: TeamInput) {
 
 export interface TeamPatch extends InlineConfigInput {
 	name?: string;
+	/** null clears it; changing it is for Org admins (see the routes) */
+	department?: string | null;
 	membersCanCreateTokens?: boolean;
 	membersCanManageProjects?: boolean;
 }
 
-/** Update a live team's name, flags and limits. The slug is fixed at creation. */
+/** Update a live team's name, department, flags and limits. The slug is fixed at creation. */
 export async function updateTeam(id: string, patch: TeamPatch) {
 	const set: Record<string, unknown> = inlineConfigColumns(patch);
 	if (patch.name !== undefined) set.name = patch.name.trim();
+	if (patch.department !== undefined) set.department = normalizeDepartment(patch.department);
 	if (patch.membersCanCreateTokens !== undefined) {
 		set.membersCanCreateTokens = patch.membersCanCreateTokens;
 	}

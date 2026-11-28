@@ -35,7 +35,7 @@
 		if (!form) return;
 		if (form.success && form.action === 'rename') {
 			renameOpen = false;
-			toast.success('Team renamed');
+			toast.success('Team updated');
 		} else if (form.message && form.action === 'delete') {
 			toast.error(form.message);
 		}
@@ -54,7 +54,8 @@
 <PageShell width="wide">
 	<DetailHeader icon={UsersRound} eyebrow="Team" title={data.team.name}>
 		{#snippet meta()}
-			{memberCountLabel(memberCount)} · {projectCount}
+			{#if data.team.department}{data.team.department} ·
+			{/if}{memberCountLabel(memberCount)} · {projectCount}
 			{projectCount === 1 ? 'project' : 'projects'} · created
 			<time
 				datetime={new Date(data.team.createdAt).toISOString()}
@@ -187,7 +188,7 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
 				<Button variant="outline" onclick={() => (renameOpen = true)}>
-					<Pencil class="size-4" /> Rename
+					<Pencil class="size-4" /> Edit name and department
 				</Button>
 				{#if data.canDelete && projectCount === 0}
 					<ConfirmAction
@@ -223,9 +224,10 @@
 	<Dialog.Root bind:open={renameOpen}>
 		<Dialog.Content class="sm:max-w-md">
 			<Dialog.Header>
-				<Dialog.Title>Rename team</Dialog.Title>
+				<Dialog.Title>Edit team</Dialog.Title>
 				<Dialog.Description
-					>The name shows up in lists, budgets and the project picker.</Dialog.Description
+					>The name shows up in lists, budgets and the project picker. The department groups teams
+					in Costs.</Dialog.Description
 				>
 			</Dialog.Header>
 			<form
@@ -244,11 +246,32 @@
 					<Label for="team-rename">Name</Label>
 					<Input id="team-rename" name="name" value={data.team.name} required />
 				</div>
+				<div class="space-y-2">
+					<Label for="team-department">Department</Label>
+					{#if data.canSetDepartment}
+						<Input
+							id="team-department"
+							name="department"
+							value={data.team.department ?? ''}
+							placeholder="None"
+							list="team-departments"
+							autocomplete="off"
+						/>
+						<datalist id="team-departments">
+							{#each data.departments as d (d)}<option value={d}></option>{/each}
+						</datalist>
+						<p class="text-xs text-muted-foreground">Leave empty for none.</p>
+					{:else}
+						<p id="team-department" class="text-sm text-muted-foreground">
+							{data.team.department ?? 'None'} · set by an Org admin
+						</p>
+					{/if}
+				</div>
 				<FormError message={renameError} />
 				<Dialog.Footer>
 					<Button type="submit" disabled={renamePending}>
 						{#if renamePending}<Spinner />{/if}
-						Save name
+						Save
 					</Button>
 				</Dialog.Footer>
 			</form>

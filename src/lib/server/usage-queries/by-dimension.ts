@@ -141,6 +141,9 @@ export async function orgUsageByDimension(
 function fallbackLabel(dim: UsageDimension, key: string): string {
 	if (key === OTHERS_KEY) return 'Others';
 	if (key !== NULL_VALUE) return key;
+	// gateway rows without a team come from personal sandboxes
+	if (dim === 'team') return 'Sandboxes';
+	if (dim === 'department') return 'No department';
 	if (dim === 'project') return 'Deleted project';
 	if (dim === 'token') return 'Revoked token';
 	if (dim === 'model') return 'No model';

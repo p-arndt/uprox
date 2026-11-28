@@ -74,6 +74,7 @@ limits and budgets sit between the org defaults and the project in the limits ca
 | Field                      | Type                                | Notes                                               |
 | -------------------------- | ----------------------------------- | --------------------------------------------------- |
 | `name`                     | string                              | required on create; the slug is derived from it     |
+| `department`               | string \| null                      | reporting label only (Costs group-by); Org admins   |
 | `membersCanCreateTokens`   | boolean                             | plain members may create tokens (default `true`)    |
 | `membersCanManageProjects` | boolean                             | plain members may manage projects (default `false`) |
 | inline limits              | see [Inline limits](#inline-limits) | the team layer of the cascade                       |
@@ -93,7 +94,8 @@ One visible team, or `404`.
 
 ### `PATCH /api/teams/:id` (`team:manage`)
 
-Renames the team, changes its flags or its limits. `name` cannot be blank. `null` clears an inline
+Renames the team, changes its flags or its limits. `name` cannot be blank. Changing `department`
+needs an Org admin (`403` otherwise); `null` or `""` clears it. `null` clears an inline
 limit. The slug never changes.
 
 ### `DELETE /api/teams/:id` (`teams:admin`)

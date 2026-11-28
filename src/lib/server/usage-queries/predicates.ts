@@ -1,6 +1,6 @@
 /** The shared usage predicate and the dimension to column mapping. */
 import { gte, lt, sql, type SQL } from 'drizzle-orm';
-import { project, machineToken, auditLog } from '#lib/server/db/schema.ts';
+import { project, machineToken, auditLog, team } from '#lib/server/db/schema.ts';
 import { inVisibleAudit } from '#lib/server/visibility.ts';
 import type { Visibility } from '#lib/permissions.ts';
 import type { ResolvedRange } from '#lib/features/usage/range.ts';
@@ -86,6 +86,17 @@ export const DIMENSION_SQL: Record<
 	SqlDimension,
 	{ value: ReturnType<typeof sql>; label: ReturnType<typeof sql>; hint?: ReturnType<typeof sql> }
 > = {
+	// A team's department as it is today (a label, not history): read through a
+	// correlated lookup so the expression needs no join and works in WHERE and in
+	// the series fold alike. The key is the label itself, so no label column.
+	department: {
+		value: sql`coalesce((select ${team.department} from ${team} where ${team.id} = ${auditLog.teamId}), ${NULL_VALUE})`,
+		label: sql`null::text`
+	},
+	team: {
+		value: sql`coalesce(${auditLog.teamId}::text, ${NULL_VALUE})`,
+		label: sql`max(${team.name})`
+	},
 	project: {
 		value: sql`coalesce(${auditLog.projectId}::text, ${NULL_VALUE})`,
 		label: sql`max(${project.name})`
@@ -127,6 +138,8 @@ export const DIMENSION_SQL: Record<
  * join. Empty fragments are a no-op when interpolated.
  */
 export const DIMENSION_JOIN: Record<SqlDimension, ReturnType<typeof sql>> = {
+	department: sql``,
+	team: sql`left join ${team} on ${team.id} = ${auditLog.teamId}`,
 	project: sql`left join ${project} on ${project.id} = ${auditLog.projectId}`,
 	token: sql`left join ${machineToken} on ${machineToken.id} = ${auditLog.tokenId}`,
 	model: sql``,

@@ -78,6 +78,24 @@
 								<Label for="team-create-name">Name</Label>
 								<Input id="team-create-name" name="name" placeholder="Platform" required />
 							</div>
+							<div class="space-y-2">
+								<Label for="team-create-department"
+									>Department <span class="text-muted-foreground">(optional)</span></Label
+								>
+								<Input
+									id="team-create-department"
+									name="department"
+									placeholder="Engineering"
+									list="team-departments"
+									autocomplete="off"
+								/>
+								<datalist id="team-departments">
+									{#each data.departments as d (d)}<option value={d}></option>{/each}
+								</datalist>
+								<p class="text-xs text-muted-foreground">
+									Groups teams in Costs. It carries no rights or budget.
+								</p>
+							</div>
 							<FormError message={createError} />
 							<Dialog.Footer>
 								<Button type="submit" disabled={pending}>
@@ -110,6 +128,7 @@
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>Name</Table.Head>
+						<Table.Head>Department</Table.Head>
 						<Table.Head data-numeric>Members</Table.Head>
 						<Table.Head data-numeric>Projects</Table.Head>
 						<Table.Head data-numeric>Spend this month</Table.Head>
@@ -128,6 +147,7 @@
 									{t.name}
 								</a>
 							</Table.Cell>
+							<Table.Cell class="text-muted-foreground">{t.department ?? '—'}</Table.Cell>
 							<Table.Cell data-numeric class="text-muted-foreground">
 								{memberCountLabel(t.memberCount)}
 							</Table.Cell>
