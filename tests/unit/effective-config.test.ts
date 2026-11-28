@@ -60,7 +60,7 @@ const resolve = (over: Partial<ResolveInput> = {}) =>
 		...over
 	});
 
-describe('scalar override cascade (first defined wins)', () => {
+describe('scalar limit cascade (strictest set value wins)', () => {
 	it('falls back to the instance default when nothing is set', () => {
 		const eff = resolve();
 		expect(eff.rateLimitPerMinute).toBe(0);
@@ -85,12 +85,57 @@ describe('scalar override cascade (first defined wins)', () => {
 		expect(eff.preferredProvider).toBe('azure');
 	});
 
-	it('treats an explicit 0 as a real override (unlimited), not "unset"', () => {
+	it('a token cannot lift an inherited rate limit with 0 (unlimited)', () => {
 		const eff = resolve({
 			token: tok({ rateLimitPerMinute: 0 }),
 			project: proj({ rateLimitPerMinute: 30 })
 		});
+		expect(eff.rateLimitPerMinute).toBe(30);
+	});
+
+	it('a token cannot raise an inherited rate limit', () => {
+		const eff = resolve({
+			token: tok({ rateLimitPerMinute: 10_000 }),
+			environment: env({ rateLimitPerMinute: 500 }),
+			team: proj({ rateLimitPerMinute: 60 }) as unknown as ResolveInput['team']
+		});
+		expect(eff.rateLimitPerMinute).toBe(60);
+	});
+
+	it('0 everywhere stays unlimited', () => {
+		const eff = resolve({
+			token: tok({ rateLimitPerMinute: 0 }),
+			project: proj({ rateLimitPerMinute: 0 })
+		});
 		expect(eff.rateLimitPerMinute).toBe(0);
+	});
+
+	it('a lower layer cannot turn the cache back on or lengthen its TTL', () => {
+		expect(
+			resolve({ token: tok({ cacheTtlSeconds: 3600 }), project: proj({ cacheTtlSeconds: 0 }) })
+				.cacheTtlSeconds
+		).toBe(0);
+		expect(
+			resolve({ token: tok({ cacheTtlSeconds: 3600 }), project: proj({ cacheTtlSeconds: 120 }) })
+				.cacheTtlSeconds
+		).toBe(120);
+	});
+
+	it('a layer may still set a TTL above the instance default (a default, not a ceiling)', () => {
+		expect(resolve({ project: proj({ cacheTtlSeconds: 600 }) }).cacheTtlSeconds).toBe(600);
+	});
+
+	it('names the layer that imposes the strictest limit', () => {
+		const eff = explainEffectiveConfig({
+			token: { ...tok({ rateLimitPerMinute: 0 }), name: 'ci-bot' },
+			project: { ...proj(), name: 'billing' },
+			team: { ...proj({ rateLimitPerMinute: 60 }), name: 'Platform' },
+			defaults
+		});
+		expect(eff.rateLimitPerMinute).toEqual({
+			value: 60,
+			source: { layer: 'team', name: 'Platform' }
+		});
 	});
 
 	it('cache TTL of 0 (force off) overrides the non-zero instance default', () => {

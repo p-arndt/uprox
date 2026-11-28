@@ -10,8 +10,13 @@
  *
  * Two field kinds behave differently:
  *
- *   • Scalar OVERRIDE (rate limit, cache TTL, preferred provider):
- *     the first layer that sets a value wins; lower layers are ignored.
+ *   • Scalar LIMITS (rate limit, cache TTL): the strictest value set on any
+ *     layer wins, so a lower layer can tighten but never loosen what it
+ *     inherits. For the rate limit 0 means unlimited and is the loosest value;
+ *     for the cache TTL 0 means off and is the strictest.
+ *
+ *   • Scalar PREFERENCE (preferred provider): routing, not a limit. The first
+ *     layer that sets a value wins; the provider allowlists still apply.
  *
  *   • Allowlist INTERSECTION (providers, models): every layer that sets a
  *     non-empty allowlist restricts further — a value must satisfy ALL of them.
@@ -113,6 +118,30 @@ function firstNumber(
 	return firstSourced(layers, (row) => num(pick(row)));
 }
 
+/**
+ * The strictest set value of a numeric limit across all layers, with the layer
+ * that imposes it (the most specific one on a tie). With `zeroIsUnlimited`, 0
+ * loses to any positive value; otherwise the smallest value wins outright.
+ */
+function strictestNumber(
+	layers: Layer[],
+	pick: (row: ConfigLayerRow) => string | number | null | undefined,
+	zeroIsUnlimited: boolean
+): Sourced<number> | undefined {
+	let best: Sourced<number> | undefined;
+	for (const l of layers) {
+		const v = num(pick(l.row));
+		if (v === undefined) continue;
+		const stricter = !best
+			? true
+			: zeroIsUnlimited
+				? v > 0 && (best.value === 0 || v < best.value)
+				: v < best.value;
+		if (stricter) best = { value: v, source: l.source };
+	}
+	return best;
+}
+
 /** Non-empty allowlists in cascade order (order is cosmetic — all apply). */
 function sourcedLists(
 	layers: Layer[],
@@ -146,7 +175,7 @@ export function explainEffectiveConfig(input: ExplainInput): ExplainedConfig {
 		source: { layer: 'project', name: input.project.name ?? null }
 	};
 	const teamLayer = layer('team', input.team);
-	// most specific first; the order decides the scalar overrides
+	// most specific first; the order decides the preferred provider and limit ties
 	const all = present([tokenLayer, environmentLayer, projectLayer, teamLayer]);
 	const instance: ConfigSource = { layer: 'instance', name: null };
 
@@ -157,11 +186,12 @@ export function explainEffectiveConfig(input: ExplainInput): ExplainedConfig {
 			value: null,
 			source: null
 		},
-		rateLimitPerMinute: firstNumber(all, (r) => r.rateLimitPerMinute) ?? {
+		rateLimitPerMinute: strictestNumber(all, (r) => r.rateLimitPerMinute, true) ?? {
 			value: 0,
 			source: null
 		},
-		cacheTtlSeconds: firstNumber(all, (r) => r.cacheTtlSeconds) ?? {
+		// the instance value is a default, not a ceiling: it applies only when no layer sets one
+		cacheTtlSeconds: strictestNumber(all, (r) => r.cacheTtlSeconds, false) ?? {
 			value: defaults.cacheTtlSeconds,
 			source: instance
 		},
