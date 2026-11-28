@@ -5,7 +5,6 @@ import { inVisibleAudit } from '#lib/server/visibility.ts';
 import type { Visibility } from '#lib/permissions.ts';
 import type { ResolvedRange } from '#lib/features/usage/range.ts';
 import { NULL_VALUE, type UsageDimension, type UsageFilter } from '#lib/features/usage/group.ts';
-import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
 
 /** What the caller may read; see visibilityOf. Every usage query takes one. */
 export type { Visibility } from '#lib/permissions.ts';
@@ -118,7 +117,7 @@ export const DIMENSION_SQL: Record<
 		// fallbackLabel's "Unpriced" instead of being called Standard, which would
 		// quietly park denials and errors in a real rate card.
 		label: sql`max(case ${auditLog.contextTier} when 'long' then 'Long context' when 'standard' then 'Standard' end)`,
-		hint: sql`max(case ${auditLog.contextTier} when 'long' then ${`from ${LONG_CONTEXT_MIN_PROMPT_TOKENS / 1000}K prompt tokens`}::text end)`
+		hint: sql`max(case ${auditLog.contextTier} when 'long' then ${'over the model’s long-context threshold'}::text end)`
 	}
 };
 

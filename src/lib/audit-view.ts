@@ -34,7 +34,9 @@ const VERBS: Record<string, string> = {
 	reveal: 'revealed',
 	promote: 'promoted',
 	rotate: 'rotated',
-	deny: 'denied'
+	deny: 'denied',
+	sync: 'synced',
+	backfill: 'backfilled'
 };
 
 /**

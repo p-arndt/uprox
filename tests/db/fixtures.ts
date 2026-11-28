@@ -9,7 +9,7 @@ export const defaultEnvironment = (projectId: string) =>
 	sql`(select "id" from "environment" where "project_id" = ${projectId} and "is_default")`;
 
 /**
- * The Default team the migration creates on every database (see 0023_teams). Test
+ * The Default team the migration creates on every database (see 0025_teams). Test
  * projects belong to it unless a test is about teams.
  */
 export async function defaultTeamId(): Promise<string> {

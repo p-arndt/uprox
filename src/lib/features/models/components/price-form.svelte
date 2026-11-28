@@ -5,12 +5,15 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import FormError from '#lib/components/form/form-error.svelte';
-	import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
+	import {
+		LONG_CONTEXT_MIN_PROMPT_TOKENS,
+		longThresholdLabel
+	} from '#lib/features/pricing/pricing.ts';
 
 	// Edits one model's rate card in place. A custom price posts to ?/update by id;
 	// a platform default posts to ?/create, which is how an override is born.
 
-	const longThresholdLabel = `${Math.round(LONG_CONTEXT_MIN_PROMPT_TOKENS / 1000)}k`;
+	const defaultThreshold = longThresholdLabel();
 
 	let {
 		action,
@@ -98,9 +101,23 @@
 
 	<div class="space-y-3 rounded-lg border p-3">
 		<p class="text-xs text-muted-foreground">
-			Long context (optional): these rates bill the whole request once its prompt reaches {longThresholdLabel}
-			tokens. Leave the input rate blank for a model with a single rate card.
+			Long context (optional): these rates bill the whole request once its prompt reaches the
+			threshold ({defaultThreshold} tokens unless set). Leave the input rate blank for a model with a
+			single rate card.
 		</p>
+		<div class="space-y-2">
+			<Label for="longMinPromptTokens-{model}">Threshold (prompt tokens)</Label>
+			<Input
+				id="longMinPromptTokens-{model}"
+				name="longMinPromptTokens"
+				type="number"
+				step="1"
+				min="1"
+				placeholder={String(LONG_CONTEXT_MIN_PROMPT_TOKENS)}
+				value={values.longMinPromptTokens ?? ''}
+				class="h-8 rounded-lg text-right"
+			/>
+		</div>
 		<div class="grid grid-cols-2 gap-4">
 			{@render rate('longInputPerMtok', 'Input $ / 1M', false)}
 			{@render rate('longOutputPerMtok', 'Output $ / 1M', false)}

@@ -1,5 +1,5 @@
 /**
- * Migration 0023_teams, run as shipped on a database that holds the pre-team data:
+ * Migration 0025_teams, run as shipped on a database that holds the pre-team data:
  * one owner, one admin, one member, a settings row with both member toggles on,
  * projects with limits and spend. The expectations are worked out by hand from the
  * fixture. The token's effective config is the same before and after the migration,
@@ -28,11 +28,11 @@ function journal(): { idx: number; tag: string }[] {
 	return raw.entries as { idx: number; tag: string }[];
 }
 
-describe('0023_teams migration (real SQL)', () => {
+describe('0025_teams migration (real SQL)', () => {
 	it('puts every project in the Default team, maps roles and flags, and keeps effective configs', async () => {
 		const client = new PGlite();
 		// the database as it stood before the environments and teams migrations
-		for (const entry of journal().filter((e) => e.idx < 22)) {
+		for (const entry of journal().filter((e) => e.idx < 24)) {
 			for (const chunk of statementsOf(entry.tag)) await client.exec(chunk);
 		}
 
@@ -69,11 +69,11 @@ describe('0023_teams migration (real SQL)', () => {
 		// an org-level admin action with no project
 		await client.query(`insert into audit_log (action, status) values ('pricing.update', 'ok')`);
 
-		for (const chunk of statementsOf('0022_environments')) await client.exec(chunk);
-		for (const chunk of statementsOf('0023_teams')) await client.exec(chunk);
+		for (const chunk of statementsOf('0024_environments')) await client.exec(chunk);
+		for (const chunk of statementsOf('0025_teams')) await client.exec(chunk);
 
-		// the schema reads the sandbox columns too; 0025 only adds them, so the result holds
-		for (const chunk of statementsOf('0025_sandbox')) await client.exec(chunk);
+		// the schema reads the sandbox columns too; 0027 only adds them, so the result holds
+		for (const chunk of statementsOf('0027_sandbox')) await client.exec(chunk);
 
 		const db = drizzle(client, { schema });
 
@@ -104,7 +104,7 @@ describe('0023_teams migration (real SQL)', () => {
 		// every project belongs to Default; audit rows carry the project's team
 		const projects = await db.select().from(schema.project);
 		expect(projects.map((p) => p.teamId)).toEqual([defaultTeam!.id, defaultTeam!.id]);
-		// columns only: this database stops at 0023, before later migrations add columns
+		// columns only: this database stops at 0025, before later migrations add columns
 		const audit = await db
 			.select({ projectId: schema.auditLog.projectId, teamId: schema.auditLog.teamId })
 			.from(schema.auditLog);

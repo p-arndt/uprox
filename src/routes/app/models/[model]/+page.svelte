@@ -10,6 +10,7 @@
 	import { formatContextWindow } from '#lib/features/models/context-windows.ts';
 	import { formatCount, formatUsd } from '#lib/format.ts';
 	import { can } from '#lib/permissions.ts';
+	import { longThresholdLabel } from '#lib/features/pricing/pricing.ts';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -40,7 +41,8 @@
 		longInputPerMtok: str(m.longInputPerMtok),
 		longOutputPerMtok: str(m.longOutputPerMtok),
 		longCacheReadPerMtok: str(m.longCacheReadPerMtok),
-		longCacheWritePerMtok: str(m.longCacheWritePerMtok)
+		longCacheWritePerMtok: str(m.longCacheWritePerMtok),
+		longMinPromptTokens: str(m.longMinPromptTokens)
 	});
 
 	const isOverride = $derived(m.source === 'custom');
@@ -247,7 +249,13 @@
 						{@render rateRows(long)}
 					{/if}
 				</Table.Root>
-				{#if !hasLong}
+				{#if hasLong}
+					<p class="px-3 py-3 text-sm text-muted-foreground">
+						Bills the whole request once its prompt reaches {longThresholdLabel(
+							m.longMinPromptTokens
+						)} tokens.
+					</p>
+				{:else}
 					<p class="px-3 py-3 text-sm text-muted-foreground">
 						A single rate card: every request bills the standard prices, whatever its size.
 					</p>

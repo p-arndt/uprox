@@ -9,6 +9,8 @@ import {
 	parseCatalogFilters,
 	providerOptionsFor
 } from '#lib/features/models/catalog.ts';
+import { priceSyncEnabled } from '#lib/server/price-sync.ts';
+import { unpricedSummary } from '#lib/server/cost-backfill.ts';
 import { priceActions } from './price-form.server.ts';
 
 export const load: PageServerLoad = async (event) => {
@@ -21,6 +23,7 @@ export const load: PageServerLoad = async (event) => {
 		providerLabel: m.providerId ? (getProvider(m.providerId)?.label ?? m.providerId) : 'Other'
 	}));
 	const filters = parseCatalogFilters(event.url.searchParams);
+	const canManage = can(actor, 'pricing:manage');
 
 	return {
 		models: filterCatalog(all, filters),
@@ -35,10 +38,15 @@ export const load: PageServerLoad = async (event) => {
 		// the provider filter lists only providers that have models in the catalog
 		providerOptions: providerOptionsFor(all, (id) => getProvider(id)?.label ?? id),
 		providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, label: p.label })),
-		canManage: can(actor, 'pricing:manage')
+		canManage,
+		priceSync: priceSyncEnabled(),
+		// instance-wide, across every team, so only price managers see the backlog
+		costBackfill: canManage ? await unpricedSummary() : null
 	};
 };
 
 export const actions: Actions = {
-	create: priceActions.create
+	create: priceActions.create,
+	refresh: priceActions.refresh,
+	backfill: priceActions.backfill
 };

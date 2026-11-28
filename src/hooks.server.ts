@@ -4,6 +4,7 @@ import { auth } from '#lib/server/auth.ts';
 import { connectionOptions, db } from '#lib/server/db/index.ts';
 import { gatewayError } from '#lib/server/gateway/index.ts';
 import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
+import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '#lib/server/price-sync.ts';
 import { isSetupComplete } from '#lib/server/setup.ts';
 import { startNotificationSweep } from '#lib/server/notifications/sweep.ts';
 import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
@@ -43,8 +44,14 @@ export const init: ServerInit = async () => {
 			console.log('Migrations completed successfully');
 
 			// Platform-default model prices live in code, not in a migration. Idempotent.
-			await seedDefaultModelPrices();
+			// With the LiteLLM sync on (started below, after the lock), an instance that
+			// has synced before keeps its synced prices instead of rolling back to the
+			// code list; see seedDefaultsForSync.
+			const syncPrices = priceSyncEnabled();
+			if (syncPrices) await seedDefaultsForSync();
+			else await seedDefaultModelPrices();
 			console.log('Default model prices seeded');
+			if (syncPrices && !building) startPriceSync();
 		} finally {
 			// Never mask the migration error; a dropped session frees the lock anyway.
 			await lockClient`SELECT pg_advisory_unlock(${MIGRATION_LOCK_KEY}::bigint)`.catch((error) =>

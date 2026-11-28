@@ -1,7 +1,7 @@
 -- Teams and roles. Every project belongs to a team, every user joins the Default
 -- team, and the two instance-wide member toggles move onto that team as flags.
 -- Teams are a new budget pool, so the audit log gets a team_id, backfilled from the
--- project in the same batched way as 0022. The effective config of every existing
+-- project in the same batched way as 0024. The effective config of every existing
 -- token is unchanged: the new team layer starts with all inline values NULL.
 CREATE TABLE "team" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -47,7 +47,7 @@ ALTER TABLE "project" ADD COLUMN "team_id" uuid;--> statement-breakpoint
 UPDATE "project" SET "team_id" = (SELECT "id" FROM "team" WHERE "slug" = 'default');--> statement-breakpoint
 ALTER TABLE "project" ADD CONSTRAINT "project_team_id_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_log" ADD COLUMN "team_id" uuid;--> statement-breakpoint
--- Walks audit_log by primary key in ranges of 50k rows, like 0022. Rows without a
+-- Walks audit_log by primary key in ranges of 50k rows, like 0024. Rows without a
 -- project (org-level admin actions) keep a NULL team.
 DO $$
 DECLARE

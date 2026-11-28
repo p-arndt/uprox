@@ -1,4 +1,6 @@
 {
+  "id": "955fd39d-19a9-401d-b8cc-1d1f6aaf1b58",
+  "prevId": "a009d6e4-8643-429f-be4e-67c6457ad87d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13,8 +15,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "project_id": {
-          "name": "project_id",
+        "service_id": {
+          "name": "service_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -167,11 +169,11 @@
           "method": "btree",
           "with": {}
         },
-        "audit_log_project_created_idx": {
-          "name": "audit_log_project_created_idx",
+        "audit_log_service_created_idx": {
+          "name": "audit_log_service_created_idx",
           "columns": [
             {
-              "expression": "project_id",
+              "expression": "service_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -211,12 +213,12 @@
         }
       },
       "foreignKeys": {
-        "audit_log_project_id_project_id_fk": {
-          "name": "audit_log_project_id_project_id_fk",
+        "audit_log_service_id_service_id_fk": {
+          "name": "audit_log_service_id_service_id_fk",
           "tableFrom": "audit_log",
-          "tableTo": "project",
+          "tableTo": "service",
           "columnsFrom": [
-            "project_id"
+            "service_id"
           ],
           "columnsTo": [
             "id"
@@ -253,7 +255,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'project'"
+          "default": "'service'"
         },
         "scope_id": {
           "name": "scope_id",
@@ -315,8 +317,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "project_id": {
-          "name": "project_id",
+        "service_id": {
+          "name": "service_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -359,8 +361,8 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "template_id": {
-          "name": "template_id",
+        "policy_id": {
+          "name": "policy_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -434,11 +436,11 @@
         }
       },
       "indexes": {
-        "machine_token_project_idx": {
-          "name": "machine_token_project_idx",
+        "machine_token_service_idx": {
+          "name": "machine_token_service_idx",
           "columns": [
             {
-              "expression": "project_id",
+              "expression": "service_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -451,12 +453,12 @@
         }
       },
       "foreignKeys": {
-        "machine_token_project_id_project_id_fk": {
-          "name": "machine_token_project_id_project_id_fk",
+        "machine_token_service_id_service_id_fk": {
+          "name": "machine_token_service_id_service_id_fk",
           "tableFrom": "machine_token",
-          "tableTo": "project",
+          "tableTo": "service",
           "columnsFrom": [
-            "project_id"
+            "service_id"
           ],
           "columnsTo": [
             "id"
@@ -464,12 +466,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "machine_token_template_id_template_id_fk": {
-          "name": "machine_token_template_id_template_id_fk",
+        "machine_token_policy_id_policy_id_fk": {
+          "name": "machine_token_policy_id_policy_id_fk",
           "tableFrom": "machine_token",
-          "tableTo": "template",
+          "tableTo": "policy",
           "columnsFrom": [
-            "template_id"
+            "policy_id"
           ],
           "columnsTo": [
             "id"
@@ -596,6 +598,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "long_min_prompt_tokens": {
+          "name": "long_min_prompt_tokens",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -639,8 +647,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.template": {
-      "name": "template",
+    "public.policy": {
+      "name": "policy",
       "schema": "",
       "columns": {
         "id": {
@@ -998,8 +1006,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.project": {
-      "name": "project",
+    "public.service": {
+      "name": "service",
       "schema": "",
       "columns": {
         "id": {
@@ -1028,8 +1036,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "template_id": {
-          "name": "template_id",
+        "policy_id": {
+          "name": "policy_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1098,12 +1106,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "project_template_id_template_id_fk": {
-          "name": "project_template_id_template_id_fk",
-          "tableFrom": "project",
-          "tableTo": "template",
+        "service_policy_id_policy_id_fk": {
+          "name": "service_policy_id_policy_id_fk",
+          "tableFrom": "service",
+          "tableTo": "policy",
           "columnsFrom": [
-            "template_id"
+            "policy_id"
           ],
           "columnsTo": [
             "id"
@@ -1111,9 +1119,9 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "project_provider_secret_id_provider_secret_id_fk": {
-          "name": "project_provider_secret_id_provider_secret_id_fk",
-          "tableFrom": "project",
+        "service_provider_secret_id_provider_secret_id_fk": {
+          "name": "service_provider_secret_id_provider_secret_id_fk",
+          "tableFrom": "service",
           "tableTo": "provider_secret",
           "columnsFrom": [
             "provider_secret_id"
@@ -1737,7 +1745,5 @@
     "columns": {},
     "schemas": {},
     "tables": {}
-  },
-  "id": "e7cef47c-14d8-4993-af11-5c3d101ff4b6",
-  "prevId": "a009d6e4-8643-429f-be4e-67c6457ad87d"
+  }
 }

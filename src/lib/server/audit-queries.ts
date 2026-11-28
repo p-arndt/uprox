@@ -358,7 +358,8 @@ function rateCardFor(
 	return {
 		model,
 		tier: rates.tier,
-		longContextFromTokens: price.longIn != null ? LONG_CONTEXT_MIN_PROMPT_TOKENS : null,
+		longContextFromTokens:
+			price.longIn != null ? (price.longMinPromptTokens ?? LONG_CONTEXT_MIN_PROMPT_TOKENS) : null,
 		lines: [
 			line('input', 'Input', fullInput, rates.in),
 			line('cacheRead', 'Cache read', cacheRead, rates.cacheRead),

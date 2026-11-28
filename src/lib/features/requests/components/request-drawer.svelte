@@ -57,7 +57,7 @@
 	const costUsd = $derived(entry?.costUsd ? Number(entry.costUsd) : null);
 	const billingLabel = $derived(
 		rateCard?.tier === 'long'
-			? `Long-context card, prompt of ${formatCount(LONG_CONTEXT_MIN_PROMPT_TOKENS)} tokens or more`
+			? `Long-context card, prompt of ${formatCount(rateCard.longContextFromTokens ?? LONG_CONTEXT_MIN_PROMPT_TOKENS)} tokens or more`
 			: 'Standard card'
 	);
 

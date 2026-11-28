@@ -1,5 +1,5 @@
 /**
- * Migration 0024_templates_copy_on_apply, run as shipped on a database at 0023 that
+ * Migration 0026_templates_copy_on_apply, run as shipped on a database at 0025 that
  * holds every kind of template link: a project and a token each with a template
  * whose values are 0 (unlimited), empty allowlists and non-empty allowlists, plus
  * inline values that override a template, and an environment in between.
@@ -198,11 +198,11 @@ const BEFORE: Record<
 	}
 };
 
-describe('0024_templates_copy_on_apply migration (real SQL)', () => {
+describe('0026_templates_copy_on_apply migration (real SQL)', () => {
 	it('keeps every token resolving to the same config after the template links are copied', async () => {
 		const client = new PGlite();
-		// the database as it stood at 0023
-		for (const entry of journal().filter((e) => e.idx < 24)) {
+		// the database as it stood at 0025
+		for (const entry of journal().filter((e) => e.idx < 26)) {
 			for (const chunk of statementsOf(entry.tag)) await client.exec(chunk);
 		}
 
@@ -288,10 +288,10 @@ describe('0024_templates_copy_on_apply migration (real SQL)', () => {
 			);
 		}
 
-		for (const chunk of statementsOf('0024_templates_copy_on_apply')) await client.exec(chunk);
+		for (const chunk of statementsOf('0026_templates_copy_on_apply')) await client.exec(chunk);
 
-		// the schema reads the sandbox columns too; 0025 only adds them, so the result holds
-		for (const chunk of statementsOf('0025_sandbox')) await client.exec(chunk);
+		// the schema reads the sandbox columns too; 0027 only adds them, so the result holds
+		for (const chunk of statementsOf('0027_sandbox')) await client.exec(chunk);
 
 		const db = drizzle(client, { schema });
 		const rows = await db

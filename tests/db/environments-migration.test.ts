@@ -1,8 +1,8 @@
 /**
- * Migration 0022_environments, run as shipped. The fixture is built on the schema as
- * it stood after 0021 (projects pin a provider key, tokens hang off projects). The
+ * Migration 0024_environments, run as shipped. The fixture is built on the schema as
+ * it stood after 0023 (projects pin a provider key, tokens hang off projects). The
  * key moves to each project's production environment, and audit rows are attributed
- * to it. The effective config of every token is checked by the 0024 migration test,
+ * to it. The effective config of every token is checked by the 0026 migration test,
  * which covers the cascade as it stands after the template layers are gone.
  */
 import { readFileSync } from 'node:fs';
@@ -32,12 +32,12 @@ function journal(): JournalEntry[] {
 
 const HASH = (name: string) => `hash-${name}`;
 
-describe('0022_environments migration (real SQL)', () => {
+describe('0024_environments migration (real SQL)', () => {
 	it('keeps every token and audit row resolving to the same config and pinned key', async () => {
 		const client = new PGlite();
 
-		// 1. Bring the database to the schema as it was before 0022.
-		for (const entry of journal().filter((e) => e.idx < 22)) {
+		// 1. Bring the database to the schema as it was before 0024.
+		for (const entry of journal().filter((e) => e.idx < 24)) {
 			for (const chunk of statementsOf(entry.tag)) await client.exec(chunk);
 		}
 
@@ -103,9 +103,9 @@ describe('0022_environments migration (real SQL)', () => {
 		);
 
 		// 3. Run the migration exactly as shipped.
-		for (const chunk of statementsOf('0022_environments')) await client.exec(chunk);
-		// 0023 leaves the environments and the config untouched
-		for (const chunk of statementsOf('0023_teams')) await client.exec(chunk);
+		for (const chunk of statementsOf('0024_environments')) await client.exec(chunk);
+		// 0025 leaves the environments and the config untouched
+		for (const chunk of statementsOf('0025_teams')) await client.exec(chunk);
 
 		// Every token now sits in its project's production environment, which is the
 		// default and carries the key the project used to pin.

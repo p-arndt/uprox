@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -9,8 +11,9 @@
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import EmptyState from '#lib/components/layout/empty-state.svelte';
 	import AddModelDialog from '#lib/features/models/components/add-model-dialog.svelte';
+	import UnpricedRequests from '#lib/features/models/components/unpriced-requests.svelte';
 	import ModelsToolbar from './models-toolbar.svelte';
-	import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
+	import { longThresholdLabel } from '#lib/features/pricing/pricing.ts';
 	import { formatContextWindow } from '#lib/features/models/context-windows.ts';
 	import { formatCount, formatUsd } from '#lib/format.ts';
 	import { ANY, OTHER_PROVIDER } from '#lib/features/models/catalog.ts';
@@ -18,14 +21,15 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Search from '@lucide/svelte/icons/search';
 
 	let { data } = $props();
 
 	let addOpen = $state(false);
+	let refreshing = $state(false);
 	// the model and provider the add dialog opens with; an unpriced row prefills its own
 	let addDefaults = $state({ model: '', provider: '' });
-	const longThresholdLabel = `${Math.round(LONG_CONTEXT_MIN_PROMPT_TOKENS / 1000)}K`;
 	const isFiltered = $derived(
 		data.filters.q !== '' ||
 			data.filters.provider !== ANY ||
@@ -60,14 +64,53 @@
 			this month
 		{/snippet}
 		{#snippet action()}
-			{#if data.canManage}
-				<Button class="rounded-lg" onclick={() => openAdd()}>
-					<Plus class="size-4" />
-					Add model
-				</Button>
-			{/if}
+			<div class="flex flex-wrap items-center gap-2">
+				{#if data.canManage && data.priceSync}
+					<form
+						method="post"
+						action="?/refresh"
+						use:enhance={() => {
+							refreshing = true;
+							return async ({ result, update }) => {
+								refreshing = false;
+								if (result.type === 'success') {
+									await update({ reset: false });
+									toast.success(
+										`Prices refreshed from LiteLLM (${result.data?.count ?? 0} models)`
+									);
+								} else if (result.type === 'failure') {
+									toast.error(String(result.data?.message ?? 'Price refresh failed'));
+								} else if (result.type === 'error') {
+									toast.error(result.error?.message ?? 'Price refresh failed');
+								}
+							};
+						}}
+					>
+						<Button
+							type="submit"
+							variant="outline"
+							class="rounded-lg"
+							disabled={refreshing}
+							title="Fetch the latest default prices from LiteLLM now (otherwise daily)"
+						>
+							<RefreshCw class={['size-4', refreshing && 'animate-spin']} />
+							{refreshing ? 'Refreshing…' : 'Refresh prices'}
+						</Button>
+					</form>
+				{/if}
+				{#if data.canManage}
+					<Button class="rounded-lg" onclick={() => openAdd()}>
+						<Plus class="size-4" />
+						Add model
+					</Button>
+				{/if}
+			</div>
 		{/snippet}
 	</PageHeader>
+
+	{#if data.costBackfill}
+		<UnpricedRequests unpriced={data.costBackfill} canManage={data.canManage} />
+	{/if}
 
 	{#if data.total === 0}
 		<EmptyState
@@ -128,7 +171,9 @@
 										<Badge
 											variant="outline"
 											class="h-4 px-1.5 text-[10px]"
-											title="Requests with more than {longThresholdLabel} prompt tokens bill the long-context card"
+											title="Requests from {longThresholdLabel(
+												m.longMinPromptTokens
+											)} prompt tokens bill the long-context card"
 										>
 											Long context
 										</Badge>

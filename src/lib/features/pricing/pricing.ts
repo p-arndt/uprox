@@ -8,6 +8,11 @@
  */
 export const LONG_CONTEXT_MIN_PROMPT_TOKENS = 272_000;
 
+/** A long-card threshold as a compact label, e.g. 272_000 → "272k", 100_001 → "100k". */
+export function longThresholdLabel(minPromptTokens: number | null = null): string {
+	return `${Math.round((minPromptTokens ?? LONG_CONTEXT_MIN_PROMPT_TOKENS) / 1000)}k`;
+}
+
 /** Best-effort provider id from a model name, for rows without an explicit one. */
 export function inferProviderId(model: string): string | null {
 	const m = model.toLowerCase();

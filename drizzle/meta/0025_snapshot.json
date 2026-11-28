@@ -1,6 +1,6 @@
 {
-  "id": "b594d91a-4516-4e61-8e4a-80abc8560423",
-  "prevId": "3d3c2ff9-5d32-4ca5-96ed-610853a10549",
+  "id": "a5be34a3-be67-4076-b758-a4dc01b44211",
+  "prevId": "10c74d91-403e-4d8c-97d5-817d25c9a2b8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -261,6 +261,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_log_unpriced_idx": {
+          "name": "audit_log_unpriced_idx",
+          "columns": [
+            {
+              "expression": "model",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"audit_log\".\"cost_usd\" is null and \"audit_log\".\"input_tokens\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -626,6 +642,12 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "allowed_providers": {
           "name": "allowed_providers",
           "type": "text[]",
@@ -753,6 +775,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "machine_token_template_id_template_id_fk": {
+          "name": "machine_token_template_id_template_id_fk",
+          "tableFrom": "machine_token",
+          "tableTo": "template",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "machine_token_created_by_user_id_user_id_fk": {
           "name": "machine_token_created_by_user_id_user_id_fk",
           "tableFrom": "machine_token",
@@ -872,6 +907,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "long_min_prompt_tokens": {
+          "name": "long_min_prompt_tokens",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -951,8 +992,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "owner_user_id": {
-          "name": "owner_user_id",
+        "template_id": {
+          "name": "template_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1013,24 +1054,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "project_sandbox_owner_uidx": {
-          "name": "project_sandbox_owner_uidx",
-          "columns": [
-            {
-              "expression": "owner_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"project\".\"type\" = 'sandbox' and \"project\".\"deleted_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "project_team_id_team_id_fk": {
           "name": "project_team_id_team_id_fk",
@@ -1045,29 +1069,24 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "project_owner_user_id_user_id_fk": {
-          "name": "project_owner_user_id_user_id_fk",
+        "project_template_id_template_id_fk": {
+          "name": "project_template_id_template_id_fk",
           "tableFrom": "project",
-          "tableTo": "user",
+          "tableTo": "template",
           "columnsFrom": [
-            "owner_user_id"
+            "template_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "project_ownership_check": {
-          "name": "project_ownership_check",
-          "value": "(\"project\".\"type\" = 'sandbox' and \"project\".\"owner_user_id\" is not null and \"project\".\"team_id\" is null)\n\t\t\tor (\"project\".\"type\" <> 'sandbox' and \"project\".\"owner_user_id\" is null and \"project\".\"team_id\" is not null)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.provider_secret": {
@@ -1412,27 +1431,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "sandbox_enabled": {
-          "name": "sandbox_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "sandbox_monthly_budget_usd": {
-          "name": "sandbox_monthly_budget_usd",
-          "type": "numeric(12, 4)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'10'"
-        },
-        "sandbox_token_ttl_days": {
-          "name": "sandbox_token_ttl_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 7
         },
         "updated_at": {
           "name": "updated_at",
