@@ -5,7 +5,9 @@
  * Two levels decide access:
  *
  *   - the org role (`user.role`): owner and admin are Org admins and may do
- *     everything; member is a plain member and only acts through its teams.
+ *     everything; viewer reads every team (projects, tokens, requests, costs)
+ *     but changes nothing outside its own teams; member is a plain member and
+ *     only acts and reads through its teams.
  *   - the team role (`team_member.role`): a team admin manages its team's
  *     settings, members, projects, environments and tokens. A plain team member
  *     may manage projects or create tokens only when the team's flags allow it.
@@ -13,7 +15,7 @@
  * Kept free of server imports so the dashboard can call `can()` as well.
  */
 
-export type OrgRole = 'owner' | 'admin' | 'member';
+export type OrgRole = 'owner' | 'admin' | 'viewer' | 'member';
 export type TeamRole = 'admin' | 'member';
 
 export type Capability =
@@ -77,6 +79,15 @@ export function isOrgAdmin(role: string): boolean {
 	return role === 'owner' || role === 'admin';
 }
 
+/**
+ * Org viewer: read access to every team, for finance and audit. Writes still go
+ * through `can()` like for a member, so a viewer who is also a team admin keeps
+ * managing that team. Admin areas (providers, settings, members) stay hidden.
+ */
+export function isOrgViewer(role: string): boolean {
+	return role === 'viewer';
+}
+
 /** Whether one team membership grants `action` within the scope. */
 function teamGrants(
 	team: ActorTeam,
@@ -121,7 +132,7 @@ export function can(actor: Actor, action: Capability, scope?: PermissionScope): 
 
 /**
  * What an actor may read: the projects, tokens, requests and costs of their
- * teams, plus their own sandbox. Org admins read everything (`null`).
+ * teams, plus their own sandbox. Org admins and viewers read everything (`null`).
  */
 export interface Visibility {
 	teamIds: string[];
@@ -129,8 +140,8 @@ export interface Visibility {
 	userId: string | null;
 }
 
-/** The rows the actor may read, or null when the actor reads everything (Org admins). */
+/** The rows the actor may read, or null when the actor reads everything (Org admins and viewers). */
 export function visibilityOf(actor: Actor): Visibility | null {
-	if (isOrgAdmin(actor.role)) return null;
+	if (isOrgAdmin(actor.role) || isOrgViewer(actor.role)) return null;
 	return { teamIds: actor.teams.map((team) => team.teamId), userId: actor.userId };
 }

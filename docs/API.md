@@ -37,9 +37,10 @@ The admin API uses the same **session cookie** as the dashboard (better-auth). M
 ### Permissions
 
 Every endpoint requires a signed-in user (`401` otherwise). Writes require a capability; missing it
-is a `403`. Access comes from two roles: the **org role** (`owner`, `admin` or `member`) and the
-**team role** (`admin` or `member`) in each team the user belongs to. Owners and admins are the
-Org admins and hold every capability in every team.
+is a `403`. Access comes from two roles: the **org role** (`owner`, `admin`, `viewer` or `member`)
+and the **team role** (`admin` or `member`) in each team the user belongs to. Owners and admins are
+the Org admins and hold every capability in every team. A viewer reads every team like an Org
+admin but holds no capability of its own; in teams where it has a team role, that role applies.
 
 | Capability                                | Org admin | Team admin (own team) | Team member (own team)                                                                                       |
 | ----------------------------------------- | --------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -54,8 +55,8 @@ Org admins and hold every capability in every team.
 | `tokens:manage`                           | yes       | yes                   | only if the team allows members to create tokens; a member may change or revoke only the tokens they created |
 
 **Visibility.** Reads are scoped to the teams the caller belongs to, plus the caller's own
-sandbox: projects, environments, tokens, audit rows, usage and costs. Org admins see every team and
-every sandbox. An entity in another team or someone else's sandbox is reported as `404`, the same
+sandbox: projects, environments, tokens, audit rows, usage and costs. Org admins and viewers see
+every team and every sandbox. An entity in another team or someone else's sandbox is reported as `404`, the same
 as an unknown id, so its existence is not revealed.
 
 **Sandboxes.** Each user has one personal sandbox, a project with no team. It is created on first

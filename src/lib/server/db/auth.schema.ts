@@ -20,7 +20,7 @@ export const user = pgTable('user', {
 	// Instance-wide role governing what the user may manage in the dashboard and
 	// REST API. There is no organization: the whole self-hosted instance is one
 	// workspace, so a single role per user is the entire access model.
-	// "owner" | "admin" | "member"; the first account to be created is the owner.
+	// "owner" | "admin" | "viewer" | "member"; the first account to be created is the owner.
 	role: text('role').default('member').notNull(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
@@ -109,7 +109,7 @@ export const invitation = pgTable(
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
 		email: text('email').notNull(),
-		// invited instance role: "admin" | "member"
+		// invited instance role: "admin" | "viewer" | "member"
 		role: text('role').default('member').notNull(),
 		// optional placement: the team to join on acceptance, and the team role there
 		teamId: uuid('team_id').references(() => team.id, { onDelete: 'set null' }),

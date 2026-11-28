@@ -9,6 +9,7 @@ describe('member roles', () => {
 	it('labels assignable roles and passes others through', () => {
 		expect(roleLabel('admin')).toBe('Admin');
 		expect(roleLabel('member')).toBe('Member');
+		expect(roleLabel('viewer')).toBe('Viewer');
 		expect(roleLabel('owner')).toBe('owner');
 	});
 
@@ -24,6 +25,9 @@ describe('member roles', () => {
 		expect(isEscalation('admin', 'owner')).toBe(true);
 		expect(isEscalation('admin', 'member')).toBe(false);
 		expect(isEscalation('member', 'member')).toBe(false);
+		expect(isEscalation('member', 'viewer')).toBe(true);
+		expect(isEscalation('viewer', 'admin')).toBe(true);
+		expect(isEscalation('viewer', 'member')).toBe(false);
 	});
 
 });

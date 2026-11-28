@@ -6,7 +6,7 @@
 </script>
 
 <section aria-label="Role permissions" class="tile px-4 py-3">
-	<dl class="grid gap-4 text-xs sm:grid-cols-3">
+	<dl class="grid gap-4 text-xs sm:grid-cols-4">
 		<div class="space-y-1.5">
 			<dt><RoleChip role="owner" /></dt>
 			<dd class="text-muted-foreground">
@@ -18,6 +18,13 @@
 			<dd class="text-muted-foreground">
 				Full access across every team: providers, templates, projects, tokens, model prices,
 				settings and members — including other admins.
+			</dd>
+		</div>
+		<div class="space-y-1.5">
+			<dt><RoleChip role="viewer" /></dt>
+			<dd class="text-muted-foreground">
+				Reads every team: projects, tokens, requests and costs. For finance and audit. Changes
+				nothing beyond the teams where they hold a team role.
 			</dd>
 		</div>
 		<div class="space-y-1.5">

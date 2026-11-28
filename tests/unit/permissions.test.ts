@@ -28,7 +28,9 @@ const actors: Record<string, Actor> = {
 		role: 'member',
 		teams: [team(A, 'member'), team(B, 'admin')]
 	},
-	stranger: { userId: me, role: 'member', teams: [team(B, 'member', [true, true])] }
+	stranger: { userId: me, role: 'member', teams: [team(B, 'member', [true, true])] },
+	viewer: { userId: me, role: 'viewer', teams: [] },
+	viewerTeamAdminA: { userId: me, role: 'viewer', teams: [team(A, 'admin')] }
 };
 
 // [actor, action, scope, expected]. A scope of undefined asks "anywhere".
@@ -76,7 +78,18 @@ const MATRIX: Row[] = [
 	['teamAdminA', 'team:manage', undefined, true],
 	// objects with no team are for Org admins only
 	['teamAdminA', 'projects:manage', { teamId: null }, false],
-	['stranger', 'tokens:manage', { teamId: null }, false]
+	['stranger', 'tokens:manage', { teamId: null }, false],
+	// a viewer reads everything but changes nothing on its own
+	['viewer', 'providers:manage', undefined, false],
+	['viewer', 'members:manage', undefined, false],
+	['viewer', 'team:manage', { teamId: A }, false],
+	['viewer', 'projects:manage', { teamId: A }, false],
+	['viewer', 'tokens:manage', { teamId: A }, false],
+	['viewer', 'tokens:manage', { teamId: null }, false],
+	// ...except in the teams where it holds a team role, like any member
+	['viewerTeamAdminA', 'projects:manage', { teamId: A }, true],
+	['viewerTeamAdminA', 'projects:manage', { teamId: B }, false],
+	['viewerTeamAdminA', 'settings:manage', undefined, false]
 ];
 
 describe('can — permission matrix', () => {
@@ -96,9 +109,10 @@ describe('can — permission matrix', () => {
 });
 
 describe('visibilityOf', () => {
-	it('is null (everything) for org admins', () => {
+	it('is null (everything) for org admins and viewers', () => {
 		expect(visibilityOf(actors.owner!)).toBeNull();
 		expect(visibilityOf(actors.orgAdmin!)).toBeNull();
+		expect(visibilityOf(actors.viewer!)).toBeNull();
 	});
 
 	it("lists the actor's own teams and their own sandbox for everyone else", () => {

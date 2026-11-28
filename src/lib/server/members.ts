@@ -5,7 +5,7 @@ import { user, invitation, team, teamMember } from '#lib/server/db/schema.ts';
 import type { TeamRole } from '#lib/permissions.ts';
 
 /** Roles an admin can hand out; `owner` is reserved for the first account. */
-export type AssignableRole = 'admin' | 'member';
+export type AssignableRole = 'admin' | 'viewer' | 'member';
 
 /** Where an invitation places the new user on acceptance: a team and the role in it. */
 export interface InvitationPlacement {
@@ -26,7 +26,7 @@ export interface MemberError {
 
 /** Coerce a posted role to an assignable one, defaulting to `member`. */
 export function normalizeRole(value: string | undefined): AssignableRole {
-	return value === 'admin' ? 'admin' : 'member';
+	return value === 'admin' || value === 'viewer' ? value : 'member';
 }
 
 /**

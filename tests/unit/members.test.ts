@@ -5,6 +5,7 @@ describe('normalizeRole', () => {
 	it('only grants admin when asked explicitly', () => {
 		expect(normalizeRole('admin')).toBe('admin');
 		expect(normalizeRole('member')).toBe('member');
+		expect(normalizeRole('viewer')).toBe('viewer');
 		expect(normalizeRole('owner')).toBe('member');
 		expect(normalizeRole(undefined)).toBe('member');
 	});

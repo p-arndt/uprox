@@ -3,6 +3,7 @@
 /** The roles an admin can assign; owner is never assignable from the UI. */
 export const roleOptions = [
 	{ value: 'member', label: 'Member' },
+	{ value: 'viewer', label: 'Viewer' },
 	{ value: 'admin', label: 'Admin' }
 ];
 
@@ -23,6 +24,8 @@ export function roleVariant(role: string): 'default' | 'secondary' | 'outline' {
  * otherwise hand someone full admin rights.
  */
 export function isEscalation(from: string, to: string): boolean {
-	const rank = (role: string) => (role === 'owner' ? 2 : role === 'admin' ? 1 : 0);
+	// a viewer reads every team, so member → viewer is a grant too
+	const rank = (role: string) =>
+		role === 'owner' ? 3 : role === 'admin' ? 2 : role === 'viewer' ? 1 : 0;
 	return rank(to) > rank(from);
 }
