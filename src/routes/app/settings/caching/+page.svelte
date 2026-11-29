@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { can } from '#lib/permissions.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
 	import SettingsSection from '../settings-section.svelte';
+	import SettingsGroup from '../settings-group.svelte';
+	import SettingsRow from '../settings-row.svelte';
 	import SectionTitle from '../section-title.svelte';
 	import { settingsDraft } from '../settings-draft.svelte.ts';
 	import type { PageData } from './$types';
@@ -23,20 +24,23 @@
 	/>
 
 	<SettingsSection {draft} readonly={!canManage}>
-		<div class="space-y-2">
-			<Label for="cacheTtlSeconds">Default cache TTL (seconds)</Label>
-			<Input
-				id="cacheTtlSeconds"
-				name="cacheTtlSeconds"
-				type="number"
-				min="0"
-				class="max-w-xs"
-				bind:value={draft.values.cacheTtlSeconds}
-			/>
-			<p class="text-xs text-muted-foreground">
-				0 disables caching org-wide. Identical requests within the TTL replay the stored response at
-				zero cost (streaming included). A project or token can override this.
-			</p>
-		</div>
+		<SettingsGroup
+			footer="Identical requests within the TTL replay the stored response at zero cost (streaming included). A project or token can override this."
+		>
+			<SettingsRow
+				label="Default cache TTL (seconds)"
+				description="0 disables caching org-wide."
+				for="cacheTtlSeconds"
+			>
+				<Input
+					id="cacheTtlSeconds"
+					name="cacheTtlSeconds"
+					type="number"
+					min="0"
+					class="w-full text-right sm:w-36"
+					bind:value={draft.values.cacheTtlSeconds}
+				/>
+			</SettingsRow>
+		</SettingsGroup>
 	</SettingsSection>
 </div>
