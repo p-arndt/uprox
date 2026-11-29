@@ -8,6 +8,7 @@ import { loadScopeOptions, NO_SCOPE, resolveScope } from '#lib/server/scope.ts';
 // bumps — so it can never drift from a hand-maintained copy. Imported in a
 // server load, so the rest of package.json (scripts, dependency list) is read at
 // build time and never shipped to the browser.
+import { DOCK_COOKIE } from '#lib/dock-state.ts';
 import { version } from '../../../package.json';
 
 export const load: LayoutServerLoad = async (event) => {
@@ -19,6 +20,8 @@ export const load: LayoutServerLoad = async (event) => {
 
 	return {
 		version,
+		// Read on the server so the first paint already has the right dock width.
+		dockExpanded: event.cookies.get(DOCK_COOKIE) === 'expanded',
 		user: { name: event.locals.user!.name, email: event.locals.user!.email },
 		role: actor.role,
 		// who the caller is in teams, so pages can show/hide controls via `can()`

@@ -6,6 +6,7 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import { toggleMode } from 'mode-watcher';
 	import BudgetMeter from './budget-meter.svelte';
+	import { cn } from '#lib/utils.js';
 
 	let {
 		name,
@@ -13,6 +14,7 @@
 		version,
 		budget,
 		side = 'right',
+		expanded = false,
 		onSignOut
 	}: {
 		name: string;
@@ -21,6 +23,8 @@
 		/** the instance budget; when set, a thin ring draws around the avatar */
 		budget: ShellBudget | null;
 		side?: 'top' | 'right';
+		/** the trigger widens to a row with the name and email beside the avatar */
+		expanded?: boolean;
 		onSignOut: () => void;
 	} = $props();
 
@@ -48,40 +52,53 @@
 				{...props}
 				type="button"
 				aria-label={`Account menu for ${name}`}
-				class="group relative flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				class={cn(
+					'group flex shrink-0 items-center gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+					expanded
+						? 'w-full rounded-[13px] p-0.5 pr-2 text-left transition-colors hover:bg-foreground/[0.06] data-[state=open]:bg-foreground/[0.06]'
+						: 'rounded-full'
+				)}
 			>
-				{#if budget}
-					<svg
-						class="pointer-events-none absolute inset-0 size-10 -rotate-90"
-						viewBox="0 0 40 40"
-						aria-hidden="true"
+				<span class="relative flex size-10 shrink-0 items-center justify-center">
+					{#if budget}
+						<svg
+							class="pointer-events-none absolute inset-0 size-10 -rotate-90"
+							viewBox="0 0 40 40"
+							aria-hidden="true"
+						>
+							<circle
+								cx="20"
+								cy="20"
+								r={RING_RADIUS}
+								fill="none"
+								stroke-width="2"
+								class="stroke-muted"
+							/>
+							<circle
+								cx="20"
+								cy="20"
+								r={RING_RADIUS}
+								fill="none"
+								stroke-width="2"
+								stroke-linecap="round"
+								class={budget.level === 'ok' ? 'stroke-brand-strong' : 'stroke-warning'}
+								stroke-dasharray={RING_CIRCUMFERENCE}
+								stroke-dashoffset={RING_CIRCUMFERENCE * (1 - ringPct / 100)}
+							/>
+						</svg>
+					{/if}
+					<span
+						class="flex size-8 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground transition-colors group-hover:bg-foreground/10 group-data-[state=open]:bg-foreground/10"
 					>
-						<circle
-							cx="20"
-							cy="20"
-							r={RING_RADIUS}
-							fill="none"
-							stroke-width="2"
-							class="stroke-muted"
-						/>
-						<circle
-							cx="20"
-							cy="20"
-							r={RING_RADIUS}
-							fill="none"
-							stroke-width="2"
-							stroke-linecap="round"
-							class={budget.level === 'ok' ? 'stroke-brand-strong' : 'stroke-warning'}
-							stroke-dasharray={RING_CIRCUMFERENCE}
-							stroke-dashoffset={RING_CIRCUMFERENCE * (1 - ringPct / 100)}
-						/>
-					</svg>
-				{/if}
-				<span
-					class="flex size-8 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground transition-colors group-hover:bg-foreground/10 group-data-[state=open]:bg-foreground/10"
-				>
-					{initials}
+						{initials}
+					</span>
 				</span>
+				{#if expanded}
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-[13px] font-medium text-foreground">{name}</span>
+						<span class="block truncate text-[11px] text-muted-foreground">{email}</span>
+					</span>
+				{/if}
 			</button>
 		{/snippet}
 	</DropdownMenu.Trigger>

@@ -7,6 +7,8 @@
 	import Dock from '#lib/components/shell/dock.svelte';
 	import ScopeSwitcher from '#lib/components/shell/scope-switcher.svelte';
 	import TopBar from '#lib/components/shell/top-bar.svelte';
+	import { persistDockExpanded } from '#lib/dock-state.ts';
+	import { cn } from '#lib/utils.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import {
@@ -23,6 +25,14 @@
 	let { data, children } = $props();
 
 	let cmdOpen = $state(false);
+	// Seeded once from the cookie; the toggle owns it from then on.
+	// svelte-ignore state_referenced_locally
+	let dockExpanded = $state(data.dockExpanded);
+
+	function toggleDock() {
+		dockExpanded = !dockExpanded;
+		persistDockExpanded(dockExpanded);
+	}
 	let signOutForm: HTMLFormElement | undefined = $state();
 
 	// Hidden, not locked: a member never gets the Org-admin items, not even greyed out.
@@ -46,6 +56,10 @@
 		if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
 			e.preventDefault();
 			cmdOpen = !cmdOpen;
+		}
+		if (e.key === 'b' && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+			e.preventDefault();
+			toggleDock();
 		}
 	}
 
@@ -95,6 +109,9 @@
 	activeLabel={currentSection?.label}
 	{pathname}
 	{attentionLabels}
+	expanded={dockExpanded}
+	onToggle={toggleDock}
+	{modKey}
 	counts={data.shell.counts}
 	projects={data.shell.projects}
 	budget={data.shell.budget}
@@ -118,8 +135,13 @@
 	onSignOut={signOut}
 />
 
-<!-- The content column is offset by the dock only (84px = 12px inset + 60px dock + gap). -->
-<div class="flex min-h-dvh min-w-0 flex-col pb-28 md:pb-6 md:pl-[84px]">
+<!-- The content column is offset by the dock only: 12px inset + dock (60px or 232px) + 12px gap. -->
+<div
+	class={cn(
+		'flex min-h-dvh min-w-0 flex-col pb-28 transition-[padding] duration-200 md:pb-6',
+		dockExpanded ? 'md:pl-[256px]' : 'md:pl-[84px]'
+	)}
+>
 	<div class="mx-auto flex w-full max-w-[1440px] min-w-0 flex-1 flex-col px-4 md:px-6">
 		<TopBar
 			section={currentSection}
