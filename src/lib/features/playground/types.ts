@@ -10,8 +10,9 @@ export interface PlaygroundMessage {
 export interface PlaygroundModelOption {
 	model: string;
 	providerLabel: string;
-	inputPerMtok: number;
-	outputPerMtok: number;
+	/** null for a self-hosted model no price row covers */
+	inputPerMtok: number | null;
+	outputPerMtok: number | null;
 }
 
 /** The figures a finished reply reports. Null where the upstream gave none. */

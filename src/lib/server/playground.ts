@@ -18,7 +18,9 @@ import {
 	type ResolvedToken
 } from '#lib/server/tokens.ts';
 import { loadModelCatalog } from '#lib/server/models.ts';
-import { PROVIDERS } from '#lib/server/providers.ts';
+import { authHeaders, PROVIDERS, resolveBaseUrl } from '#lib/server/providers.ts';
+import { providerSecret } from '#lib/server/db/schema.ts';
+import { decrypt } from '#lib/server/crypto.ts';
 import { estimateCost } from '#lib/server/pricing.ts';
 import { proxyToProvider } from '#lib/server/gateway/pipeline.ts';
 import { openAiUsageExtractor } from '#lib/server/gateway/record-usage.ts';
@@ -96,29 +98,81 @@ export async function playgroundToken(userId: string): Promise<ResolvedToken> {
 }
 
 /**
- * Models the caller may chat with here: priced, with a configured provider key,
- * a provider that implements chat, and not refused by the sandbox's allowlists.
- * Traffic counts are not read; only the catalog's names, prices and key state.
+ * Self-hosted endpoints serve whatever the operator pulled (Ollama tags, a vLLM
+ * deployment), so no price row names their models; the list comes from the
+ * endpoint itself.
+ */
+const LIVE_LISTED_PROVIDERS = new Set(['ollama', 'custom']);
+const LIVE_LIST_TIMEOUT_MS = 3_000;
+
+/** The chat models a self-hosted endpoint reports. An unreachable endpoint lists nothing. */
+async function liveListedModels(): Promise<{ model: string; providerId: string }[]> {
+	const secrets = await db.select().from(providerSecret);
+	const lists = await Promise.all(
+		secrets
+			.filter((s) => LIVE_LISTED_PROVIDERS.has(s.provider))
+			.map(async (secret) => {
+				const def = PROVIDERS[secret.provider];
+				const base = def && resolveBaseUrl(def, secret.baseUrl);
+				if (!def || !base) return [];
+				try {
+					const res = await fetch(`${base}/models`, {
+						headers: authHeaders(def, decrypt(secret.encryptedSecret)),
+						signal: AbortSignal.timeout(LIVE_LIST_TIMEOUT_MS)
+					});
+					if (!res.ok) return [];
+					const body = (await res.json()) as { data?: { id?: unknown }[] };
+					return (body.data ?? [])
+						.map((m) => m.id)
+						.filter((id): id is string => typeof id === 'string' && id.length > 0)
+						.map((model) => ({ model, providerId: def.id }));
+				} catch {
+					return [];
+				}
+			})
+	);
+	return lists.flat();
+}
+
+/**
+ * Models the caller may chat with here: priced models with a configured provider
+ * key, plus what self-hosted endpoints report, each on a provider that implements
+ * chat and not refused by the sandbox's allowlists. Traffic counts are not read.
  */
 export async function playgroundModels(actor: Actor): Promise<PlaygroundModelOption[]> {
-	const [token, catalog] = await Promise.all([
+	const [token, catalog, live] = await Promise.all([
 		playgroundToken(actor.userId),
-		loadModelCatalog(visibilityOf(actor))
+		loadModelCatalog(visibilityOf(actor)),
+		liveListedModels()
 	]);
-	return catalog.models
-		.filter((m) => {
-			if (!m.hasKey || !m.providerId || NON_CHAT_MODEL.test(m.model)) return false;
-			const provider = PROVIDERS[m.providerId];
-			if (!provider?.capabilities.includes('chat')) return false;
-			return evaluateTemplate(token, { provider: m.providerId, model: m.model, scope: 'chat' })
-				.allow;
-		})
+	const chattable = (providerId: string, model: string) => {
+		if (NON_CHAT_MODEL.test(model)) return false;
+		if (!PROVIDERS[providerId]?.capabilities.includes('chat')) return false;
+		return evaluateTemplate(token, { provider: providerId, model, scope: 'chat' }).allow;
+	};
+
+	const priced: PlaygroundModelOption[] = catalog.models
+		.filter((m) => m.hasKey && m.providerId && chattable(m.providerId, m.model))
 		.map((m) => ({
 			model: m.model,
 			providerLabel: PROVIDERS[m.providerId ?? '']?.label ?? m.providerId ?? 'Other',
 			inputPerMtok: m.inputPerMtok,
 			outputPerMtok: m.outputPerMtok
 		}));
+	const seen = new Set(priced.map((m) => m.model.toLowerCase()));
+	const unpriced: PlaygroundModelOption[] = [];
+	for (const m of live) {
+		const key = m.model.toLowerCase();
+		if (seen.has(key) || !chattable(m.providerId, m.model)) continue;
+		seen.add(key);
+		unpriced.push({
+			model: m.model,
+			providerLabel: PROVIDERS[m.providerId]?.label ?? m.providerId,
+			inputPerMtok: null,
+			outputPerMtok: null
+		});
+	}
+	return [...priced, ...unpriced];
 }
 
 export interface PlaygroundTurn {
