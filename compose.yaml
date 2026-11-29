@@ -18,5 +18,29 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
 
+  # p-arndt/minisuite: OIDC provider (minicloak) and an SMTP sink (minimail)
+  # for local SSO logins and invitation mails. Overview with every URL and
+  # login at http://localhost:9900.
+  suite:
+    image: ghcr.io/p-arndt/minisuite:0.5.0
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:9500:9500
+      # macOS FinderSync squats on 1025, so the host side is 2525.
+      - 127.0.0.1:2525:1025
+      - 127.0.0.1:8025:8025
+      - 127.0.0.1:9900:9900
+    environment:
+      MINISUITE_ONLY: minicloak,minimail
+      MINICLOAK_ISSUER: http://localhost:9500/realms/dev
+      # client_id=secret:redirect[,redirect]. 5173 is `pnpm dev`, 4173 the preview server.
+      MINICLOAK_CLIENT: 'uprox=uprox-dev-secret:http://localhost:5173/*,http://localhost:4173/*'
+      # username=password:email:name, several separated by ';'.
+      MINICLOAK_USER: 'alice=alice:alice@uprox.local:Alice Becker;bob=bob:bob@uprox.local:Bob Becker'
+      MINIMAIL_ANONYMOUS: '1'
+    volumes:
+      - suitedata:/data
+
 volumes:
   pgdata:
+  suitedata:

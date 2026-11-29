@@ -82,7 +82,7 @@ Needs [Node.js](https://nodejs.org), [pnpm](https://pnpm.io), and [Docker](https
 ```sh
 pnpm install
 cp .env.example .env                 # fill in BETTER_AUTH_SECRET + ENCRYPTION_KEY
-pnpm db:start                        # Postgres via docker
+pnpm db:start                        # Postgres + minisuite (SSO, mail sink) via docker
 pnpm db:migrate
 pnpm dev
 ```
@@ -91,6 +91,11 @@ Open <http://localhost:5173>. On first run you'll land on a one-time **`/setup`*
 create the administrator account (it becomes owner of the first organization). After that the
 dashboard walks you through it: **add a provider key → create a project → issue a token → make
 your first request.** New teammates join by invitation — see [Authentication](#authentication).
+
+Locally, [minisuite](https://github.com/p-arndt/minisuite) stands in for the identity provider and
+the mail server: **Sign in with SSO** as `alice`/`alice` or `bob`/`bob` (more users via
+`MINICLOAK_USER` in `compose.yaml`), and every invitation mail lands at <http://localhost:8025>.
+Overview of all URLs and logins: <http://localhost:9900>.
 
 ```sh
 # generate ENCRYPTION_KEY

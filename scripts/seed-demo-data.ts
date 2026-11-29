@@ -37,12 +37,15 @@ for (const raw of process.argv.slice(2)) {
 const DAYS = Number(args.get('days') ?? 365);
 /** total randomized requests spread over the window, on top of the coverage matrix */
 const TOTAL_REQUESTS = Number(args.get('requests') ?? 25_000);
-const USER_EMAIL = args.get('email') ?? 'admin@admin.local';
-const USER_PASSWORD = args.get('password') ?? 'admin';
-const USER_NAME = 'Demo Admin';
+// alice and bob match the minicloak logins in compose.yaml, so "Sign in with SSO"
+// lands on the seeded accounts; the passwords work at the email form too.
+const USER_EMAIL = args.get('email') ?? 'alice@uprox.local';
+const USER_PASSWORD = args.get('password') ?? 'alice';
+const USER_NAME = 'Alice Becker';
 // a plain member, so the sandbox and the member view have a user to show them to
-const MEMBER_EMAIL = 'member@admin.local';
-const MEMBER_NAME = 'Demo Member';
+const MEMBER_EMAIL = 'bob@uprox.local';
+const MEMBER_PASSWORD = 'bob';
+const MEMBER_NAME = 'Bob Becker';
 const RESET = args.has('reset') || args.has('only-reset');
 const ONLY_RESET = args.has('only-reset');
 
@@ -358,7 +361,7 @@ async function seedMember(
 	if (!existing) {
 		await sql`
 			insert into account (account_id, provider_id, user_id, password, updated_at)
-			values (${userId}, 'credential', ${userId}, ${await hashPassword(USER_PASSWORD)}, now())
+			values (${userId}, 'credential', ${userId}, ${await hashPassword(MEMBER_PASSWORD)}, now())
 		`;
 	}
 	await sql`
@@ -408,8 +411,8 @@ async function seedMember(
 
 /**
  * The default user, with a better-auth credential account so the password
- * actually works at the sign-in form. The first user of an instance is its
- * owner; we set the role explicitly since the app's create hook doesn't run.
+ * actually works at the sign-in form. It becomes the owner unless the instance
+ * already has one; we set the role explicitly since the app's create hook doesn't run.
  */
 async function seedUser(): Promise<string> {
 	const existing = await sql<{ id: string }[]>`select id from "user" where email = ${USER_EMAIL}`;
@@ -417,7 +420,9 @@ async function seedUser(): Promise<string> {
 		console.log(`user: ${USER_EMAIL} already exists`);
 		return existing[0].id;
 	}
-	const [{ count }] = await sql<{ count: number }[]>`select count(*)::int as count from "user"`;
+	const [{ count }] = await sql<
+		{ count: number }[]
+	>`select count(*)::int as count from "user" where role = 'owner'`;
 	const role = count === 0 ? 'owner' : 'admin';
 	const [row] = await sql<{ id: string }[]>`
 		insert into "user" (name, email, email_verified, role, updated_at)
@@ -856,7 +861,8 @@ async function main(): Promise<void> {
 	const saved = rows.reduce((sum, r) => sum + Number(r.saved_usd ?? 0), 0);
 	console.log(`spend: $${spend.toFixed(2)} · cache savings: $${saved.toFixed(2)}`);
 	console.log('\nsign in with:');
-	console.log(`  ${USER_EMAIL} / ${USER_PASSWORD}`);
+	console.log(`  ${USER_EMAIL} / ${USER_PASSWORD}  (or SSO as alice/alice)`);
+	console.log(`  ${MEMBER_EMAIL} / ${MEMBER_PASSWORD}  (or SSO as bob/bob)`);
 	console.log('\nmachine tokens (shown once):');
 	for (const t of tokens) console.log(`  ${t.plaintext}`);
 	console.log(`  ${MEMBER_EMAIL} sandbox: ${member.plaintext}`);
