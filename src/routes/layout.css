@@ -6,7 +6,11 @@
 @import '@fontsource-variable/martian-mono/wdth.css';
 
 @custom-variant dark (&:is(.dark *));
-@plugin '@tailwindcss/forms';
+/* Class strategy: the plugin's global base styles drew a raw border and padding
+   on every bare <input> (the inline filter fields); shadcn controls style themselves. */
+@plugin '@tailwindcss/forms' {
+	strategy: 'class';
+}
 @plugin '@tailwindcss/typography';
 
 :root {
