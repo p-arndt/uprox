@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## 0.32.0 - 2026-12-02
+
+### Added
+
+- Anthropic Messages API: POST /v1/messages and /v1/messages/count_tokens pass through to Anthropic models (x-api-key auth, streaming, cost tracking), so Claude Code and Anthropic SDKs can use uprox
+
 ## 0.31.0 - 2026-12-01
 
 ### Added
