@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## 0.31.0 - 2026-12-01
+
+### Added
+
+- Serve a LiteLLM-compatible GET /v1/model/info (also /model/info): the token's models with the per-token USD price uprox bills them at
+
 ## 0.30.0 - 2026-11-25
 
 ### Added
