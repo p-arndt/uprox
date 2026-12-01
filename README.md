@@ -47,14 +47,15 @@ await client.responses.create({ model: 'gpt-5.4-mini', input: 'Hello' });
 
 One token, several doors. Pick the one your client already speaks:
 
-| You have…                                   | Base URL         | Use                                                          |
-| ------------------------------------------- | ---------------- | ------------------------------------------------------------ |
-| New OpenAI code (tools, reasoning)          | `{uprox}/v1`     | `POST /responses`                                            |
-| Anything OpenAI-compatible, or mixed models | `{uprox}/v1`     | `POST /chat/completions` — `gpt-*`, `claude-*`, `gemini-*`   |
-| Embeddings, images, speech-to-text          | `{uprox}/v1`     | `/embeddings`, `/images/*`, `/audio/transcriptions`          |
-| Browser voice (Realtime)                    | `{uprox}/v1`     | `POST /realtime/client_secrets` → client talks to OpenAI     |
-| An Azure OpenAI client                      | `{uprox}`        | SDK builds `/openai/deployments/{model}/…` or `/openai/v1/…` |
-| The `@google/genai` SDK                     | `{uprox}/v1beta` | `models/{model}:generateContent` — keeps Gemini-only fields  |
+| You have…                                   | Base URL         | Use                                                            |
+| ------------------------------------------- | ---------------- | -------------------------------------------------------------- |
+| New OpenAI code (tools, reasoning)          | `{uprox}/v1`     | `POST /responses`                                              |
+| Anything OpenAI-compatible, or mixed models | `{uprox}/v1`     | `POST /chat/completions` — `gpt-*`, `claude-*`, `gemini-*`     |
+| Embeddings, images, speech-to-text          | `{uprox}/v1`     | `/embeddings`, `/images/*`, `/audio/transcriptions`            |
+| Browser voice (Realtime)                    | `{uprox}/v1`     | `POST /realtime/client_secrets` → client talks to OpenAI       |
+| An Azure OpenAI client                      | `{uprox}`        | SDK builds `/openai/deployments/{model}/…` or `/openai/v1/…`   |
+| The `@google/genai` SDK                     | `{uprox}/v1beta` | `models/{model}:generateContent` — keeps Gemini-only fields    |
+| Prices in LiteLLM's format                  | `{uprox}/v1`     | `GET /model/info` — your models with their USD price per token |
 
 The key goes where each SDK expects it: `Authorization: Bearer`, `api-key` (Azure) or
 `x-goog-api-key` (Gemini) — uprox accepts all three. When you create a token, the dashboard
