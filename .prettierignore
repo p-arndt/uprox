@@ -8,6 +8,8 @@ bun.lockb
 # Miscellaneous
 /static/
 /drizzle/
+# written by stamp on every release; its layout is stamp's, not Prettier's
+/CHANGELOG.md
 
 # Claude Code agent worktrees
 .claude/worktrees/
