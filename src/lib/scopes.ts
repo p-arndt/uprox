@@ -28,7 +28,7 @@ export interface ScopeInfo {
 export const SCOPE_INFO: Record<GatewayScope, ScopeInfo> = {
 	chat: {
 		label: 'Chat completions',
-		description: 'POST /chat/completions, incl. Gemini generateContent'
+		description: 'POST /chat/completions, incl. Gemini generateContent and Anthropic /messages'
 	},
 	responses: { label: 'Responses', description: 'POST /responses' },
 	embeddings: {

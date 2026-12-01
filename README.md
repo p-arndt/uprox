@@ -110,6 +110,7 @@ Full reference. OpenAI-compatible gateway, authenticated with a `Bearer uprox_li
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `POST /v1/chat/completions`                                         | streaming supported                                                                    |
 | `POST /v1/responses`                                                | OpenAI Responses API; streaming supported                                              |
+| `POST /v1/messages`, `/v1/messages/count_tokens`                    | Anthropic Messages API, passthrough for Anthropic models (`x-api-key` auth); streaming |
 | `POST /v1/embeddings`                                               |                                                                                        |
 | `POST /v1/images/generations`                                       | image generation (JSON); `gpt-image-1`, `gpt-image-1-mini`, `dall-e-3`                 |
 | `POST /v1/images/edits`                                             | image editing (multipart: `image`/`image[]`, optional `mask`, `prompt`, `model`)       |

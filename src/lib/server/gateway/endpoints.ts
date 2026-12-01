@@ -2,9 +2,9 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import type { GatewayScope } from '$lib/scopes';
 import { isRecord } from '$lib/server/json';
-import { gatewayError } from './envelope';
+import { anthropicEnvelope, gatewayError } from './envelope';
 import { authenticateGateway } from './authenticate';
-import { proxyMultipartToProvider, proxyToProvider } from './pipeline';
+import { proxyAnthropicToProvider, proxyMultipartToProvider, proxyToProvider } from './pipeline';
 import { proxyRawUpstream, type RawProxyOptions } from './passthrough';
 
 /**
@@ -150,6 +150,25 @@ export const ENDPOINTS = {
 	}
 } as const satisfies Record<string, EndpointDescriptor>;
 
+/** A pass-through endpoint of the Anthropic Messages API. */
+export interface AnthropicEndpointDescriptor {
+	/** the gateway capability and policy scope (chat for both routes) */
+	scope: GatewayScope;
+	/** upstream path appended to the Anthropic base url */
+	path: string;
+	/** whether `stream: true` in the JSON body turns on streaming */
+	streamable: boolean;
+}
+
+/**
+ * The Anthropic Messages endpoints. The model comes from the body's `model`
+ * field; only Anthropic models are served (see proxyAnthropicToProvider).
+ */
+export const ANTHROPIC_ENDPOINTS = {
+	messages: { scope: 'chat', path: '/messages', streamable: true },
+	countTokens: { scope: 'chat', path: '/messages/count_tokens', streamable: false }
+} as const satisfies Record<string, AnthropicEndpointDescriptor>;
+
 /**
  * Azure-style URL surface (`/openai/…`, `/openai/v1/…`): same contract, but the
  * URL signals Azure intent, so it beats the policy's preferredProvider when both
@@ -241,6 +260,37 @@ export function gatewayEndpoint(d: EndpointDescriptor): RequestHandler {
 			stream: d.streamable && isRecord(body) && body.stream === true,
 			preferProvider: d.preferProvider,
 			wantsUsageChunk: d.wantsUsageChunk
+		});
+	};
+}
+
+/**
+ * Build the SvelteKit handler for an Anthropic Messages endpoint: authenticate
+ * (x-api-key or Bearer) and read the JSON body, answering errors in the
+ * Anthropic error shape, then hand the body to the passthrough pipeline.
+ */
+export function anthropicEndpoint(d: AnthropicEndpointDescriptor): RequestHandler {
+	return async (event) => {
+		const auth = await authenticateGateway(event, anthropicEnvelope);
+		if (!auth.ok) return auth.response;
+
+		let body: unknown;
+		try {
+			body = await event.request.json();
+		} catch {
+			return anthropicEnvelope.error(400, 'Request body must be valid JSON', 'invalid_request');
+		}
+		const model = isRecord(body) ? body.model : undefined;
+		if (typeof model !== 'string' || !model) {
+			return anthropicEnvelope.error(400, 'Missing required field: model', 'invalid_request');
+		}
+		return proxyAnthropicToProvider(event, {
+			auth: auth.auth,
+			scope: d.scope,
+			model,
+			path: d.path,
+			body,
+			stream: d.streamable && isRecord(body) && body.stream === true
 		});
 	};
 }

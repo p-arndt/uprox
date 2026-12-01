@@ -39,6 +39,35 @@ export const openAiUsageExtractor: UsageExtractor = (obj) => {
 /** Buffered OpenAI-shaped responses carry usage at the top level only. */
 export const bufferedOpenAiUsageExtractor: UsageExtractor = (obj) => normalizeUsage(obj.usage);
 
+/**
+ * Buffered Anthropic Messages responses carry `usage` at the top level;
+ * normalizeUsage folds Anthropic's separate cache counts into the input total.
+ */
+export const anthropicUsageExtractor: UsageExtractor = (obj) => normalizeUsage(obj.usage);
+
+/**
+ * Streamed Anthropic usage is split across events: `message_start` carries the
+ * input and cache counts (`message.usage`), `message_delta` the running
+ * `usage.output_tokens`. The extractor is made per stream and merges both, so
+ * the figure the SSE tap keeps (last one wins) covers the whole response.
+ */
+export function anthropicStreamUsageExtractor(): UsageExtractor {
+	const merged: Record<string, unknown> = {};
+	return (obj) => {
+		const usage =
+			obj.type === 'message_start' && isRecord(obj.message)
+				? obj.message.usage
+				: obj.type === 'message_delta'
+					? obj.usage
+					: undefined;
+		if (!isRecord(usage)) return null;
+		for (const [key, value] of Object.entries(usage)) {
+			if (typeof value === 'number') merged[key] = value;
+		}
+		return normalizeUsage(merged);
+	};
+}
+
 /** The native Gemini extractor reads `{ usageMetadata }`. */
 export const geminiUsageExtractor: UsageExtractor = (obj) =>
 	isRecord(obj.usageMetadata) ? geminiNativeUsage(obj) : null;

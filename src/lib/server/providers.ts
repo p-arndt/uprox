@@ -249,8 +249,8 @@ export function resolveBaseUrl(provider: ProviderDef, endpoint: string | null): 
 	return base;
 }
 
-/** Stable API version for Anthropic's native endpoints. */
-const ANTHROPIC_VERSION = '2023-06-01';
+/** Stable API version for Anthropic's native endpoints; the default when a client omits one. */
+export const ANTHROPIC_VERSION = '2023-06-01';
 
 /** Auth header(s) for an upstream request, per the provider's auth scheme. */
 export function authHeaders(provider: ProviderDef, apiKey: string): Record<string, string> {

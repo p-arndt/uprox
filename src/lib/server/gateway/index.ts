@@ -15,11 +15,13 @@
  *   pipeline          JSON, multipart and native Gemini pipelines
  *   passthrough       Gemini model discovery and the Files API
  *   endpoints         endpoint descriptors and route handler factories
+ *                     (OpenAI-compatible, Anthropic Messages, Files)
  */
 export {
 	gatewayError,
 	openAiEnvelope,
 	geminiEnvelope,
+	anthropicEnvelope,
 	type ErrorKind,
 	type ErrorEnvelope
 } from './envelope';
@@ -29,16 +31,20 @@ export type { UsageExtractor } from './record-usage';
 export { tapSseStream, type DrainedSse } from './stream';
 export {
 	proxyToProvider,
+	proxyAnthropicToProvider,
 	proxyMultipartToProvider,
 	proxyGeminiNative,
 	type ProxyOptions,
+	type AnthropicProxyOptions,
 	type MultipartProxyOptions,
 	type NativeGeminiOptions
 } from './pipeline';
 export { proxyGeminiModels, proxyRawUpstream, type RawProxyOptions } from './passthrough';
 export {
 	ENDPOINTS,
+	ANTHROPIC_ENDPOINTS,
 	gatewayEndpoint,
+	anthropicEndpoint,
 	filesEndpoint,
 	azureStyle,
 	azureDeployment,
@@ -47,5 +53,6 @@ export {
 	realtimeSessionModel,
 	realtimeTranscriptionSessionModel,
 	type EndpointDescriptor,
+	type AnthropicEndpointDescriptor,
 	type ModelSource
 } from './endpoints';

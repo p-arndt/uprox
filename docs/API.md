@@ -253,3 +253,25 @@ Services and tokens accept these override fields directly (all nullable; `null` 
 
 See `src/lib/server/effective-config.ts` for how the layers (instance, service policy, service,
 token policy, token) combine.
+
+## Gateway: Anthropic Messages
+
+Anthropic-format clients (Claude Code, opencode's Anthropic provider, the Anthropic SDKs) point
+their base URL at `https://<uprox>/v1` and call these routes with the uprox key as `x-api-key`
+or `Authorization: Bearer`. They are a pass-through to Anthropic models only.
+
+| Route                            | Behaviour                                                        |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `POST /v1/messages`              | Forwarded to Anthropic. `stream: true` is passed through as SSE. |
+| `POST /v1/messages/count_tokens` | Forwarded to Anthropic. Recorded without cost.                   |
+
+The model comes from the body's `model` field. A model that is not served by an Anthropic
+provider gets a `400` pointing at `/v1/chat/completions`. Policy, rate limits and budgets apply
+as for chat completions. The upstream key is sent as `x-api-key`, with the client's
+`anthropic-version` (default `2023-06-01`) and `anthropic-beta` headers forwarded.
+
+Errors use the Anthropic shape:
+
+```json
+{ "type": "error", "error": { "type": "invalid_request_error", "message": "..." } }
+```

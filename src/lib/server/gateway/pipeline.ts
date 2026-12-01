@@ -7,17 +7,25 @@
  */
 import type { RequestEvent } from '@sveltejs/kit';
 import type { GatewayScope } from '$lib/scopes';
-import { authHeaders, PROVIDERS, type ProviderDef } from '$lib/server/providers';
+import {
+	ANTHROPIC_VERSION,
+	authHeaders,
+	PROVIDERS,
+	providerForModel,
+	type ProviderDef
+} from '$lib/server/providers';
 import { getAdapter, type ProviderAdapter } from '$lib/server/adapters';
 import { cacheKeyFor, isDeterministicRequest } from '$lib/server/cache';
 import { isRecord } from '$lib/server/json';
-import { geminiEnvelope, openAiEnvelope } from './envelope';
+import { anthropicEnvelope, geminiEnvelope, openAiEnvelope } from './envelope';
 import type { GatewayAuth } from './authenticate';
-import { createContext, type RequestContext } from './context';
+import { createContext, reject, type RequestContext } from './context';
 import { resolveRoutedProvider } from './resolve-provider';
 import { acquireUpstream, checkAccess, replayCached, type UpstreamGrant } from './guards';
 import { fetchUpstream, readUpstreamText } from './upstream';
 import {
+	anthropicStreamUsageExtractor,
+	anthropicUsageExtractor,
 	bufferedOpenAiUsageExtractor,
 	geminiNativeUsage,
 	geminiUsageExtractor,
@@ -368,6 +376,100 @@ export async function proxyMultipartToProvider(
 	// Preserve the upstream content-type (json vs text/plain for srt/vtt).
 	const outCt = upstream.headers.get('content-type') ?? 'application/json';
 	return new Response(text, { status: upstream.status, headers: { 'content-type': outCt } });
+}
+
+/* ------------------------- Anthropic Messages pipeline ------------------------- */
+
+export interface AnthropicProxyOptions {
+	auth: GatewayAuth;
+	/** the gateway capability this request exercises (chat, for both routes) */
+	scope: GatewayScope;
+	model: string;
+	/** upstream path appended to the Anthropic base url, e.g. "/messages" */
+	path: string;
+	body: unknown;
+	stream: boolean;
+}
+
+/**
+ * Headers for the Anthropic native API. Built from scratch so the caller's
+ * uprox key (sent as `x-api-key` or `Authorization`) never leaves the gateway:
+ * only the provider's key goes upstream, plus the client's `anthropic-version`
+ * (defaulted when absent) and `anthropic-beta` opt-ins.
+ */
+function anthropicUpstreamHeaders(event: RequestEvent, apiKey: string): Record<string, string> {
+	const beta = event.request.headers.get('anthropic-beta');
+	return {
+		'content-type': 'application/json',
+		'x-api-key': apiKey,
+		'anthropic-version': event.request.headers.get('anthropic-version') ?? ANTHROPIC_VERSION,
+		...(beta ? { 'anthropic-beta': beta } : {})
+	};
+}
+
+/**
+ * Pass-through pipeline for the Anthropic Messages surface (`/v1/messages`,
+ * `/v1/messages/count_tokens`). Only Anthropic models are served: anything else
+ * is refused with a 400 before any routing. The request runs the same stages as
+ * the JSON pipeline (guard → budget → send → record) but is never cached, and the
+ * body and response are forwarded untouched. Usage is read from `usage` (buffered)
+ * or `message_start`/`message_delta` (streamed); count_tokens answers without a
+ * usage object, so it records a request with no cost.
+ */
+export async function proxyAnthropicToProvider(
+	event: RequestEvent,
+	opts: AnthropicProxyOptions
+): Promise<Response> {
+	const { scope, model, stream, body } = opts;
+	const ctx = createContext(event, opts.auth, { scope, model, envelope: anthropicEnvelope });
+	const notAnthropic = (provider: string | null) =>
+		reject(
+			ctx,
+			{ provider, statusCode: 400, detail: `model "${model}" is not an Anthropic model` },
+			ctx.envelope.error(
+				400,
+				`model ${model} is not served by an Anthropic provider; use /v1/chat/completions`,
+				'invalid_request'
+			)
+		);
+
+	// refuse by model name first, so the answer doesn't depend on which providers are configured
+	const claimed = providerForModel(model);
+	if (claimed?.id !== 'anthropic') return notAnthropic(claimed?.id ?? null);
+
+	const provider = await resolveRoutedProvider(ctx, undefined);
+	if (provider instanceof Response) return provider;
+	// an Azure catch-all can take a claude-* name when no Anthropic provider is configured
+	if (provider.id !== 'anthropic') return notAnthropic(provider.id);
+
+	const denied = await checkAccess(ctx, provider);
+	if (denied) return denied;
+
+	const grant = await acquireUpstream(ctx, provider);
+	if (grant instanceof Response) return grant;
+
+	const fetched = await fetchUpstream(ctx, provider, grant, `${grant.baseUrl}${opts.path}`, {
+		method: 'POST',
+		headers: anthropicUpstreamHeaders(event, grant.apiKey),
+		body: JSON.stringify(body)
+	});
+	if (!fetched.ok) return fetched.response;
+	const x: Exchange = { provider, grant, upstream: fetched.upstream, cache: null };
+
+	const source = streamBody(stream, x.upstream);
+	if (source) {
+		return recordStream(ctx, x, {
+			source,
+			extract: anthropicStreamUsageExtractor(),
+			detail: 'stream'
+		});
+	}
+	return recordBuffered(ctx, x, {
+		translate: (text) => text,
+		extract: anthropicUsageExtractor,
+		detail: opts.path,
+		contentType: x.upstream.headers.get('content-type') ?? 'application/json'
+	});
 }
 
 /* --------------------------- native Gemini pipeline --------------------------- */
