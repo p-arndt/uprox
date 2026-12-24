@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
-	import type { Column } from '#lib/components/data/data-table.ts';
+	import { SPARE_COLUMN, type Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import RowMenu from '#lib/components/data/row-menu.svelte';
 	import { formatCost } from '#lib/features/requests/money.ts';
@@ -84,7 +84,15 @@
 	const columns = $derived<Column<DimensionUsageRow>[]>([
 		{ key: 'name', label: dimensionLabel(dim), cell: name, sortable: true },
 		{ key: 'spend', label: 'Spend', cell: spendCell, numeric: true, sortable: true },
-		{ key: 'share', label: 'Share', cell: shareCell, numeric: true, sortable: true },
+		// The legend of the chart has the shares too.
+		{
+			key: 'share',
+			label: 'Share',
+			cell: shareCell,
+			numeric: true,
+			sortable: true,
+			class: SPARE_COLUMN
+		},
 		...(splitsRequests ? [] : [figure('requests', 'Requests', (r) => formatCount(r.requests))]),
 		figure('input', 'Input', (r) => formatTokens(r.inputTokens)),
 		figure('output', 'Output', (r) => formatTokens(r.outputTokens)),
@@ -99,7 +107,10 @@
 </script>
 
 {#snippet name(row: DimensionUsageRow)}
-	<span class="flex min-w-0 items-center gap-3.5 text-base">
+	<!-- A cell grows with a long name instead of cutting it, so the name gets what the figures leave. -->
+	<span
+		class="flex max-w-[calc(100cqw-33.5rem)] min-w-0 items-center gap-3.5 text-base @min-[58rem]/table:max-w-[calc(100cqw-43.5rem)] rows:max-w-none"
+	>
 		<UsageRowMark {dim} value={row.key} label={row.label} colour={marks.get(row.label)} large />
 		<span class="flex min-w-0 flex-col">
 			{#if rowLabel}

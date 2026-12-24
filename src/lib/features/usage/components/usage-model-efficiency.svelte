@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Column } from '#lib/components/data/data-table.ts';
+	import { SPARE_COLUMN, type Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import { formatCost } from '#lib/features/requests/money.ts';
 	import type { ModelEfficiency } from '#lib/features/usage/types.ts';
@@ -35,7 +35,11 @@
 	): Column<ModelEfficiency> => ({ key, label, text, numeric: true, sortable: true });
 	const columns = $derived<Column<ModelEfficiency>[]>([
 		{ key: 'model', label: 'Model', cell: model, sortable: true },
-		figure('perRequest', 'Cost per request', (r) => formatCost(r.costPerRequest)),
+		// The breakdown has it too.
+		{
+			...figure('perRequest', 'Cost per request', (r) => formatCost(r.costPerRequest)),
+			class: SPARE_COLUMN
+		},
 		figure('perTokens', 'Per 1K tokens', (r) => formatCost(r.costPer1kTokens)),
 		figure('ratio', 'Output per input', (r) => r.outputRatio?.toFixed(2) ?? '—'),
 		figure('cache', 'Cache share', (r) => formatPct(r.cacheReadShare, 0)),
@@ -45,8 +49,11 @@
 </script>
 
 {#snippet model(row: ModelEfficiency)}
-	<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-		<span class="truncate font-mono font-medium">{row.model}</span>
+	<!-- A cell grows with a long name instead of cutting it, so the name gets what the figures leave. -->
+	<span
+		class="flex max-w-[calc(100cqw-39.5rem)] min-w-0 flex-wrap items-baseline gap-x-2 @min-[58rem]/table:max-w-[calc(100cqw-48rem)] rows:max-w-none"
+	>
+		<span class="truncate font-mono font-medium" title={row.model}>{row.model}</span>
 		{#if row.provider}<span class="text-xs text-muted-foreground">{row.provider}</span>{/if}
 	</span>
 {/snippet}

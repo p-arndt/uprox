@@ -13,6 +13,12 @@ export interface Column<T> {
 	class?: string;
 }
 
+/**
+ * `class` of a column that can be spared: left out while the table is too narrow for all of
+ * them but not yet stacked. For tables that collapse at `md`.
+ */
+export const SPARE_COLUMN = '@min-[46rem]/table:@max-[58rem]/table:hidden';
+
 export interface Sort {
 	key: string;
 	dir: 'asc' | 'desc';
