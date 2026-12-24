@@ -1,50 +1,37 @@
 <script lang="ts">
-	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import ArrowUp from '@lucide/svelte/icons/arrow-up';
-
-	// A clickable column header for client-sorted tables, paired with
-	// createTableState: shows the arrow on the active column and exposes the
-	// current order to assistive tech via aria-sort.
-
+	// The button inside a sortable column header. The th around it carries aria-sort.
 	let {
 		label,
 		active,
 		dir,
 		numeric = false,
-		hint,
-		class: className,
 		onclick
 	}: {
 		label: string;
-		/** whether the table is currently sorted by this column */
 		active: boolean;
 		dir: 'asc' | 'desc';
-		/** right-aligns the header to sit over numeric cells */
 		numeric?: boolean;
-		/** tooltip explaining the column */
-		hint?: string;
-		/** extra classes, e.g. to match the padding of the surrounding table */
-		class?: string;
 		onclick: () => void;
 	} = $props();
 </script>
 
-<th
-	scope="col"
-	class="py-2 font-medium {numeric ? 'text-right' : 'text-left'} {className ?? ''}"
-	aria-sort={active ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'}
+<!-- The arrow always takes its space, so sorting does not move the columns. It sits
+     outside the figures' edge for numeric columns. -->
+<button
+	type="button"
+	{onclick}
+	class="group/sort inline-flex min-h-7 items-center gap-1 rounded-sm hover:text-foreground {active
+		? 'text-foreground'
+		: ''} {numeric ? 'flex-row-reverse' : ''}"
 >
-	<button
-		type="button"
-		{onclick}
-		title={hint}
-		class="inline-flex items-center gap-1 transition-colors hover:text-foreground {active
-			? 'text-foreground'
-			: ''}"
+	{label}
+	<svg
+		viewBox="0 0 8 8"
+		class="size-2 {active
+			? ''
+			: 'opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50'}"
+		aria-hidden="true"
 	>
-		{label}
-		{#if active}
-			{#if dir === 'desc'}<ArrowDown class="size-3" />{:else}<ArrowUp class="size-3" />{/if}
-		{/if}
-	</button>
-</th>
+		<path d={dir === 'asc' || !active ? 'M4 1 7.5 7H.5Z' : 'M4 7 7.5 1H.5Z'} fill="currentColor" />
+	</svg>
+</button>

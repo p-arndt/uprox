@@ -29,7 +29,6 @@
 		"db:studio": "drizzle-kit studio",
 		"auth:schema": "better-auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
 		"example": "tsx --env-file-if-exists=.env examples/use-gateway.ts",
-		"example:provision": "tsx --env-file-if-exists=.env examples/provision.mjs",
 		"seed": "tsx --env-file-if-exists=.env scripts/seed-demo-data.ts"
 	},
 	"devDependencies": {
@@ -37,7 +36,8 @@
 		"@electric-sql/pglite": "^0.5.8",
 		"@eslint/compat": "^2.1.0",
 		"@eslint/js": "^10.0.1",
-		"@fontsource-variable/inter": "^5.3.0",
+		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@fontsource-variable/instrument-sans": "^5.3.1",
 		"@internationalized/date": "^3.12.2",
 		"@lucide/svelte": "^1.28.0",
 		"@playwright/test": "^1.62.1",

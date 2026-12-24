@@ -1,27 +1,59 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
 	let {
 		title,
 		description,
+		back,
+		mono = false,
+		meta,
 		action
 	}: {
 		title: string;
-		/** plain text, or a snippet when the copy needs inline markup (e.g. <code>) */
+		/** only when it says something the title does not */
 		description?: string | Snippet;
-		/** right-aligned control (button, dialog trigger, …) */
+		/** the list a detail page belongs to */
+		back?: { href: string; label: string };
+		/** for titles that are identifiers, such as model names */
+		mono?: boolean;
+		/** a status mark and short facts, on one line under the title */
+		meta?: Snippet;
+		/** the page's one primary action */
 		action?: Snippet;
 	} = $props();
 </script>
 
-<div class="flex items-start justify-between gap-4">
-	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
+<header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+	<div class="min-w-0 flex-1 basis-64">
+		{#if back}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass resolved paths -->
+			<a
+				href={back.href}
+				class="mb-1 -ml-1 inline-flex min-h-6 items-center gap-0.5 text-muted-foreground hover:text-foreground"
+			>
+				<ChevronLeft class="size-4" aria-hidden="true" />
+				{back.label}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		{/if}
+		<h1
+			class="text-2xl font-semibold tracking-tight text-balance break-words {mono
+				? 'font-mono'
+				: ''}"
+		>
+			{title}
+		</h1>
 		{#if description}
-			<p class="text-sm text-muted-foreground">
+			<p class="mt-1 max-w-[68ch] text-muted-foreground">
 				{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}
 			</p>
 		{/if}
+		{#if meta}
+			<div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted-foreground">
+				{@render meta()}
+			</div>
+		{/if}
 	</div>
-	{#if action}{@render action()}{/if}
-</div>
+	{#if action}<div class="flex shrink-0 flex-wrap items-center gap-2">{@render action()}</div>{/if}
+</header>

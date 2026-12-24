@@ -1,36 +1,45 @@
 <script lang="ts">
 	import * as Select from '$lib/components/ui/select/index.js';
-	import type { SelectOption } from '$lib/components/form/form-options';
+	import type { SelectOption } from './form-options';
 
-	// A single-value select that submits with its form under `name` and shows the
-	// selected option's label in the trigger.
-
+	// The control only. Put it in a FormField for a label, or pass aria-label.
 	let {
 		id,
 		name,
 		value = $bindable(''),
 		options,
-		fallback,
-		class: className = 'w-full'
+		placeholder = 'Select',
+		disabled = false,
+		onValueChange,
+		class: className = 'w-full',
+		...aria
 	}: {
 		id?: string;
-		name: string;
+		/** submits with the form under this name */
+		name?: string;
 		value?: string;
 		options: SelectOption[];
-		/** trigger text when the value matches no option; defaults to the raw value */
-		fallback?: string;
-		/** classes for the trigger */
+		placeholder?: string;
+		disabled?: boolean;
+		onValueChange?: (value: string) => void;
 		class?: string;
+		'aria-label'?: string;
+		'aria-describedby'?: string;
+		'aria-invalid'?: true;
 	} = $props();
 
-	const triggerLabel = $derived(options.find((o) => o.value === value)?.label ?? fallback ?? value);
+	const selected = $derived(options.find((o) => o.value === value));
 </script>
 
-<Select.Root type="single" {name} bind:value>
-	<Select.Trigger {id} class={className}>{triggerLabel}</Select.Trigger>
-	<Select.Content>
-		{#each options as o (o.value)}
-			<Select.Item value={o.value} label={o.label}>{o.label}</Select.Item>
+<Select.Root type="single" {name} {disabled} bind:value {onValueChange}>
+	<Select.Trigger {id} {...aria} class={className}>
+		<span class="truncate {selected ? '' : 'text-muted-foreground'}">
+			{selected?.label ?? placeholder}
+		</span>
+	</Select.Trigger>
+	<Select.Content class="max-h-72 p-1">
+		{#each options as option (option.value)}
+			<Select.Item value={option.value} label={option.label}>{option.label}</Select.Item>
 		{/each}
 	</Select.Content>
 </Select.Root>
