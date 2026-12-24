@@ -1,5 +1,5 @@
 /**
- * Client-safe URL builder shared by the usage, service-detail, and token-detail
+ * Client-safe URL builder shared by the usage, project-detail, and token-detail
  * pages. Each page's range/granularity controls navigate by href so the window
  * survives a reload and is shareable; this helper centralizes the
  * preserve-the-other-params logic (range + bucket + custom from/to) that was
@@ -13,8 +13,10 @@ import {
 	serializeFilters,
 	type UsageDimension,
 	type UsageFilter
-} from '$lib/features/usage/group';
-import { DEFAULT_METRIC, type UsageMetric } from '$lib/features/usage/metric';
+} from '#lib/features/usage/group.ts';
+import { DEFAULT_CHART_TYPE, type ChartType } from '#lib/features/usage/chart-type.ts';
+import { DEFAULT_METRIC, type UsageMetric } from '#lib/features/usage/metric.ts';
+import { DEFAULT_USAGE_VIEW, type UsageViewKey } from '#lib/features/usage/views.ts';
 
 /** The window params a usage page round-trips through the query string. */
 export interface UsageUrlState {
@@ -29,6 +31,10 @@ export interface UsageUrlState {
 	filters?: UsageFilter[];
 	/** the chart's plotted figure; client-only, the loader never reads it */
 	metric?: UsageMetric;
+	/** how the chart draws it; client-only as well */
+	chart?: ChartType;
+	/** the open tab below the chart; client-only as well */
+	view?: UsageViewKey;
 }
 
 export interface UsageUrlOverrides {
@@ -40,6 +46,8 @@ export interface UsageUrlOverrides {
 	/** replaces the whole filter set — pass `[]` to clear it */
 	filters?: UsageFilter[];
 	metric?: UsageMetric;
+	chart?: ChartType;
+	view?: UsageViewKey;
 }
 
 /**
@@ -53,6 +61,9 @@ export function buildUsageHref(
 	overrides: UsageUrlOverrides = {}
 ): string {
 	const p = new URLSearchParams();
+	const set = (key: string, value: string | undefined, byDefault: string) => {
+		if (value && value !== byDefault) p.set(key, value);
+	};
 	const range = overrides.range ?? current.range;
 	p.set('range', range);
 	if (range === 'custom') {
@@ -61,21 +72,20 @@ export function buildUsageHref(
 		if (from) p.set('from', from);
 		if (to) p.set('to', to);
 	}
-	const bucket = overrides.bucket ?? current.bucket;
-	if (bucket && bucket !== 'auto') p.set('bucket', bucket);
+	set('bucket', overrides.bucket ?? current.bucket, 'auto');
 
 	// Analysis params. Both are omitted at their defaults so the plain
-	// /app/usage URL stays clean, and so the pages that don't group (service and
+	// /app/usage URL stays clean, and so the pages that don't group (project and
 	// token detail) never grow params they'd ignore on the way back in.
-	const groupBy = overrides.groupBy ?? current.groupBy;
-	if (groupBy && groupBy !== DEFAULT_GROUP_BY) p.set('group', groupBy);
+	set('group', overrides.groupBy ?? current.groupBy, DEFAULT_GROUP_BY);
 
 	const filters = overrides.filters ?? current.filters;
 	// one repeated `f=<dim>:<value>` per value — see parseFilters for why
 	for (const entry of serializeFilters(filters ?? [])) p.append('f', entry);
 
-	const metric = overrides.metric ?? current.metric;
-	if (metric && metric !== DEFAULT_METRIC) p.set('metric', metric);
+	set('metric', overrides.metric ?? current.metric, DEFAULT_METRIC);
+	set('chart', overrides.chart ?? current.chart, DEFAULT_CHART_TYPE);
+	set('view', overrides.view ?? current.view, DEFAULT_USAGE_VIEW);
 
 	return `${basePath}?${p}`;
 }

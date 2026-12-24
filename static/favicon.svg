@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+	<style>
+		.in { fill: #15181e }
+		.out { fill: #0065cc }
+		@media (prefers-color-scheme: dark) {
+			.in { fill: #eff0f2 }
+			.out { fill: #54a2f5 }
+		}
+	</style>
+	<path class="in" d="M3 3h5v9.3a4 4 0 0 0 4 4h.3v5.1H12a9 9 0 0 1-9-9Z" />
+	<path class="out" d="M21 3h-5v9.3a4 4 0 0 1-4 4v5.1a9 9 0 0 0 9-9Z" />
+</svg>

@@ -1,129 +1,181 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/geist-mono';
 
 @custom-variant dark (&:is(.dark *));
+
+/* Applies inside a data table while it is stacked into rows, so a cell can restyle
+   itself for that layout. The width is the table's own, not the viewport's. */
+@custom-variant rows {
+	@container table (width < 34rem) {
+		&:is([data-collapse='sm'] *) {
+			@slot;
+		}
+	}
+	@container table (width < 46rem) {
+		&:is([data-collapse='md'] *) {
+			@slot;
+		}
+	}
+	@container table (width < 60rem) {
+		&:is([data-collapse='lg'] *) {
+			@slot;
+		}
+	}
+}
+
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+/* Roles and reasons: docs/DESIGN.md. */
 :root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	/* Electric Violet — single brand accent, hue 292 */
-	--accent: oklch(0.96 0.03 292);
-	--accent-foreground: oklch(0.45 0.19 292);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.55 0.22 292);
-	--chart-1: oklch(0.55 0.22 292);
-	--chart-2: oklch(0.62 0.18 278);
-	--chart-3: oklch(0.7 0.14 305);
-	--chart-4: oklch(0.48 0.2 288);
-	--chart-5: oklch(0.78 0.1 295);
-	/* Categorical series palette — identity colors for the grouped usage charts.
-	   Distinct from --chart-* (a monochrome violet ramp, which is right for a
-	   single series but unreadable once colour has to carry *identity* across a
-	   stack). Slot 1 is the brand violet so an ungrouped chart still reads as
-	   uprox; slots 2-8 fan out across hue.
+	color-scheme: light;
 
-	   The ORDER is the colourblind-safety mechanism, not decoration: it was
-	   validated pairwise-adjacent (deuteran/protan/tritan) against this surface,
-	   so stacked segments and legend swatches must be assigned in slot order.
-	   Re-ordering or inserting a hue invalidates that and must be re-checked.
-	   Light mode: slots 3, 4 and 5 fall below 3:1 against white, so every chart
-	   using them ships a legend with text labels plus the detail table — colour
-	   is never the only channel. */
-	--series-1: #7a49e4;
-	--series-2: #eb6834;
-	--series-3: #1baf7a;
-	--series-4: #eda100;
-	--series-5: #e87ba4;
-	--series-6: #008300;
-	--series-7: #2a78d6;
-	--series-8: #e34948;
-	/* the "everything past the top-N" bucket — deliberately neutral so it never
-	   competes with a real series for attention */
-	--series-other: #898781;
-	--radius: 0.625rem;
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.55 0.22 292);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.95 0.035 292);
-	--sidebar-accent-foreground: oklch(0.43 0.19 292);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.55 0.22 292);
+	--field: oklch(0.965 0.005 262);
+	--surface: oklch(1 0 0);
+	--raised: oklch(1 0 0);
+	--lift: 0 0 0 1px oklch(0.2 0.02 262 / 0.07), 0 1px 2px oklch(0.2 0.02 262 / 0.06);
+	--ink: oklch(0.21 0.012 260);
+	--ink-soft: oklch(0.5 0.014 260);
+	--rule: oklch(0.922 0.004 260);
+	--edge: oklch(0.655 0.012 260);
+	--wash: oklch(0.96 0.004 260);
+	--action: oklch(0.52 0.19 256);
+	--on-action: oklch(1 0 0);
+	--good: oklch(0.6 0.13 158);
+	--attention: oklch(0.66 0.15 62);
+	--attention-ink: oklch(0.49 0.11 58);
+	--attention-wash: oklch(0.972 0.028 85);
+	--alarm: oklch(0.54 0.205 25);
+	--alarm-wash: oklch(0.967 0.017 20);
+	--on-alarm: oklch(1 0 0);
+
+	/* The slot order is the colour-blind safety: neighbours were validated for protan,
+	   deutan and tritan vision. Do not reorder. Amber and red are left out because they
+	   mean attention and alarm. */
+	--series-1: #2a7de6;
+	--series-2: #d15493;
+	--series-3: #247b2e;
+	--series-4: #982793;
+	--series-5: #0e9874;
+	--series-6: #926fe3;
+	--series-7: #596605;
+	--series-8: #0290a8;
+	--series-other: #8c9198;
+
+	--shell-top: 3.5rem;
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.3 0.08 292);
-	--accent-foreground: oklch(0.9 0.05 292);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.6 0.2 292);
-	--chart-1: oklch(0.62 0.22 292);
-	--chart-2: oklch(0.68 0.18 278);
-	--chart-3: oklch(0.75 0.14 305);
-	--chart-4: oklch(0.55 0.2 288);
-	--chart-5: oklch(0.82 0.1 295);
-	/* The same eight hues re-stepped for the dark card surface — a selected
-	   palette, not an automatic lightening of the light one. Validated as a set
-	   against oklch(0.205 0 0); all eight clear 3:1 here, so the light-mode
-	   contrast caveat above doesn't apply in dark. */
-	--series-1: #8e61fc;
-	--series-2: #d95926;
-	--series-3: #199e70;
-	--series-4: #c98500;
-	--series-5: #d55181;
-	--series-6: #008300;
-	--series-7: #3987e5;
-	--series-8: #e66767;
-	--series-other: #898781;
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.62 0.22 292);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.3 0.08 292);
-	--sidebar-accent-foreground: oklch(0.92 0.04 292);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.6 0.2 292);
+	color-scheme: dark;
+
+	--field: oklch(0.158 0.012 268);
+	--surface: oklch(0.198 0.014 268);
+	--raised: oklch(0.245 0.016 268);
+	--lift: 0 0 0 1px oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.3);
+	--ink: oklch(0.955 0.003 260);
+	--ink-soft: oklch(0.72 0.012 260);
+	--rule: oklch(0.282 0.016 268);
+	--edge: oklch(0.55 0.012 260);
+	--wash: oklch(0.255 0.016 268);
+	--action: oklch(0.7 0.145 252);
+	--on-action: oklch(0.175 0.02 262);
+	--good: oklch(0.74 0.14 160);
+	--attention: oklch(0.81 0.14 76);
+	--attention-ink: oklch(0.85 0.12 80);
+	--attention-wash: oklch(0.29 0.04 72);
+	--alarm: oklch(0.715 0.165 22);
+	--alarm-wash: oklch(0.285 0.055 18);
+	--on-alarm: oklch(0.175 0.02 262);
+
+	--series-1: #4998fe;
+	--series-2: #e768a6;
+	--series-3: #2e8437;
+	--series-4: #d564ce;
+	--series-5: #0f8565;
+	--series-6: #7c58ca;
+	--series-7: #6e7e01;
+	--series-8: #1ea1bb;
+	--series-other: #8c9198;
+}
+
+/* The names vendored shadcn components read. */
+:root {
+	--background: var(--surface);
+	--foreground: var(--ink);
+	--card: var(--surface);
+	--card-foreground: var(--ink);
+	--popover: var(--raised);
+	--popover-foreground: var(--ink);
+	--primary: var(--action);
+	--primary-foreground: var(--on-action);
+	--secondary: var(--wash);
+	--secondary-foreground: var(--ink);
+	--muted: var(--wash);
+	--muted-foreground: var(--ink-soft);
+	--accent: var(--wash);
+	--accent-foreground: var(--ink);
+	--destructive: var(--alarm);
+	--destructive-foreground: var(--on-alarm);
+	--border: var(--rule);
+	--input: var(--raised);
+	--ring: var(--action);
+	--chart-1: var(--series-1);
+	--chart-2: var(--series-2);
+	--chart-3: var(--series-3);
+	--chart-4: var(--series-4);
+	--chart-5: var(--series-5);
+	--sidebar: var(--field);
+	--sidebar-foreground: var(--ink);
+	--sidebar-primary: var(--action);
+	--sidebar-primary-foreground: var(--on-action);
+	--sidebar-accent: var(--surface);
+	--sidebar-accent-foreground: var(--ink);
+	--sidebar-border: var(--rule);
+	--sidebar-ring: var(--action);
+	--radius: 0.5rem;
 }
 
 @theme inline {
-	--font-sans: 'Inter Variable', sans-serif;
-	--color-sidebar-ring: var(--sidebar-ring);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar: var(--sidebar);
+	--font-sans: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
+	--font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+	--color-field: var(--field);
+	--color-raised: var(--raised);
+	--color-edge: var(--edge);
+	--color-good: var(--good);
+	--color-attention: var(--attention);
+	--color-attention-ink: var(--attention-ink);
+	--color-attention-wash: var(--attention-wash);
+	--color-alarm: var(--alarm);
+	--color-alarm-wash: var(--alarm-wash);
+
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
 	--color-series-1: var(--series-1);
 	--color-series-2: var(--series-2);
 	--color-series-3: var(--series-3);
@@ -133,84 +185,149 @@
 	--color-series-7: var(--series-7);
 	--color-series-8: var(--series-8);
 	--color-series-other: var(--series-other);
-	--color-chart-5: var(--chart-5);
-	--color-chart-4: var(--chart-4);
-	--color-chart-3: var(--chart-3);
-	--color-chart-2: var(--chart-2);
-	--color-chart-1: var(--chart-1);
-	--color-ring: var(--ring);
-	--color-input: var(--input);
-	--color-border: var(--border);
-	--color-destructive: var(--destructive);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-accent: var(--accent);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-muted: var(--muted);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-secondary: var(--secondary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-primary: var(--primary);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-popover: var(--popover);
-	--color-card-foreground: var(--card-foreground);
-	--color-card: var(--card);
-	--color-foreground: var(--foreground);
-	--color-background: var(--background);
-	--radius-sm: calc(var(--radius) * 0.6);
-	--radius-md: calc(var(--radius) * 0.8);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) * 1.4);
-	--radius-2xl: calc(var(--radius) * 1.8);
-	--radius-3xl: calc(var(--radius) * 2.2);
-	--radius-4xl: calc(var(--radius) * 2.6);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+
+	/* The vendored components use 2xl for menu items, 3xl for fields and popups and 4xl for
+	   buttons, so those steps are pinned to the control radius. xl is for large panels. */
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--radius-xl: 12px;
+	--radius-2xl: 6px;
+	--radius-3xl: 8px;
+	--radius-4xl: 8px;
+}
+
+@theme {
+	--text-xs: 0.75rem;
+	--text-xs--line-height: 1rem;
+	--text-sm: 0.84375rem;
+	--text-sm--line-height: 1.25rem;
+	--text-base: 1rem;
+	--text-base--line-height: 1.5rem;
+	--text-lg: 1.125rem;
+	--text-lg--line-height: 1.5rem;
+	--text-xl: 1.3125rem;
+	--text-xl--line-height: 1.75rem;
+	--text-2xl: 1.625rem;
+	--text-2xl--line-height: 2rem;
+	--text-3xl: 2.125rem;
+	--text-3xl--line-height: 2.5rem;
 }
 
 @layer base {
 	* {
-		@apply border-border outline-ring/50;
-	}
-	body {
-		@apply bg-background text-foreground;
-		/* Subtle dotted-grid texture — fills empty canvas without competing with cards.
-		   Remove this background-image/size pair to revert to a flat surface. */
-		background-image: radial-gradient(var(--border) 1px, transparent 1px);
-		background-size: 24px 24px;
-		background-position: -1px -1px;
-	}
-	/* Brand-tinted text selection */
-	::selection {
-		background-color: oklch(0.55 0.22 292 / 0.2);
+		@apply border-border;
 	}
 	html {
 		@apply font-sans;
 	}
+	body {
+		@apply bg-background text-sm text-foreground;
+	}
+	code,
+	kbd,
+	samp,
+	pre {
+		letter-spacing: normal;
+	}
+	::selection {
+		background-color: color-mix(in oklab, var(--action) 25%, transparent);
+	}
 }
 
-/* Living "online" pulse for active status indicators. */
-.dot-pulse {
-	position: relative;
-}
-.dot-pulse::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	border-radius: 9999px;
-	background: inherit;
-	animation: dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-@keyframes dot-ping {
-	0% {
-		transform: scale(1);
-		opacity: 0.55;
-	}
-	75%,
-	100% {
-		transform: scale(2.6);
-		opacity: 0;
+@media (min-width: 64rem) {
+	:root {
+		--shell-top: 0rem;
 	}
 }
+
+/* The rules below are unlayered on purpose: they have to win over utilities inside
+   vendored components, which must not be edited. */
+
+/* A pale fill does not show where a control is, so every control has an edge (3:1). */
+:is(
+	[data-slot='input'],
+	[data-slot='textarea'],
+	[data-slot='select-trigger'],
+	[data-slot='input-group'],
+	[data-slot='checkbox'],
+	[data-slot='radio-group-item']
+):not(:focus-visible, [aria-invalid='true'], [data-state='checked']) {
+	border-color: var(--edge);
+}
+/* Inside a group the group is the field: it carries the edge and the focus mark. */
+[data-slot='input-group'] :is(input, textarea) {
+	border-color: transparent;
+	background-color: transparent;
+	outline: none !important;
+	box-shadow: none;
+}
+[data-slot='input-group']:has(:focus-visible) {
+	border-color: var(--ring);
+}
+[data-slot='switch'][data-state='unchecked'] {
+	background-color: var(--edge);
+}
+
+/* One focus mark everywhere, instead of a 30% ring that is hard to see. Menu items have
+   tabindex -1 and show focus with a filled row. */
+:focus-visible:not([tabindex='-1'], [role='dialog'], [role='alertdialog']) {
+	--tw-ring-shadow: 0 0 #0000;
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
+	outline-offset: -1px;
+}
+
+/* The one primary button of a screen stands out from the flat sheet. */
+[data-slot='button'].bg-primary {
+	box-shadow:
+		inset 0 1px 0 oklch(1 0 0 / 0.22),
+		0 1px 2px oklch(0 0 0 / 0.18);
+}
+
+[data-slot='command-item'][data-selected] {
+	background-color: var(--accent);
+	color: var(--accent-foreground);
+}
+
+[data-slot$='-overlay'] {
+	background-color: oklch(0.15 0.01 262 / 0.45);
+	backdrop-filter: none;
+}
+
+@media (pointer: coarse) {
+	:is(
+		[data-slot='button'],
+		[data-slot='select-trigger'],
+		[data-slot='input'],
+		[data-slot='input-group']
+	),
+	:is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-radio-item']),
+	:is([data-slot='select-item'], [data-slot='command-item'], [data-slot='tabs-trigger']) {
+		min-height: 2.75rem;
+	}
+	[data-slot='button'] {
+		min-width: 2.75rem;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.dot-pulse::after {
-		animation: none;
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
 	}
 }

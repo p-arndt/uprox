@@ -13,9 +13,10 @@
  *   PRICE_SYNC=off          disable (defaults come from the code list only)
  *   PRICE_SYNC_URL=<url>    alternative source in LiteLLM's JSON format
  */
-import { DEFAULT_MODEL_PRICES, type ModelPrice } from '$lib/server/providers';
-import { parseLiteLLMPrices } from '$lib/server/litellm-prices';
-import { hasSyncedDefaultPrices, seedDefaultModelPrices } from '$lib/server/pricing';
+import { DEFAULT_MODEL_PRICES, type ModelPrice } from '#lib/server/providers.ts';
+import { parseLiteLLMPrices } from '#lib/server/litellm-prices.ts';
+import { describeError } from '#lib/server/log.ts';
+import { hasSyncedDefaultPrices, seedDefaultModelPrices } from '#lib/server/pricing.ts';
 
 export const LITELLM_PRICES_URL =
 	'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
@@ -70,7 +71,7 @@ export async function syncDefaultModelPrices(
 		console.log(`Model prices synced from LiteLLM (${count} entries)`);
 		return count;
 	} catch (error) {
-		console.warn('Model price sync failed, keeping current defaults:', error);
+		console.warn(`Model price sync failed, keeping current defaults: ${describeError(error)}`);
 		return null;
 	}
 }

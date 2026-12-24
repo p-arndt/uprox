@@ -6,18 +6,25 @@
  *
  * Only rows with a NULL cost and recorded input tokens are touched, so a run is
  * idempotent and never rewrites a cost that was billed at the time. Backfilled
- * spend counts toward budgets like any other, including the current window.
+ * spend counts toward budgets like any other: the same transaction adds it to
+ * the spend counters of the windows the requests fell into.
  */
-import { and, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import { getEffectivePriceMap } from '$lib/server/pricing';
-import { contextTierForPromptTokens, costFromPrice, resolvePrice } from '$lib/server/providers';
+import { and, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog, spendCounter } from '#lib/server/db/schema.ts';
+import { getEffectivePriceMap } from '#lib/server/pricing.ts';
+import { contextTierForPromptTokens, costFromPrice, resolvePrice } from '#lib/server/providers.ts';
+import { visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 const BATCH_SIZE = 1000;
 
-/** Rows that reported usage but carry no cost — what the partial index covers. */
-const unpriced = and(isNull(auditLog.costUsd), isNotNull(auditLog.inputTokens));
+/** Visible rows that reported usage but carry no cost: what the partial index covers. */
+const unpriced = (visibility: Visibility) =>
+	and(
+		visibilityPredicate(visibility, requestLog),
+		isNull(requestLog.costUsd),
+		isNotNull(requestLog.inputTokens)
+	);
 
 export interface UnpricedModel {
 	model: string;
@@ -36,12 +43,12 @@ export interface UnpricedSummary {
 }
 
 /** The unpriced backlog per model, and which of it the current prices can cover. */
-export async function unpricedSummary(): Promise<UnpricedSummary> {
+export async function unpricedSummary(visibility: Visibility): Promise<UnpricedSummary> {
 	const rows = await db
-		.select({ model: auditLog.model, requests: sql<number>`count(*)::int` })
-		.from(auditLog)
-		.where(and(unpriced, isNotNull(auditLog.model)))
-		.groupBy(auditLog.model);
+		.select({ model: requestLog.model, requests: sql<number>`count(*)::int` })
+		.from(requestLog)
+		.where(and(unpriced(visibility), isNotNull(requestLog.model)))
+		.groupBy(requestLog.model);
 	const prices = await getEffectivePriceMap();
 	const models = rows
 		.map((r) => ({
@@ -60,13 +67,50 @@ export async function unpricedSummary(): Promise<UnpricedSummary> {
 }
 
 /**
- * Cost every unpriced request whose model has a price now. Returns how many
- * rows were updated. Works in batches; a row only matches until it is priced,
- * so each pass shrinks the set and the loop ends.
+ * Writes the costs and charges them to every budget pool of the priced rows, as
+ * one statement so neither can happen without the other. Only rows this run
+ * actually priced are charged, so a concurrent run cannot count one twice. The
+ * pools and windows are the gateway's (`SpendKeys` in its domain package); the
+ * ordered insert takes counter locks in a stable order.
  */
-export async function backfillMissingCosts(): Promise<number> {
+function priceAndCharge(values: SQL[]): SQL {
+	return sql`
+		with priced as (
+			update ${requestLog} set cost_usd = v.cost, context_tier = v.tier
+			from (values ${sql.join(values, sql`, `)}) as v(id, cost, tier)
+			where ${requestLog.id} = v.id and ${requestLog.costUsd} is null
+			returning ${requestLog.teamId}, ${requestLog.projectId}, ${requestLog.tokenId},
+				${requestLog.createdAt}, ${requestLog.costUsd}
+		), charged as (
+			insert into ${spendCounter} (scope_type, scope_id, budget_window, window_start, spent_usd)
+			select pool.scope_type, pool.scope_id, w.name,
+				date_trunc(w.name, priced.created_at, 'UTC'), sum(priced.cost_usd)
+			from priced
+			cross join lateral (values
+				('organization', 'organization'),
+				('team', priced.team_id::text),
+				('project', priced.project_id::text),
+				('token', priced.token_id::text)
+			) as pool(scope_type, scope_id)
+			cross join (values ('day'), ('month')) as w(name)
+			group by 1, 2, 3, 4
+			having sum(priced.cost_usd) > 0
+			order by 1, 2, 3, 4
+			on conflict (scope_type, scope_id, budget_window, window_start)
+			do update set spent_usd = ${spendCounter.spentUsd} + excluded.spent_usd
+		)
+		select count(*)::int as count from priced
+	`;
+}
+
+/**
+ * Cost every visible unpriced request whose model has a price now. Returns how
+ * many rows were updated. Works in batches; a row only matches until it is
+ * priced, so each pass shrinks the set and the loop ends.
+ */
+export async function backfillMissingCosts(visibility: Visibility): Promise<number> {
 	const prices = await getEffectivePriceMap();
-	const { models } = await unpricedSummary();
+	const { models } = await unpricedSummary(visibility);
 	const targets = models.filter((m) => m.priceable).map((m) => m.model);
 	if (targets.length === 0) return 0;
 
@@ -74,15 +118,15 @@ export async function backfillMissingCosts(): Promise<number> {
 	for (;;) {
 		const batch = await db
 			.select({
-				id: auditLog.id,
-				model: auditLog.model,
-				inputTokens: auditLog.inputTokens,
-				outputTokens: auditLog.outputTokens,
-				cacheRead: auditLog.providerCachedTokens,
-				cacheWrite: auditLog.cacheWriteTokens
+				id: requestLog.id,
+				model: requestLog.model,
+				inputTokens: requestLog.inputTokens,
+				outputTokens: requestLog.outputTokens,
+				cacheRead: requestLog.cacheReadTokens,
+				cacheWrite: requestLog.cacheWriteTokens
 			})
-			.from(auditLog)
-			.where(and(unpriced, inArray(auditLog.model, targets)))
+			.from(requestLog)
+			.where(and(unpriced(visibility), inArray(requestLog.model, targets)))
 			.limit(BATCH_SIZE);
 		if (batch.length === 0) break;
 
@@ -99,14 +143,9 @@ export async function backfillMissingCosts(): Promise<number> {
 			const tier = contextTierForPromptTokens(price, prompt);
 			return sql`(${r.id}::uuid, ${String(cost)}::numeric, ${tier}::text)`;
 		});
-		// postgres-js resolves `execute` to the row array, so RETURNING gives the count
-		const result = (await db.execute(sql`
-			update ${auditLog} set cost_usd = v.cost, context_tier = v.tier
-			from (values ${sql.join(values, sql`, `)}) as v(id, cost, tier)
-			where ${auditLog.id} = v.id and ${auditLog.costUsd} is null
-			returning ${auditLog.id}
-		`)) as unknown as unknown[];
-		const count = result.length;
+		// postgres-js resolves `execute` to the row array
+		const [result] = (await db.execute(priceAndCharge(values))) as unknown as { count: number }[];
+		const count = Number(result?.count ?? 0);
 		updated += count;
 		// nothing changed (rows priced concurrently): stop rather than spin
 		if (count === 0) break;

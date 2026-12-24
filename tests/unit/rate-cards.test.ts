@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { meterRatesFor, ratesFor } from '$lib/server/usage-queries/rate-cards';
-import type { ModelPrice } from '$lib/server/providers';
+import { meterRatesFor, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
+import type { ModelPrice } from '#lib/server/providers.ts';
 
 const prices: Record<string, ModelPrice> = {
 	'gpt-5.4': { in: 2.5, out: 15, cacheRead: 0.25, cacheWrite: 2.5, longIn: 5, longOut: 22.5 },

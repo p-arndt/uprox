@@ -15,8 +15,9 @@
  * Pending promises are cached, so concurrent requests for the same key share
  * one query; a rejected load is evicted so the next request retries.
  */
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import { visibilityKey, type Visibility } from '#lib/server/visibility.ts';
 
 export const CLOSED_WINDOW_TTL_MS = 10 * 60_000;
 export const ROLLING_WINDOW_TTL_MS = 30_000;
@@ -109,9 +110,12 @@ export function cacheWindow(
  * dimensions AND together.
  */
 export function usageCacheKey(parts: {
+	/** required: two users must never share a result they see differently */
+	visibility: Visibility;
 	query: string;
 	window: CacheWindow;
-	serviceId?: string;
+	teamId?: string;
+	projectId?: string;
 	tokenId?: string;
 	dim?: string;
 	filters?: UsageFilter[];
@@ -123,9 +127,11 @@ export function usageCacheKey(parts: {
 		.map((f) => [f.dim, [...f.values].sort()] as const)
 		.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 	return JSON.stringify([
+		visibilityKey(parts.visibility),
 		parts.query,
 		parts.window.id,
-		parts.serviceId ?? null,
+		parts.teamId ?? null,
+		parts.projectId ?? null,
 		parts.tokenId ?? null,
 		parts.dim ?? null,
 		filters,

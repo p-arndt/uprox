@@ -1,0 +1,32 @@
+<script lang="ts">
+	let {
+		value,
+		tone = 'neutral'
+	}: {
+		/** signed percent against the previous period; null when there is none */
+		value: number | null;
+		/** cost: a steep rise asks for attention */
+		tone?: 'cost' | 'neutral';
+	} = $props();
+
+	// Below 0.05 the rounded figure reads 0.0, which must not carry a direction.
+	const flat = $derived(value !== null && Math.abs(value) < 0.05);
+	const steep = $derived(tone === 'cost' && value !== null && value >= 25);
+</script>
+
+{#if value === null}
+	<span class="text-muted-foreground">No earlier data</span>
+{:else}
+	<span
+		class="whitespace-nowrap tabular-nums {steep ? 'text-attention-ink' : 'text-muted-foreground'}"
+	>
+		{#if flat}
+			Unchanged
+		{:else}
+			<svg viewBox="0 0 8 8" class="mr-0.5 inline size-2" aria-hidden="true">
+				<path d={value > 0 ? 'M4 1 7.5 7H.5Z' : 'M4 7 7.5 1H.5Z'} fill="currentColor" />
+			</svg><span class="sr-only">{value > 0 ? 'Up' : 'Down'}</span>
+			{Math.abs(value).toFixed(1)}%
+		{/if}
+	</span>
+{/if}

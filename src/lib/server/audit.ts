@@ -1,82 +1,91 @@
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { ContextTier } from '$lib/server/providers';
+/** The record of who changed what in the console. */
+import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import { isId } from '#lib/server/input.ts';
+import { visibilityPredicate } from '#lib/server/visibility.ts';
 
 export interface AuditEntry {
+	/** "<target>.<verb>", e.g. "token.create" */
 	action: string;
-	status: 'allow' | 'deny' | 'error' | 'ok';
-	serviceId?: string | null;
-	tokenId?: string | null;
-	provider?: string | null;
-	model?: string | null;
-	statusCode?: number | null;
-	costUsd?: number | null;
-	savedUsd?: number | null;
-	/** LLM tokens consumed (prompt / completion), as reported by the upstream */
-	inputTokens?: number | null;
-	outputTokens?: number | null;
-	/** for cache hits: tokens the original (miss) request consumed — saved by replay */
-	savedInputTokens?: number | null;
-	savedOutputTokens?: number | null;
-	/** input tokens the upstream provider served from its own prompt cache (cache read) */
-	providerCachedTokens?: number | null;
-	/** input tokens written to the provider's prompt cache (Anthropic cache creation) */
-	cacheWriteTokens?: number | null;
-	/** the rate card the request billed against; null when nothing was priced */
-	contextTier?: ContextTier | null;
-	latencyMs?: number | null;
-	ip?: string | null;
+	targetType: string;
+	targetId?: string | null;
+	targetName?: string | null;
+	/** the scope the change belongs to; none for organization-wide changes */
+	teamId?: string | null;
+	projectId?: string | null;
+	/** what changed, by name only: never a key, token or other secret */
 	detail?: string | null;
 }
 
-/** Anything that can run the audit insert: the pool itself or an open transaction. */
-export type AuditExecutor = Pick<typeof db, 'insert'>;
-
 /**
- * Append a row to the audit trail through `executor`, throwing on failure.
- * Use this inside a transaction so a failed audit write rolls the whole unit of
- * work back — a swallowed error would leave the transaction aborted and its
- * commit silently discarded. Returns the new row's id.
+ * Writes an entry through the transaction of the change it describes and throws
+ * on failure, so neither exists without the other. A null actor is uprox itself.
  */
-export async function insertAudit(executor: AuditExecutor, entry: AuditEntry): Promise<string> {
-	const [row] = await executor
-		.insert(auditLog)
-		.values({
-			action: entry.action,
-			status: entry.status,
-			serviceId: entry.serviceId ?? null,
-			tokenId: entry.tokenId ?? null,
-			provider: entry.provider ?? null,
-			model: entry.model ?? null,
-			statusCode: entry.statusCode ?? null,
-			costUsd: entry.costUsd != null ? entry.costUsd.toFixed(6) : null,
-			savedUsd: entry.savedUsd != null ? entry.savedUsd.toFixed(6) : null,
-			inputTokens: entry.inputTokens ?? null,
-			outputTokens: entry.outputTokens ?? null,
-			savedInputTokens: entry.savedInputTokens ?? null,
-			savedOutputTokens: entry.savedOutputTokens ?? null,
-			providerCachedTokens: entry.providerCachedTokens ?? null,
-			cacheWriteTokens: entry.cacheWriteTokens ?? null,
-			contextTier: entry.contextTier ?? null,
-			latencyMs: entry.latencyMs ?? null,
-			ip: entry.ip ?? null,
-			detail: entry.detail ?? null
-		})
-		.returning({ id: auditLog.id });
-	if (!row) throw new Error('Audit insert returned no row');
-	return row.id;
+export async function writeAudit(
+	tx: Pick<Executor, 'insert'>,
+	actor: Pick<Actor, 'userId' | 'email' | 'ip'> | null,
+	entry: AuditEntry
+): Promise<void> {
+	await tx.insert(auditLog).values({
+		...entry,
+		actorUserId: actor?.userId,
+		actorEmail: actor?.email,
+		ip: actor?.ip
+	});
 }
 
+export interface AuditFilter {
+	/** free text over action, actor, target and detail */
+	q?: string;
+	targetType?: string;
+	since?: Date;
+	/** `nextCursor` of the previous page */
+	cursor?: string;
+}
+
+export type AuditRow = typeof auditLog.$inferSelect;
+
+export const AUDIT_PAGE_SIZE = 50;
+
+/** Escape LIKE wildcards so a search for "50%" matches literally. */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+
 /**
- * Append a row to the audit trail. Never throws — auditing must not break the
- * request it is recording. Returns the new row's id (or null if the insert
- * failed).
+ * One page, newest first. Needs `members.write` on the entry's scope,
+ * because entries name people and their addresses;
+ * organization-wide entries need it on the whole organization.
  */
-export async function audit(entry: AuditEntry): Promise<string | null> {
-	try {
-		return await insertAudit(db, entry);
-	} catch (err) {
-		console.error('[audit] failed to write entry', err);
-		return null;
+export async function listAudit(
+	access: Access,
+	filter: AuditFilter = {},
+	limit = AUDIT_PAGE_SIZE
+): Promise<{ entries: AuditRow[]; nextCursor: string | null }> {
+	const conditions: (SQL | undefined)[] = [
+		visibilityPredicate(access.visibility('members.write'), auditLog)
+	];
+	if (filter.targetType) conditions.push(eq(auditLog.targetType, filter.targetType));
+	if (filter.since) conditions.push(gte(auditLog.createdAt, filter.since));
+	const q = filter.q?.trim();
+	if (q) {
+		conditions.push(
+			sql`concat_ws(' ', ${auditLog.action}, ${auditLog.actorEmail}, ${auditLog.targetName}, ${auditLog.detail}) ilike ${`%${escapeLike(q)}%`}`
+		);
 	}
+	if (isId(filter.cursor)) {
+		// Read from the cursor row itself: a JS Date would drop the microseconds
+		// Postgres stores and skip or repeat rows.
+		conditions.push(
+			sql`(${auditLog.createdAt}, ${auditLog.id}) < (select c.created_at, c.id from audit_log c where c.id = ${filter.cursor})`
+		);
+	}
+	const rows = await db
+		.select()
+		.from(auditLog)
+		.where(and(...conditions))
+		.orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+		.limit(limit + 1);
+	const entries = rows.slice(0, limit);
+	return { entries, nextCursor: rows.length > limit ? (entries.at(-1)?.id ?? null) : null };
 }

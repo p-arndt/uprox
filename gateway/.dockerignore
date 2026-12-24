@@ -1,0 +1,7 @@
+*
+!go.mod
+!go.sum
+!cmd/gateway
+!internal
+**/*_test.go
+**/testdata

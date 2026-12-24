@@ -1,60 +1,86 @@
 import { fail, redirect } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
-import { auth } from '$lib/server/auth';
 import { APIError } from 'better-auth/api';
+import type { Actions, PageServerLoad } from './$types';
+import { localPath } from '#lib/features/auth/local-path.ts';
+import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
+import { clientIp } from '#lib/server/access.ts';
+import { auth } from '#lib/server/auth.ts';
+import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import { logError } from '#lib/server/log.ts';
 import {
-	getEnabledProviders,
-	getOidcConfig,
-	isEmailAuthEnabled,
-	oauthErrorMessage,
-	safeRedirect
-} from '$lib/server/auth-config';
+	countSignIn,
+	DEVICE_COOKIE,
+	DEVICE_COOKIE_MAX_AGE,
+	issueDevice,
+	refundSignIn
+} from '#lib/server/sign-in-limit.ts';
 
 export const load: PageServerLoad = (event) => {
-	const redirectTo = safeRedirect(event.url.searchParams.get('redirectTo'));
+	const redirectTo = localPath(event.url.searchParams.get('redirectTo'));
 	if (event.locals.user) redirect(302, redirectTo);
 	return {
 		redirectTo,
-		oauthError: oauthErrorMessage(event.url.searchParams.get('error')),
-		enabledProviders: getEnabledProviders(),
-		oidcLabel: getOidcConfig()?.providerName ?? null
+		ssoError: ssoErrorMessage(event.url.searchParams.get('error')),
+		providers: getEnabledProviders(),
+		ssoLabel: getOidcConfig()?.providerName ?? 'SSO'
 	};
 };
 
 export const actions: Actions = {
 	signIn: async (event) => {
 		if (!isEmailAuthEnabled()) {
-			return fail(403, { mode: 'signIn', message: 'Email sign-in is disabled.' });
+			return fail(403, { message: 'Signing in with a password is switched off.' });
 		}
 		const data = await event.request.formData();
-		const email = data.get('email')?.toString() ?? '';
+		const email = data.get('email')?.toString().trim() ?? '';
 		const password = data.get('password')?.toString() ?? '';
-		const redirectTo = safeRedirect(data.get('redirectTo')?.toString());
 		try {
-			await auth.api.signInEmail({ body: { email, password }, headers: event.request.headers });
-		} catch (error) {
-			if (error instanceof APIError) {
-				return fail(400, { mode: 'signIn', email, message: error.message || 'Sign in failed' });
-			}
-			return fail(500, { mode: 'signIn', email, message: 'Unexpected error' });
-		}
-		redirect(302, redirectTo);
-	},
-	oidc: async (event) => {
-		if (!getEnabledProviders().oidc) {
-			return fail(400, { message: 'SSO is not configured.' });
-		}
-		const data = await event.request.formData();
-		const redirectTo = safeRedirect(data.get('redirectTo')?.toString());
-		let res;
-		try {
-			res = await auth.api.signInWithOAuth2({
-				body: { providerId: 'oidc', callbackURL: redirectTo, errorCallbackURL: '/login' },
-				headers: event.request.headers
+			const counted = await countSignIn({
+				ip: clientIp(event),
+				email,
+				device: event.cookies.get(DEVICE_COOKIE)
 			});
-		} catch {
-			return fail(500, { message: 'Could not start SSO sign-in.' });
+			if (!counted) {
+				return fail(429, { email, message: 'Too many attempts. Try again in a minute.' });
+			}
+			await auth.api.signInEmail({ body: { email, password }, headers: event.request.headers });
+			await refundSignIn(counted);
+			const device = issueDevice(email);
+			if (device) {
+				event.cookies.set(DEVICE_COOKIE, device, {
+					path: '/login',
+					maxAge: DEVICE_COOKIE_MAX_AGE
+				});
+			}
+		} catch (err) {
+			// a refusal never says which of the two was wrong
+			if (err instanceof APIError && err.statusCode < 500) {
+				return fail(400, { email, message: 'Email or password is wrong.' });
+			}
+			logError('[auth] sign-in failed', err);
+			return fail(500, { email, message: 'Signing in did not work. Try again.' });
 		}
-		redirect(302, res.url);
+		redirect(303, localPath(data.get('redirectTo')?.toString()));
+	},
+
+	oidc: async (event) => {
+		if (!getEnabledProviders().oidc) return fail(400, { message: 'SSO is not configured.' });
+		const data = await event.request.formData();
+		const redirectTo = localPath(data.get('redirectTo')?.toString());
+		let url: string | undefined;
+		try {
+			({ url } = await auth.api.signInSocial({
+				body: {
+					provider: 'oidc',
+					callbackURL: redirectTo,
+					errorCallbackURL: `/login?redirectTo=${encodeURIComponent(redirectTo)}`
+				},
+				headers: event.request.headers
+			}));
+		} catch {
+			// answered below, like a missing URL
+		}
+		if (!url) return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+		redirect(303, url, { external: true });
 	}
 };

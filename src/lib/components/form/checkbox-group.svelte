@@ -1,44 +1,38 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
-	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import type { SelectOption } from './form-options';
 
 	let {
 		name,
+		legend,
 		options,
-		selected,
-		idPrefix,
-		layout = 'wrap'
+		selected
 	}: {
-		/** form field name — checked values post under it (formData.getAll) */
+		/** checked values post under it, read with formData.getAll */
 		name: string;
-		options: { value: string; label: string }[];
-		/** initially-checked values */
+		legend: string;
+		options: SelectOption[];
+		/** checked at first */
 		selected: string[];
-		/** namespaces the checkbox ids so multiple groups don't collide in the DOM */
-		idPrefix: string;
-		/** 'wrap' flows inline; 'grid' lays out two even columns */
-		layout?: 'wrap' | 'grid';
 	} = $props();
 
-	// The bits-ui group owns the selection and renders the hidden native inputs,
-	// so submission stays native. Seed it once — the dialogs remount this per row
-	// when editing, so re-seeding happens naturally on mount.
 	let value = $state(untrack(() => [...selected]));
+	const id = $props.id();
 </script>
 
-<CheckboxPrimitive.Group
-	{name}
-	bind:value
-	class={layout === 'grid'
-		? 'grid grid-cols-2 gap-x-4 gap-y-2.5'
-		: 'flex flex-wrap gap-x-5 gap-y-2.5'}
->
-	{#each options as o (o.value)}
-		<div class="flex items-center gap-2">
-			<Checkbox id={`${idPrefix}-${o.value}`} value={o.value} />
-			<Label for={`${idPrefix}-${o.value}`} class="font-normal">{o.label}</Label>
-		</div>
-	{/each}
+<CheckboxPrimitive.Group {name} bind:value aria-labelledby="{id}-legend">
+	<p id="{id}-legend" class="mb-1.5 font-medium">{legend}</p>
+	<div class="grid gap-x-6 sm:grid-cols-2">
+		{#each options as option (option.value)}
+			<label
+				for="{id}-{option.value}"
+				class="flex min-h-8 items-center gap-2.5 pointer-coarse:min-h-11"
+			>
+				<Checkbox id="{id}-{option.value}" value={option.value} />
+				{option.label}
+			</label>
+		{/each}
+	</div>
 </CheckboxPrimitive.Group>

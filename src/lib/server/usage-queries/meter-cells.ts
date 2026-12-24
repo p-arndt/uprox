@@ -1,14 +1,14 @@
 /** Bucketed meter cells shared by the meter and billing-line series. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange,
 	type SeriesBucket
-} from '$lib/features/usage/range';
-import { NULL_VALUE, encodeBillingLineKey, type UsageFilter } from '$lib/features/usage/group';
+} from '#lib/features/usage/range.ts';
+import { NULL_VALUE, encodeBillingLineKey } from '#lib/features/usage/group.ts';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -16,15 +16,16 @@ import {
 	allocateCost,
 	emptyMeterValues,
 	type MeterValues
-} from '$lib/features/usage/meters';
-import { BUCKET_STEP } from '$lib/server/usage-queries/buckets';
-import { usageCondsSql } from '$lib/server/usage-queries/predicates';
+} from '#lib/features/usage/meters.ts';
+import { bucketOfRequest, bucketSeries } from '#lib/server/usage-queries/buckets.ts';
+import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 import {
 	METER_SUM_SQL,
 	type RawMeterSums,
 	meterSumsFromRow
-} from '$lib/server/usage-queries/meter-sql';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
+} from '#lib/server/usage-queries/meter-sql.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 
 /**
  * The key the meter series aggregates under when it isn't splitting per line —
@@ -50,40 +51,27 @@ export interface MeterCell {
  * with a null model and zero sums.
  */
 export async function bucketedMeterCells(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: { unit?: BucketChoice; filters?: UsageFilter[]; serviceId?: string; tokenId?: string },
+	opts: ScopeOpts & { unit?: BucketChoice },
 	shape: { perLine?: boolean } = {}
 ): Promise<{ unit: SeriesBucket; buckets: string[]; cells: Map<string, MeterCell>[] }> {
 	const unit = resolveSeriesBucket(range, opts.unit ?? 'auto');
-	const step = BUCKET_STEP[unit];
-	const startIso = range.start.toISOString();
-	const upperIso = (range.end ?? new Date()).toISOString();
-	const scope = sql.join(
-		[
-			...(opts.serviceId ? [sql`${auditLog.serviceId} = ${opts.serviceId}::uuid`] : []),
-			...(opts.tokenId ? [sql`${auditLog.tokenId} = ${opts.tokenId}::uuid`] : [])
-		].map((c) => sql` and ${c}`),
-		sql``
-	);
 
 	const rows = await db.execute<
 		RawMeterSums & { bucket: string; model: string | null; tier: string | null; cost: string }
 	>(sql`
 		select
 			to_char(g.bucket, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as bucket,
-			${auditLog.model} as model,
-			${auditLog.contextTier} as tier,
+			${requestLog.model} as model,
+			${requestLog.contextTier} as tier,
 			${METER_SUM_SQL},
-			coalesce(sum(${auditLog.costUsd}), 0)::text as cost
-		from generate_series(
-			date_trunc(${unit}, ${startIso}::timestamp),
-			date_trunc(${unit}, ${upperIso}::timestamp),
-			${step}::interval
-		) as g(bucket)
-		left join ${auditLog}
-			on date_trunc(${unit}, ${auditLog.createdAt}) = g.bucket
-			and ${usageCondsSql(range, opts.filters)}${scope}
-		group by g.bucket, ${auditLog.model}, ${auditLog.contextTier}
+			coalesce(sum(${requestLog.costUsd}), 0)::text as cost
+		from ${bucketSeries(range, unit)}
+		left join ${requestLog}
+			on ${bucketOfRequest(unit)} = g.bucket
+			and ${usageWhere(visibility, range, opts)}
+		group by g.bucket, ${requestLog.model}, ${requestLog.contextTier}
 		order by g.bucket asc
 	`);
 

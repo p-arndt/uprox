@@ -1,52 +1,40 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
-	// Progressive disclosure: children stay mounted (toggling visibility, not the
-	// DOM) so form fields inside always submit — bits-ui Collapsible would
-	// unmount them and silently drop values.
-
+	// The content stays mounted while closed, so its form fields are always submitted.
 	let {
 		title,
 		summary,
-		active = false,
 		open = $bindable(false),
 		children
 	}: {
 		title: string;
-		/** muted status text next to the title, e.g. "Inherited" / "Custom" */
+		/** what is set inside, readable while closed: "3 models, $50 a month" */
 		summary?: string;
-		/** the section holds custom values */
-		active?: boolean;
 		open?: boolean;
 		children: Snippet;
 	} = $props();
+
+	const id = $props.id();
 </script>
 
-<div>
+<div class="border-y">
 	<button
 		type="button"
-		class="flex w-full items-center justify-between text-sm font-medium text-foreground"
+		class="flex min-h-11 w-full items-center gap-2 text-left"
 		aria-expanded={open}
+		aria-controls={id}
 		onclick={() => (open = !open)}
 	>
-		<span class="flex items-center gap-2">
-			{title}
-			{#if active}
-				<span class="size-1.5 rounded-full bg-primary" title="Has custom values"></span>
-			{/if}
-			{#if summary}
-				<span class="text-xs font-normal text-muted-foreground">{summary}</span>
-			{/if}
-		</span>
-		<ChevronDown
-			class="size-4 text-muted-foreground transition-transform duration-200 {open
-				? 'rotate-180'
+		<ChevronRight
+			class="size-4 shrink-0 text-muted-foreground transition-transform duration-150 {open
+				? 'rotate-90'
 				: ''}"
+			aria-hidden="true"
 		/>
+		<span class="shrink-0 font-medium">{title}</span>
+		{#if summary}<span class="ml-auto truncate text-muted-foreground">{summary}</span>{/if}
 	</button>
-
-	<div class="space-y-4 pt-3" class:hidden={!open}>
-		{@render children()}
-	</div>
+	<div {id} class="grid gap-5 pt-2 pb-5" hidden={!open}>{@render children()}</div>
 </div>

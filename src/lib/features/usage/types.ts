@@ -1,6 +1,6 @@
 /**
  * Client-facing result shapes of the cost-analysis queries. They live outside
- * `$lib/server` so components and pages can type their props without reaching
+ * `#lib/server` so components and pages can type their props without reaching
  * into server modules; the query modules import (and re-export) them from here.
  */
 import type {
@@ -8,11 +8,11 @@ import type {
 	ResolvedRangeKey,
 	SeriesBucket,
 	UsageRangeOption
-} from '$lib/features/usage/range';
-import type { UsageDimension, UsageFilter, UsageFilterOptions } from '$lib/features/usage/group';
+} from '#lib/features/usage/range.ts';
+import type { UsageDimension, UsageFilter, UsageFilterOptions } from '#lib/features/usage/group.ts';
 import type { TokenMeterBreakdown } from './meter-types';
 
-export type { UsageFilterOption, UsageFilterOptions } from '$lib/features/usage/group';
+export type { UsageFilterOption, UsageFilterOptions } from '#lib/features/usage/group.ts';
 
 export interface UsageTotals {
 	requests: number;
@@ -28,7 +28,7 @@ export interface UsageTotals {
 	inputTokens: number;
 	outputTokens: number;
 	savedInputTokens: number;
-	providerCachedTokens: number;
+	cacheReadTokens: number;
 	/** subset of input/output tokens attributable to embedding models */
 	embeddingInputTokens: number;
 	embeddingOutputTokens: number;
@@ -125,6 +125,47 @@ export interface ModelEfficiency {
 	latencyP95: number | null;
 }
 
+/** The traffic of one hour of the week, summed over the window. */
+export interface RhythmCell {
+	/** 0 is Monday */
+	weekday: number;
+	/** 0 to 23 */
+	hour: number;
+	requests: number;
+	costUsd: number;
+	tokens: number;
+}
+
+export interface UsageRhythm {
+	/** IANA name of the zone that weekdays and hours are in */
+	timeZone: string;
+	/** hours without traffic are left out */
+	cells: RhythmCell[];
+	/** the most requests that arrived within one minute */
+	peakMinute: { at: string; requests: number } | null;
+}
+
+export interface UsagePerformance {
+	latencyP50: number | null;
+	latencyP95: number | null;
+	/** of streamed answers */
+	firstByteP50: number | null;
+	/** output tokens per second of streamed answers, after their first byte */
+	tokensPerSecond: number | null;
+	/** requests answered from the uprox cache, and what they would have cost */
+	cacheHits: number;
+	savedUsd: number;
+	unit: SeriesBucket;
+	points: {
+		bucket: string;
+		latencyP50: number | null;
+		latencyP95: number | null;
+		firstByteP50: number | null;
+	}[];
+	/** requests that failed or were refused, most frequent first */
+	problems: { status: string; statusCode: number; requests: number }[];
+}
+
 /** One composition ring: a dimension and its top rows. */
 export interface UsageDonutPanel {
 	dim: UsageDimension;
@@ -147,7 +188,7 @@ export interface UsageWindow {
 }
 
 /**
- * The cost-analysis payload shared by the usage, service and token pages. The
+ * The cost-analysis payload shared by the usage, project and token pages. The
  * fields the first paint needs are plain values; the secondary panels arrive
  * as promises that SvelteKit streams in.
  */
@@ -183,4 +224,7 @@ export interface UsageAnalysis {
 	meters: Promise<Streamed<TokenMeterBreakdown | null>>;
 	movers: Promise<Streamed<UsageMover[]>>;
 	efficiency: Promise<Streamed<ModelEfficiency[]>>;
+	/** null when the query failed */
+	rhythm: Promise<Streamed<UsageRhythm | null>>;
+	performance: Promise<Streamed<UsagePerformance | null>>;
 }

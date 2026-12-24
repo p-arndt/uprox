@@ -13,9 +13,16 @@ import '.just/release.just'
 # Registry (ghcr.io/p-arndt) and target (last Dockerfile stage) keep the defaults.
 IMAGE := "uprox"
 
-# Start the dev server
+# The gateway reads the same .env as the console.
+set dotenv-load
+
+# Start the console (needs `just up`; see `just gateway` for the LLM routes)
 dev:
     pnpm dev
+
+# Start the Go gateway with the settings from .env
+gateway:
+    cd gateway && SHUTDOWN_DELAY=0 go run ./cmd/gateway
 
 # Type check (svelte-check)
 check:
@@ -26,12 +33,16 @@ test:
     pnpm test:unit --run
     pnpm test:db
 
-# End-to-end tests (needs a running Postgres, see `just up` and .env)
+# Gateway tests; the Postgres tests run when UPROX_TEST_DSN is set
+test-gateway:
+    cd gateway && go vet ./... && go test -race ./... && golangci-lint run
+
+# End-to-end tests (needs Go and a running Postgres; recreates the database e2e_uprox on it)
 e2e:
     pnpm test:e2e
 
 # What CI's verify job runs. The drift check and E2E run in CI only.
-ci: check
+ci: check test-gateway
     pnpm lint
     just test
     pnpm build

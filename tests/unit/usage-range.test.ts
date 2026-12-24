@@ -9,8 +9,9 @@ import {
 	MAX_SERIES_BUCKETS,
 	USAGE_RANGES,
 	DEFAULT_USAGE_RANGE,
+	rangePhrase,
 	widerRanges
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 
 // Pin "now" to a mid-month, mid-day UTC instant so calendar buckets are
 // unambiguous. June has 30 days; the surrounding months let us check rollover.
@@ -236,5 +237,17 @@ describe('widerRanges', () => {
 		for (const r of [...USAGE_RANGES.map((x) => x.key), 'custom']) {
 			for (const w of widerRanges(r)) expect(keys).toContain(w);
 		}
+	});
+});
+
+describe('rangePhrase', () => {
+	it('reads inside a sentence for every preset', () => {
+		const phrase = (key: string) =>
+			rangePhrase(key, USAGE_RANGES.find((r) => r.key === key)?.label ?? key);
+		expect(phrase('today')).toBe('today');
+		expect(phrase('7d')).toBe('in the last 7 days');
+		expect(phrase('last-month')).toBe('last month');
+		expect(phrase('ytd')).toBe('this year');
+		expect(rangePhrase('custom', 'Mar 3 – 9')).toBe('in Mar 3 – 9');
 	});
 });

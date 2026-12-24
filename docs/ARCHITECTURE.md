@@ -1,172 +1,99 @@
-# Architecture and conventions
+# Architecture
 
-How uprox is structured and the rules new code should follow.
+[SPEC.md](SPEC.md) defines the behaviour. This page says where it lives.
 
-The admin REST API under `/api` is documented in [`docs/API.md`](API.md).
-
-## Layers
+## Services
 
 ```
-src/
-  hooks.server.ts            auth, CSRF guard, gateway error shape, startup migrations
-  routes/                    thin SvelteKit pages, form actions and endpoints
-    app/**                   dashboard (session auth)
-    api/**                   session-authenticated REST API
-    v1/**, openai/**, v1beta/**  gateway surface (machine-token auth)
-  lib/
-    server/                  server-only modules, grouped by domain
-      db/                    drizzle client + schema (never imported by client code)
-      gateway/               request pipeline driven by endpoint descriptors
-      adapters/              upstream provider adapters
-      api/                   REST body parsers and error shapes for /api
-      usage-queries/         cost-analysis SQL, one module per query family
-    features/<domain>/       domain logic, types and components (see below)
-    components/              UI building blocks shared across features
-      layout/                page-shell, page-header, detail-header, empty-state, stat-card
-      form/                  field-label, select-field, entity-dialog, confirm-action, ...
-      data/                  delta-pill, sparkline
-      ui/                    vendored shadcn-svelte primitives (do not edit)
-    state/                   shared rune state (table sorting)
-    hooks/                   shared rune hooks
-    *.ts                     pure, isomorphic helpers (format, permissions, nav, ...)
-drizzle/                     generated SQL migrations + snapshots
-tests/unit | tests/db | tests/e2e
+             ┌─ /v1, /v1beta ───► gateway (Go) ──► providers
+Traefik ─────┤                       ▲
+             │                       │ /internal (own port, shared secret)
+             └─ everything else ──► console (SvelteKit)
 ```
 
-## Rules
+Both use one Postgres. The console asks the gateway for effective limits, connection tests and model lists; the gateway never calls the console. The internal listener serves `/internal/tokens/{id}/effective`, `/internal/projects/{id}/effective`, `/internal/connections/{id}/test`, `/internal/models` and `/internal/metrics`.
 
-### Thin pages
+## Request path
 
-`+page.server.ts`, `+layout.server.ts` and `+server.ts` do three things only:
+1. `httpapi` authenticates the token against the in-memory snapshot, then reads the body.
+2. `gateway` checks the token's endpoint restriction.
+3. `routing` expands the model name to targets; `limits` filters them by allowed models and connections.
+4. The rate limit is checked in Postgres, if one is set.
+5. For each target: plan passthrough or translation, check file references, replay the response cache, reserve budget.
+6. Call the provider, stream or buffer the answer, read usage. A retryable failure moves on to the next alias target.
+7. Price the usage, settle the reservation and queue the log row.
 
-1. authenticate and authorize (session or machine token),
-2. parse and validate input (params, search params, form data, JSON body),
-3. call a server module and shape the result for the page.
+The recorder writes log rows and spend counters in one transaction, every 250 ms or 500 rows. Its queue is bounded; when it is full, budgeted requests get `503`.
 
-No SQL, no business rules, no multi-step orchestration in route files. If a load
-function grows past a few calls, the orchestration belongs in a server module.
+Configuration is a snapshot in memory, reloaded on Postgres `NOTIFY` and every 30 seconds. On a database outage the last snapshot stays in use.
 
-### Logic in pure, tested modules
+## `gateway/internal`
 
-Decisions (budget windows, policy evaluation, pricing, range resolution, usage
-normalization, permission checks) live in plain `.ts` modules that take data in and
-return data out. They do not touch `db`, `fetch` or `env` directly, so they can be
-unit tested without mocks. I/O wrappers stay thin and call into them.
+| Package     | Contents                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| `domain`    | Shared types; imports nothing from the module                                              |
+| `gateway`   | The request pipeline, endpoints and the interfaces it needs; `rawjson`, `usage`, `metrics` |
+| `httpapi`   | Public and internal HTTP handlers, error rendering                                         |
+| `routing`   | Model name to connection                                                                   |
+| `limits`    | The only place that combines the four levels                                               |
+| `budget`    | Reservations against spend counters                                                        |
+| `pricing`   | Rate cards, cost and estimates                                                             |
+| `provider`  | What is fixed per provider: URLs, auth, native formats, model lists                        |
+| `catalog`   | Background listing of each connection's models                                             |
+| `llm`       | Canonical request and events; codecs in `responses`, `messages`, `chat`, `gemini`          |
+| `upstream`  | HTTP client with the address guard                                                         |
+| `postgres`  | All SQL; the only package that imports pgx                                                 |
+| `apierr`    | Gateway errors, independent of wire format                                                 |
+| `sse`       | Server-sent events                                                                         |
+| `secretbox` | AES-256-GCM, the same format as the console                                                |
+| `config`    | Environment variables                                                                      |
+| `buildinfo` | Version                                                                                    |
 
-### Server modules by domain
+`cmd/gateway` wires these together. `cmd/loadtest` is the load test.
 
-- `src/lib/server/<domain>.ts` (or `src/lib/server/<domain>/`) per domain: services,
-  tokens, providers, policies, pricing, budgets, usage, members, settings.
-- There is no catch-all barrel. Import each function from the module that defines it.
-- The gateway is a request pipeline
-  (authenticate -> resolve endpoint -> policy/budget/rate limit -> cache -> upstream
-  adapter -> meter/audit) driven by **endpoint descriptors**: one declarative
-  entry per public endpoint (path, request kind, model extraction, streaming,
-  metering). A new endpoint should be a descriptor plus, if needed, an adapter, not
-  a copied route handler.
+## Console
 
-### Client code never value-imports server code
+- `src/routes`: pages and form actions. `src/lib/features`: UI grouped by feature. `src/lib/components/ui`: generated shadcn components.
+- `src/lib/permissions.ts`: the permission list, the built-in roles and `can()`.
+- `src/lib/server`:
 
-Anything that can reach the browser bundle (`src/lib/**` outside `server/`, `.svelte`
-files, `+page.ts`, `+layout.ts`) may only use `import type` from `$lib/server/**`.
-Shared runtime code (constants, formatters, permission checks) goes in `src/lib/*.ts`
-or a feature folder. Server code must not import `$lib/components`.
-Both rules are enforced by `no-restricted-imports` in `eslint.config.js`.
+| Area          | Modules                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------- |
+| Access        | `access`, `visibility`, `members`, `auth`, `auth-config`, `setup`, `bootstrap`          |
+| Configuration | `teams`, `projects`, `tokens`, `connections`, `aliases`, `limits`, `settings`           |
+| Prices        | `pricing`, `model-prices`, `price-sync`, `litellm-prices`, `cost-backfill`              |
+| Analytics     | `request-queries`, `usage-analysis`, `usage-queries/`, `budget-status`, `budget-alerts` |
+| Other         | `gateway-client`, `audit`, `crypto`, `email`                                            |
 
-### Feature folders
+Permissions are checked inside the server function that reads or writes, not in the route. Every query over requests takes a visibility.
 
-Client-safe domain code lives in `src/lib/features/<domain>/`: pure modules and
-shared types at the top level, the domain's Svelte components in `components/`.
-Everything here is isomorphic, so server modules may import the pure modules (never
-the components).
+## Schema ownership
 
-```
-src/lib/features/
-  usage/        range, group, url, meters, colors, cache-rate, chart-math, donut,
-                headline, metric, efficiency, token-meters, types, meter-types,
-                view.svelte.ts (URL-backed view state)
-    components/ usage-workbench, usage-headline, usage-stacked-chart, usage-*, ...
-  tokens/       tokens.ts
-    components/ token-form, token-row, create-token-dialog, edit-token-dialog, secret-dialog
-  providers/    providers.ts
-    components/ provider-key-dialog, rotate-key-dialog, edit-meta-dialog, provider-secret-row
-  pricing/      pricing.ts
-    components/ price-row, price-cell, add-model-dialog
-  policies/     inline-limits.ts, inline-limits-hints.ts
-    components/ policy-form, inline-limits-fields, inline-limits-advanced
-  budget/       budget.ts
-    components/ budget-alert, budget-gauge
-  auth/
-    components/ auth-shell, oidc-sign-in-form
-```
+Drizzle owns the schema: `src/lib/server/db/schema.ts` generates `drizzle/`, and the console applies it at start under an advisory lock.
 
-Tests for pure modules stay in `tests/unit/`.
+| Writer  | Tables                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| Console | Configuration, roles, auth tables, `model_price`, `audit_log`, `budget_alert_state`                          |
+| Gateway | `request_log`, `spend_counter`, `rate_limit_window`, `response_cache`, `provider_file`, `token.last_used_at` |
 
-Put new domain-specific code in the matching feature folder. A component used by a
-single route (e.g. `src/routes/app/services/service-form.svelte`) stays colocated
-with that route. `src/lib/components/` is only for building blocks used across
-features.
+One exception: when a missing price is added, the console's cost backfill fills the cost of unpriced `request_log` rows and adds it to `spend_counter`.
 
-### Vendored UI
+The gateway reads with plain SQL, so rename a column in `schema.ts` and `gateway/internal/postgres` together. A new configuration table needs a `*_notify_config` trigger in its migration.
 
-`src/lib/components/ui/**` is generated by the shadcn-svelte CLI and gets
-overwritten on update. **Never edit it.** Style primitives from the call site via
-`class` props, or wrap them in a component in `src/lib/components/`.
+## Adding a provider
 
-### Language
+1. Add the `ProviderKind` in `domain`.
+2. Describe it in `provider`: `Lookup` (base URL, prefixes, endpoints), `BaseURL`, `NativeFormats`, `GenerationURL`, `SetAuth`, `ModelsRequest`, `ParseModels`.
+3. If clients' headers must reach it, extend `clientHeaders` in `gateway`.
+4. Add it to `src/lib/server/providers.ts`, and its prices to the price list.
 
-Code, identifiers, comments, commit messages, log and error messages are English.
-User-facing UI copy may be German (or any product language). Keep the identifiers
-around it English.
+A provider with its own wire format also needs the steps below.
 
-### Size budgets
+## Adding a wire format
 
-ESLint warns at 600 lines per file, 120 lines per function, cyclomatic complexity 20
-and nesting depth 4. A warning means: split before adding more.
+1. Add the `llm.Format` constant and a package under `llm/`. A format clients speak implements `ClientCodec`; one a provider speaks implements `UpstreamCodec`.
+2. Register it in `clientCodec` and `upstreamCodec` in `gateway/translate.go`.
+3. For a client format, add the route in `httpapi/public.go` and its error shape in `httpapi/errors.go`.
+4. Teach usage reading, the output limit estimate and the cache rule about its fields.
 
-## Testing layers
-
-| Layer | Location      | Runs with        | Use for                                                            |
-| ----- | ------------- | ---------------- | ------------------------------------------------------------------ |
-| Unit  | `tests/unit/` | `pnpm test:unit` | pure logic, adapters, parsers. No database, no network.            |
-| DB    | `tests/db/`   | `pnpm test:db`   | real SQL: queries, aggregations, constraints, migrations           |
-| E2E   | `tests/e2e/`  | `pnpm test:e2e`  | critical user flows against a production build and a real Postgres |
-
-- **DB tests** run against [PGlite](https://pglite.dev) (Postgres in WASM, in-process).
-  `tests/setup/db.ts` mocks `$lib/server/db` with a fresh PGlite database per test
-  file and applies every migration from `drizzle/`. Seed with drizzle, call the real
-  server function, assert on the result. No Docker needed.
-- Prefer a DB test over hand-mocking `db` for any function whose correctness depends
-  on SQL.
-- **E2E** needs a running Postgres (`pnpm db:start`) and a Chromium install
-  (`pnpm test:e2e:install`). It uses a dedicated `uprox_test` database.
-
-## Database and analytics performance
-
-`audit_log` grows without bound. Queries over it
-must stay index-friendly:
-
-- **Always bound `created_at`** with a lower (and usually upper) limit in the `WHERE`
-  clause. Never scan the whole table for a dashboard widget.
-- **Aggregate in SQL** (`count`, `sum`, `filter (where ...)`, `generate_series` for
-  empty buckets). Do not fetch rows to sum them in JS.
-- **Dedupe per page load**: if several widgets need the same aggregate, compute it
-  once in the load function (or a shared server helper) and pass it down instead of
-  re-querying.
-- **Index new filter columns**: adding a column that is filtered or grouped on in
-  analytics needs an index (composite with `created_at` where the query is also
-  time-bounded) in the same migration.
-- Bind timestamps as ISO strings cast with `::timestamp` in raw `db.execute`
-  templates. `created_at` is `timestamp without time zone` holding UTC.
-
-## Migrations
-
-- Change `src/lib/server/db/schema.ts`, then `pnpm db:generate` and commit the
-  generated files in `drizzle/`. CI fails if the schema and migrations drift.
-- Migrations are applied automatically at server start (`init` in `hooks.server.ts`).
-
-## CI
-
-`.github/workflows/ci.yaml` runs on every push and pull request: type check, lint,
-unit tests, DB tests, migration drift check, production build, and E2E against a
-Postgres service container.
+A codec must not lose data silently: reject with a `400` naming the field, or report it in `x-uprox-dropped-params`.

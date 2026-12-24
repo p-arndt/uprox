@@ -6,7 +6,10 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
+import { loadConfig } from '@sveltejs/load-config';
+
+// the Svelte options live in vite.config.ts
+const svelteConfig = (await loadConfig('./', { traverse: false }))?.config;
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -69,10 +72,10 @@ export default defineConfig(
 				{
 					patterns: [
 						{
-							group: ['$lib/server', '$lib/server/**'],
+							group: ['#lib/server', '#lib/server/**'],
 							allowTypeImports: true,
 							message:
-								'Client code must not import server modules. Use `import type`, or move shared logic out of $lib/server.'
+								'Client code must not import server modules. Use `import type`, or move shared logic out of #lib/server.'
 						}
 					]
 				}
@@ -92,7 +95,7 @@ export default defineConfig(
 				{
 					patterns: [
 						{
-							group: ['$lib/components', '$lib/components/**'],
+							group: ['#lib/components', '#lib/components/**'],
 							message: 'Server code must not import UI components.'
 						}
 					]

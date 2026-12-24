@@ -26,8 +26,25 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yaml
 
-  release:
+  gateway-image:
     needs: ci
+    uses: p-arndt/.github/.github/workflows/container-release.yml@v1
+    permissions:
+      contents: write
+      packages: write
+    with:
+      image: uprox-gateway
+      context: gateway
+      dockerfile: gateway/Dockerfile
+      platforms: linux/amd64
+      cache: registry
+      verify-tag: true
+      changelog: none
+
+  # After the gateway image: the GitHub Release must not announce a version whose
+  # images are incomplete, and the shared workflow allows one run at a time.
+  release:
+    needs: gateway-image
     uses: p-arndt/.github/.github/workflows/container-release.yml@v1
     permissions:
       contents: write

@@ -1,109 +1,107 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import type { ActionData, PageData } from './$types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import Loader2 from '@lucide/svelte/icons/loader-circle';
-	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
-	import OidcSignInForm from '$lib/features/auth/components/oidc-sign-in-form.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
+	import PasswordField from '#lib/features/auth/components/password-field.svelte';
+	import SsoSignIn from '#lib/features/auth/components/sso-sign-in.svelte';
+	import {
+		accountErrors,
+		MIN_PASSWORD_LENGTH,
+		type AccountField
+	} from '#lib/features/auth/account-form.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
-	let loading = $state(false);
+	let { data, form } = $props();
 
-	const providers = $derived(data.enabledProviders);
+	const sent = untrack(() => form);
+	const submission = new FormState(sent);
+	const values = $state({
+		name: sent && 'name' in sent ? String(sent.name) : '',
+		email: sent && 'email' in sent ? String(sent.email) : '',
+		password: ''
+	});
+	const enabled = $derived(data.providers.email || data.providers.oidc);
+
+	// Leaving an untouched field is not a mistake yet.
+	function check(field: AccountField) {
+		if (values[field]) submission.set(field, accountErrors({ [field]: values[field] })[field]);
+	}
 </script>
 
-<svelte:head><title>Set up uprox</title></svelte:head>
+<svelte:head><title>Set up · uprox</title></svelte:head>
 
-<AuthShell title="Welcome to uprox">
-	{#snippet description()}
-		{#if providers.email && providers.oidc}
-			Create the administrator account, or sign in with SSO to bootstrap. The first account owns the
-			first organization.
-		{:else if providers.email}
-			Create the administrator account. This is a one-time step — this account will own the first
-			organization.
-		{:else if providers.oidc}
-			Sign in with SSO to bootstrap uprox. The first account to sign in owns the first organization.
-		{:else}
-			First-run setup.
+{#if !enabled}
+	<AuthShell
+		title="No sign-in method is enabled"
+		description="Set up email sign-in or SSO in the environment, then reload this page."
+	>
+		{null}
+	</AuthShell>
+{:else}
+	<AuthShell
+		title="Set up uprox"
+		description={data.providers.oidc
+			? 'The first person to sign in becomes the owner.'
+			: 'This account becomes the owner. You can invite others later.'}
+	>
+		{#if !submission.message}<FormError message={data.ssoError} />{/if}
+
+		{#if data.providers.oidc}
+			<SsoSignIn
+				label={data.ssoLabel}
+				divided={data.providers.email}
+				primary={!data.providers.email}
+			/>
 		{/if}
-	{/snippet}
 
-	{#if providers.oidc}
-		<OidcSignInForm
-			label={data.oidcLabel ?? 'SSO'}
-			divider={providers.email ? 'after' : undefined}
-		/>
-	{/if}
-
-	{#if providers.email}
-		<form
-			method="post"
-			action="?/signUp"
-			use:enhance={() => {
-				loading = true;
-				return async ({ update }) => {
-					await update();
-					loading = false;
-				};
-			}}
-			class="space-y-4"
-		>
-			<div class="space-y-2">
-				<Label for="name">Name</Label>
-				<Input
-					id="name"
-					name="name"
-					placeholder="Ada Lovelace"
-					value={form && 'name' in form ? form.name : ''}
-					required
+		{#if data.providers.email}
+			<form
+				method="post"
+				action="?/signUp"
+				class="grid gap-5"
+				novalidate
+				oninput={submission.typed}
+				use:enhance={submission.submit({ validate: () => ({ ...accountErrors(values) }) })}
+			>
+				<FormField label="Name" error={submission.errors.name}>
+					{#snippet children(control)}
+						<Input
+							{...control}
+							name="name"
+							autocomplete="name"
+							bind:value={values.name}
+							onblur={() => check('name')}
+						/>
+					{/snippet}
+				</FormField>
+				<FormField label="Email" error={submission.errors.email}>
+					{#snippet children(control)}
+						<Input
+							{...control}
+							name="email"
+							type="email"
+							autocomplete="email"
+							bind:value={values.email}
+							onblur={() => check('email')}
+						/>
+					{/snippet}
+				</FormField>
+				<PasswordField
+					bind:value={values.password}
+					autocomplete="new-password"
+					hint="At least {MIN_PASSWORD_LENGTH} characters"
+					error={submission.errors.password}
+					onblur={() => check('password')}
 				/>
-			</div>
-			<div class="space-y-2">
-				<Label for="email">Email</Label>
-				<Input
-					id="email"
-					name="email"
-					type="email"
-					placeholder="you@company.com"
-					value={form && 'email' in form ? form.email : ''}
-					required
-				/>
-			</div>
-			<div class="space-y-2">
-				<Label for="password">Password</Label>
-				<Input id="password" name="password" type="password" placeholder="••••••••" required />
-			</div>
-			<div class="space-y-2">
-				<Label for="confirmPassword">Confirm password</Label>
-				<Input
-					id="confirmPassword"
-					name="confirmPassword"
-					type="password"
-					placeholder="••••••••"
-					required
-				/>
-			</div>
-
-			{#if form?.message}
-				<p class="text-sm text-destructive">{form.message}</p>
-			{/if}
-
-			<Button type="submit" class="w-full" disabled={loading}>
-				{#if loading}<Loader2 class="size-4 animate-spin" />{/if}
-				Create admin account
-			</Button>
-		</form>
-	{:else if !providers.oidc}
-		<div class="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-			<p class="text-sm font-medium">No sign-in methods are enabled</p>
-			<p class="text-sm text-muted-foreground">
-				Enable email/password sign-up or configure an OIDC provider, then reload this page.
-			</p>
-		</div>
-	{:else if form?.message}
-		<p class="text-sm text-destructive">{form.message}</p>
-	{/if}
-</AuthShell>
+				<FormError message={submission.message} />
+				<div class="grid">
+					<SubmitButton pending={submission.pending}>Create owner account</SubmitButton>
+				</div>
+			</form>
+		{/if}
+	</AuthShell>
+{/if}

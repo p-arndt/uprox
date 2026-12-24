@@ -1,11 +1,5 @@
-import {
-	createCipheriv,
-	createDecipheriv,
-	createHash,
-	randomBytes,
-	timingSafeEqual
-} from 'node:crypto';
-import { env } from '$env/dynamic/private';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { ENCRYPTION_KEY } from '$app/env/private';
 
 const ALGO = 'aes-256-gcm';
 
@@ -14,7 +8,7 @@ let cachedKey: Buffer | null = null;
 /** Resolve and validate the 32-byte master key from the environment. */
 function masterKey(): Buffer {
 	if (cachedKey) return cachedKey;
-	const raw = env.ENCRYPTION_KEY;
+	const raw = ENCRYPTION_KEY;
 	if (!raw) throw new Error('ENCRYPTION_KEY is not set');
 	const key = Buffer.from(raw, 'base64');
 	if (key.length !== 32) {
@@ -57,12 +51,4 @@ export function decrypt(payload: string): string {
 /** Stable sha256 hex digest — used for machine tokens (never store raw). */
 export function sha256(input: string): string {
 	return createHash('sha256').update(input).digest('hex');
-}
-
-/** Constant-time comparison of two hex digests. */
-export function safeEqualHex(a: string, b: string): boolean {
-	const ba = Buffer.from(a, 'hex');
-	const bb = Buffer.from(b, 'hex');
-	if (ba.length !== bb.length) return false;
-	return timingSafeEqual(ba, bb);
 }

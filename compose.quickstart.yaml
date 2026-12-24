@@ -1,0 +1,51 @@
+# uprox on one machine, without a domain or TLS. For a server see compose.prod.yaml.
+services:
+  console:
+    image: ghcr.io/p-arndt/uprox:${UPROX_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ['3000:3000']
+    environment:
+      ORIGIN: http://localhost:3000
+      PUBLIC_GATEWAY_URL: http://localhost:8080
+      GATEWAY_INTERNAL_URL: http://gateway:8081
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: uprox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: uprox
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?}
+
+  gateway:
+    image: ghcr.io/p-arndt/uprox-gateway:${UPROX_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ['8080:8080']
+    stop_grace_period: 140s
+    environment:
+      INTERNAL_ADDR: ':8081' # reached by the console only, never publish it
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: uprox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: uprox
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?}
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: uprox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: uprox
+    volumes: ['pgdata:/var/lib/postgresql']
+    healthcheck:
+      test: pg_isready -U uprox
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/server/pricing', () => ({
+vi.mock('#lib/server/pricing.ts', () => ({
 	seedDefaultModelPrices: vi.fn(async () => {}),
 	hasSyncedDefaultPrices: vi.fn(async () => false)
 }));
 
-import { hasSyncedDefaultPrices, seedDefaultModelPrices } from '$lib/server/pricing';
-import { DEFAULT_MODEL_PRICES } from '$lib/server/providers';
+import { hasSyncedDefaultPrices, seedDefaultModelPrices } from '#lib/server/pricing.ts';
+import { DEFAULT_MODEL_PRICES } from '#lib/server/providers.ts';
 import {
 	fetchLiteLLMPrices,
 	mergeDefaultPrices,
 	priceSyncEnabled,
 	seedDefaultsForSync,
 	syncDefaultModelPrices
-} from '$lib/server/price-sync';
+} from '#lib/server/price-sync.ts';
 import sample from '../fixtures/litellm-prices.sample.json';
 
 const jsonResponse = (body: unknown, status = 200) =>

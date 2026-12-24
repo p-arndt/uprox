@@ -1,124 +1,90 @@
-import { error, redirect } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
-import { requireOrg } from '$lib/server/org';
-import { getToken } from '$lib/server/tokens-admin';
-import { loadUsageAnalysis } from '$lib/server/usage-analysis';
-import { eq } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
-import { db } from '$lib/server/db';
-import { machineToken, policy, service } from '$lib/server/db/schema';
-import { explainEffectiveConfig } from '$lib/server/effective-config';
-import { getSettings } from '$lib/server/settings';
-import { PROVIDERS } from '$lib/server/providers';
-import { listServices } from '$lib/server/services';
-import { knownModelIds, listPolicies } from '$lib/server/policies';
-import { inlineLimitsFromRow } from '$lib/features/policies/inline-limits';
-import {
-	deleteTokenAction,
-	revealTokenAction,
-	revokeTokenAction,
-	updateTokenAction
-} from '$lib/server/token-actions';
+import { error } from '@sveltejs/kit';
+import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
+import { streamedConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { appliedBudgets } from '#lib/features/projects/applied-budgets.server.ts';
+import { parentLookup } from '#lib/features/projects/limit-parents.server.ts';
+import { tokenCreateOptions } from '#lib/features/tokens/create-options.server.ts';
+import { tokenActions } from '#lib/features/tokens/token-actions.server.ts';
+import { tokenRow } from '#lib/features/tokens/token-rows.server.ts';
+import type { UsageDimension } from '#lib/features/usage/group.ts';
+import { requireAccess, type Access } from '#lib/server/access.ts';
+import { tokenEffectiveLimits } from '#lib/server/gateway-client.ts';
+import { getProject } from '#lib/server/projects.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { getToken, type TokenView } from '#lib/server/tokens.ts';
+import { loadUsageAnalysis, streamed } from '#lib/server/usage-analysis.ts';
 
-/**
- * The token's layers of the config cascade (same joins as resolveToken), so the
- * page can show what actually applies and where each value comes from.
- */
-async function loadEffectiveSettings(tokenId: string) {
-	const tokenPolicy = alias(policy, 'token_policy');
-	const [row] = await db
-		.select({
-			token: machineToken,
-			service: service,
-			servicePolicy: policy,
-			tokenPolicy: tokenPolicy
-		})
-		.from(machineToken)
-		.innerJoin(service, eq(service.id, machineToken.serviceId))
-		.leftJoin(policy, eq(policy.id, service.policyId))
-		.leftJoin(tokenPolicy, eq(tokenPolicy.id, machineToken.policyId))
-		.where(eq(machineToken.id, tokenId))
-		.limit(1);
-	if (!row) return null;
-	const instance = await getSettings();
-	const defaults = {
-		cacheTtlSeconds: instance.cacheTtlSeconds,
-		dailyBudgetUsd: instance.dailyBudgetUsd ?? 0,
-		monthlyBudgetUsd: instance.monthlyBudgetUsd ?? 0
-	};
+const DIMENSIONS: readonly UsageDimension[] = [
+	'model',
+	'provider',
+	'connection',
+	'status',
+	'tier',
+	'meter',
+	'line'
+];
+const LATEST = 10;
+
+async function overview(event: PageServerLoadEvent, access: Access, token: TokenView) {
+	const scope = { type: 'project', projectId: token.projectId, teamId: token.teamId } as const;
+	const [usage, requests] = await Promise.all([
+		access.can('usage.read', scope)
+			? Promise.all([
+					loadUsageAnalysis(event, access.visibility('usage.read'), {
+						tokenId: token.id,
+						dimensions: DIMENSIONS,
+						donutDims: ['model', 'provider', 'connection']
+					}),
+					getSettings()
+				]).then(([analysis, settings]) => ({
+					analysis,
+					budgetThreshold: settings.budgetAlertThresholdPct / 100,
+					budgets: streamed(appliedBudgets(access, { ...token, tokenId: token.id }), [], 'budgets')
+				}))
+			: null,
+		access.can('requests.read', scope)
+			? listRequestPage(access.visibility('requests.read'), { tokenId: token.id }, LATEST)
+			: null
+	]);
+	return { usage, requests: requests?.entries ?? null };
+}
+
+async function limits(access: Access, token: TokenView) {
+	const project = await getProject(access, token.projectId);
+	const scope = { type: 'project', projectId: token.projectId, teamId: token.teamId } as const;
+	const [lookup, editor, effective] = await Promise.all([
+		parentLookup(access),
+		limitsEditorData(access, { type: 'token', id: token.id }),
+		token.status === 'revoked' ? null : tokenEffectiveLimits(token.id)
+	]);
 	return {
-		defaults,
-		// the edit dialog prefills from these; the secret columns stay server-side
-		inlineLimits: inlineLimitsFromRow(row.token),
-		servicePresetName: row.servicePolicy?.name ?? null,
-		config: explainEffectiveConfig({
-			token: row.token,
-			tokenPolicy: row.tokenPolicy,
-			service: row.service,
-			servicePolicy: row.servicePolicy,
-			defaults
-		})
+		stored: token.limits,
+		parents: project ? lookup.ofToken(project) : [],
+		editor,
+		effective,
+		readonly: token.status === 'revoked' || !access.can('limits.write', scope) || !token.writable
 	};
 }
 
 export const load: PageServerLoad = async (event) => {
-	await requireOrg(event);
-	const token = await getToken(event.params.id);
-	if (!token) error(404, 'Token not found');
-	const [effective, services, policies] = await Promise.all([
-		loadEffectiveSettings(token.id),
-		listServices(),
-		listPolicies()
-	]);
-	if (!effective) error(404, 'Token not found');
-
-	// Same cost-analysis workbench the org page renders, scoped to this token.
-	// `service` and `token` are dropped: a token belongs to exactly one service
-	// and is itself the scope, so both would collapse to a single row.
-	const analysis = await loadUsageAnalysis(event, {
-		tokenId: token.id,
-		dimensions: ['model', 'provider', 'status', 'line'],
-		donutDims: ['model', 'provider', 'status']
-	});
+	const access = requireAccess(event);
+	const token = await getToken(access, event.params.id);
+	if (!token) error(404, 'Not found');
+	const asked = event.url.searchParams.get('tab');
+	const revoked = token.status === 'revoked';
+	const tab =
+		asked === 'limits' ? 'limits' : asked === 'connect' && !revoked ? 'connect' : 'overview';
 
 	return {
-		token: {
-			id: token.id,
-			name: token.name,
-			display: token.display,
-			scopes: token.scopes,
-			serviceId: token.serviceId,
-			serviceName: token.serviceName,
-			policyId: token.policyId,
-			policyName: token.policyName,
-			servicePresetName: effective.servicePresetName,
-			recopyable: token.recopyable,
-			createdAt: token.createdAt,
-			lastUsedAt: token.lastUsedAt,
-			expiresAt: token.expiresAt,
-			revokedAt: token.revokedAt
-		},
-		inlineLimits: effective.inlineLimits,
-		effectiveConfig: effective.config,
-		defaults: effective.defaults,
-		modelSuggestions: await knownModelIds(),
-		services,
-		policies,
-		providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, label: p.label })),
-		providerLabels: Object.fromEntries(Object.values(PROVIDERS).map((p) => [p.id, p.label])),
-		crumb: token.name,
-		...analysis
-	};
+		token: tokenRow(token),
+		tab,
+		...(await tokenCreateOptions(access)),
+		overview: tab === 'overview' ? await overview(event, access, token) : null,
+		limits: tab === 'limits' ? await limits(access, token) : null,
+		connect: tab === 'connect' ? streamedConnectOptions(access) : null
+	} as const;
 };
 
-export const actions: Actions = {
-	reveal: (event) => revealTokenAction(event, event.params.id),
-	update: (event) => updateTokenAction(event, event.params.id),
-	revoke: (event) => revokeTokenAction(event, event.params.id),
-	delete: async (event) => {
-		const result = await deleteTokenAction(event, event.params.id);
-		if (!('success' in result)) return result;
-		// this page is gone, so the list shows the confirmation (see ?deleted= there)
-		redirect(303, `/app/tokens?deleted=${encodeURIComponent(result.name)}`);
-	}
-};
+export const actions: Actions = { limits: tokenActions.limits };

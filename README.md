@@ -1,272 +1,206 @@
 <div align="center">
 
-<img src="docs/uprox-logo.png" alt="uprox" width="350"/>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+<img src="docs/logo-light.svg" alt="uprox" width="240">
+</picture>
 
-# uprox
+<h3>One gateway for all your LLM providers.</h3>
 
-**One OpenAI-compatible endpoint for all your AI workloads — with auth, policy, and cost control built in.**
+Every app gets its own token. You keep the provider keys, the limits and the bill.
 
-Point your apps and agents at uprox instead of OpenAI. Hand out revocable tokens instead of
-raw provider keys, enforce per-service limits and budgets, and log every request.
+[![CI](https://img.shields.io/github/actions/workflow/status/p-arndt/uprox/ci.yaml?branch=main&style=flat-square&label=CI)](https://github.com/p-arndt/uprox/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/tag/p-arndt/uprox?label=release&sort=semver&style=flat-square&color=0065cc)](https://github.com/p-arndt/uprox/releases)
+[![Gateway: Go](https://img.shields.io/badge/gateway-Go-00ADD8?logo=go&logoColor=white&style=flat-square)](gateway)
+[![Console: SvelteKit](https://img.shields.io/badge/console-SvelteKit-FF3E00?logo=svelte&logoColor=white&style=flat-square)](src)
 
-[![SvelteKit](https://img.shields.io/badge/SvelteKit-2-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Postgres](https://img.shields.io/badge/Postgres-Drizzle-4169E1?logo=postgresql&logoColor=white)](https://orm.drizzle.team/)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](./Dockerfile)
+[What is it?](#what-is-uprox) · [Quick start](#quick-start) · [Guide](docs/GUIDE.md) · [API](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Upgrade from 0.x](docs/DEPLOYMENT.md#upgrading-to-v1)
 
-<br />
+<br>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/cost-analysis.png" alt="uprox cost analysis" /></td>
-    <td width="50%"><img src="docs/screenshots/services.png" alt="uprox services" /></td>
-  </tr>
-</table>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
+<img src="docs/screenshots/overview-light.png" alt="Overview: spend, requests and a chart per model">
+</picture>
 
 </div>
 
-<br />
+<br>
 
-## Drop-in for the OpenAI SDK
+## What is uprox?
 
-Change two lines — the base URL and the key — and you're routing through uprox:
+As soon as a few apps use LLMs, the provider keys end up everywhere: in `.env` files, in CI, on laptops. Nobody knows which app caused the bill, and a leaked key means replacing it in every place.
+
+uprox is a server you run yourself, between your apps and the providers. The real keys live only there. Each app gets a **uprox token**, and you decide what that token may use and how much it may spend.
+
+```mermaid
+flowchart LR
+    apps([Your apps]) -->|uprox token| gateway[<b>Gateway</b><br>Go]
+    gateway -->|provider key| providers([OpenAI<br>Anthropic<br>Gemini<br>and more])
+    you([You]) --> console[<b>Console</b><br>SvelteKit]
+    console --- db[(Postgres)]
+    gateway --- db
+```
+
+For every request, the **gateway** does four things:
+
+1. It checks the token and what it may use.
+2. It picks the provider for the model and checks that the budget has room left.
+3. It sends the request with the real key, and translates it if the provider speaks another API.
+4. It logs tokens, cost and duration. Prompts and answers are not part of the log.
+
+In the **console** you add providers, create tokens, set limits and see where the money goes.
+
+For your code, that is one changed line:
+
+```diff
+- client = OpenAI(api_key="sk-…")
++ client = OpenAI(api_key="uprox_live_…", base_url="https://uprox.example.com/v1")
+
+  client.responses.create(model="claude-opus-5-6", input="Hello")
+  client.responses.create(model="gpt-6.2-sol", input="Hello")
+```
+
+## Features
+
+- **All providers in one place.** OpenAI, Anthropic, Google Gemini, Azure OpenAI, Ollama and any OpenAI-compatible endpoint, also several accounts or regions of the same one.
+- **Budgets and rate limits.** Per day and per month, for everyone, a team, a project or a single token. If you like, an email warns you before a budget runs out.
+- **Fallbacks.** If a provider is down or overloaded, the next model in your list answers.
+- **Cost analysis.** Spend, tokens, speed and errors by model, project, team and token. Model prices update daily.
+- **Teams and roles.** Owner, admin, developer and viewer, bound to the organization, a team or a project. Sign-in with SSO (OIDC) or a password.
+- **Safe storage.** Provider keys are encrypted with AES-256-GCM, and every change in the console lands in an audit log.
+- **Ready for production.** Run several replicas and update them one by one while streams keep running.
+
+<table>
+<tr>
+<td width="50%"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/usage-dark.png">
+<img src="docs/screenshots/usage-light.png" alt="Usage by model">
+</picture></td>
+<td width="50%"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/requests-dark.png">
+<img src="docs/screenshots/requests-light.png" alt="Request log">
+</picture></td>
+</tr>
+<tr>
+<td align="center"><b>See what every model costs</b></td>
+<td align="center"><b>Follow every request</b></td>
+</tr>
+</table>
+
+## How it fits together
+
+### Projects and limits
+
+Tokens belong to a project, and projects belong to a team. Each level can have its own budget, rate limit and list of allowed models, and **a lower level can only narrow what it inherits**:
+
+| Level        | Example                | Limit                          |
+| ------------ | ---------------------- | ------------------------------ |
+| Organization | your company           | $2,500 a month                 |
+| Team         | Customer care          | only Claude and GPT models     |
+| Project      | Support assistant      | $400 a month                   |
+| Token        | `support-assistant-ci` | $5 a day, 30 requests a minute |
+
+Once a budget is used up, further requests get a `402` that names the level. If you do not need teams, ignore them: uprox starts with one project and hides the rest.
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/projects-dark.png">
+<img src="docs/screenshots/projects-light.png" alt="Projects with their tokens, spend and budgets">
+</picture>
+
+### One API for every model
+
+Use the API your tool already speaks. Each of them reaches every text model:
+
+| Route                       | Made for                                      |
+| --------------------------- | --------------------------------------------- |
+| `POST /v1/responses`        | OpenAI SDK, agents, new code                  |
+| `POST /v1/messages`         | Claude Code, Anthropic SDK                    |
+| `POST /v1/chat/completions` | Everything that speaks the classic OpenAI API |
+| `/v1beta/…`                 | Google's GenAI SDK (Gemini models only)       |
+
+Embeddings, images, transcription, files and realtime work too, where the provider offers them. If a setting would change the result and cannot be translated, you get a clear error instead of a different answer.
+
+### Model names
+
+| You write              | You get                                                            |
+| ---------------------- | ------------------------------------------------------------------ |
+| `gpt-6.2-sol`          | The model, from the connection with the highest priority           |
+| `azure-eu/gpt-6.2-sol` | The model from exactly this connection                             |
+| `smart`                | An alias you define, such as "Claude Opus first, then GPT-6.2 Sol" |
+
+With an alias you can switch models in the console, without touching the apps.
+
+## Quick start
+
+You need Docker with Compose. In an empty folder, run:
+
+```sh
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/p-arndt/uprox/main/compose.quickstart.yaml
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+ENCRYPTION_KEY=$(openssl rand -base64 32)
+INTERNAL_SECRET=$(openssl rand -hex 32)
+EOF
+docker compose up -d
+```
+
+This downloads [`compose.quickstart.yaml`](compose.quickstart.yaml), creates random secrets and starts the console, the gateway and Postgres. Then:
+
+1. Open <http://localhost:3000/setup> and create your account.
+2. Under **Connections**, connect a provider with its API key.
+3. Under **Tokens**, create a token and copy it.
+4. Send your first request:
+
+```sh
+curl http://localhost:8080/v1/responses \
+  -H "Authorization: Bearer uprox_live_…" \
+  -H "Content-Type: application/json" \
+  -d '{ "model": "claude-opus-5-6", "input": "Hello" }'
+```
+
+It shows up under **Requests** a moment later, with its cost.
+
+> [!IMPORTANT]
+> Back up `ENCRYPTION_KEY` from the `.env` file. Without it, the stored provider keys are lost.
+
+### On a server
+
+[`compose.prod.yaml`](compose.prod.yaml) runs the same stack behind Traefik with TLS, on one domain for console and gateway. The [deployment guide](docs/DEPLOYMENT.md) covers the setup, other reverse proxies, several replicas and the [upgrade from 0.x](docs/DEPLOYMENT.md#upgrading-to-v1).
+
+## Connect your tools
+
+<details>
+<summary><b>Claude Code</b></summary>
+
+```sh
+export ANTHROPIC_BASE_URL=http://localhost:8080
+export ANTHROPIC_AUTH_TOKEN=uprox_live_…
+claude
+```
+
+</details>
+
+<details>
+<summary><b>OpenAI SDK</b></summary>
 
 ```ts
 import OpenAI from 'openai';
 
-const client = new OpenAI({
-	apiKey: 'uprox_live_…', // a revocable machine token, not your real key
-	baseURL: 'http://localhost:5173/v1'
-});
-
-await client.responses.create({ model: 'gpt-5.4-mini', input: 'Hello' });
-// or: client.chat.completions.create({ model: 'claude-sonnet-4-5', messages: [...] })
+const client = new OpenAI({ baseURL: 'http://localhost:8080/v1', apiKey: 'uprox_live_…' });
+const response = await client.responses.create({ model: 'claude-opus-5-6', input: 'Hello' });
 ```
-
-## Which endpoint when
-
-One token, several doors. Pick the one your client already speaks:
-
-| You have…                                   | Base URL         | Use                                                            |
-| ------------------------------------------- | ---------------- | -------------------------------------------------------------- |
-| New OpenAI code (tools, reasoning)          | `{uprox}/v1`     | `POST /responses`                                              |
-| Anything OpenAI-compatible, or mixed models | `{uprox}/v1`     | `POST /chat/completions` — `gpt-*`, `claude-*`, `gemini-*`     |
-| Embeddings, images, speech-to-text          | `{uprox}/v1`     | `/embeddings`, `/images/*`, `/audio/transcriptions`            |
-| Browser voice (Realtime)                    | `{uprox}/v1`     | `POST /realtime/client_secrets` → client talks to OpenAI       |
-| An Azure OpenAI client                      | `{uprox}`        | SDK builds `/openai/deployments/{model}/…` or `/openai/v1/…`   |
-| The `@google/genai` SDK                     | `{uprox}/v1beta` | `models/{model}:generateContent` — keeps Gemini-only fields    |
-| Prices in LiteLLM's format                  | `{uprox}/v1`     | `GET /model/info` — your models with their USD price per token |
-
-The key goes where each SDK expects it: `Authorization: Bearer`, `api-key` (Azure) or
-`x-goog-api-key` (Gemini) — uprox accepts all three. When you create a token, the dashboard
-shows a ready-to-copy snippet for each of these (also under **Gateway → Connect**):
-
-<img src="docs/screenshots/connect-token.png" alt="Token dialog with a snippet per client" width="720" />
-
-## What you get
-
-|                    |                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| **Machine tokens** | Revocable `uprox_live_…` tokens per service. Stored as a hash; shown once.               |
-| **Multi-provider** | OpenAI, Anthropic, Azure OpenAI, and Google Gemini behind one endpoint, routed by model. |
-| **Policies**       | Limit which providers/models a service may call, plus per-token rate limits.             |
-| **Budgets**        | Daily/monthly USD ceilings per service — over budget returns `402`.                      |
-| **Response cache** | Exact-match cache (streaming included) replays responses at zero cost.                   |
-| **Encrypted keys** | Provider keys sealed with AES-256-GCM; never exposed to clients.                         |
-| **Audit log**      | Every request logged with status, cost, and latency.                                     |
-| **Teams & SSO**    | Invite-only orgs and roles, with email/password or OIDC sign-in.                         |
-
-## Quick start
-
-Needs [Node.js](https://nodejs.org), [pnpm](https://pnpm.io), and [Docker](https://www.docker.com).
-
-```sh
-pnpm install
-cp .env.example .env                 # fill in BETTER_AUTH_SECRET + ENCRYPTION_KEY
-pnpm db:start                        # Postgres via docker
-pnpm db:migrate
-pnpm dev
-```
-
-Open <http://localhost:5173>. On first run you'll land on a one-time **`/setup`** wizard to
-create the administrator account (it becomes owner of the first organization). After that the
-dashboard walks you through it: **add a provider key → create a service → issue a token → make
-your first request.** New teammates join by invitation — see [Authentication](#authentication).
-
-```sh
-# generate ENCRYPTION_KEY
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-
-# or run the whole thing in Docker
-docker build -t uprox . && docker run -p 3000:3000 --env-file .env uprox
-```
-
-## Endpoints
-
-Full reference. OpenAI-compatible gateway, authenticated with a `Bearer uprox_live_…` token (or
-`api-key: uprox_live_…` for Azure-SDK clients):
-
-| Endpoint                                                            | Notes                                                                                  |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                                         | streaming supported                                                                    |
-| `POST /v1/responses`                                                | OpenAI Responses API; streaming supported                                              |
-| `POST /v1/messages`, `/v1/messages/count_tokens`                    | Anthropic Messages API, passthrough for Anthropic models (`x-api-key` auth); streaming |
-| `POST /v1/embeddings`                                               |                                                                                        |
-| `POST /v1/images/generations`                                       | image generation (JSON); `gpt-image-1`, `gpt-image-1-mini`, `dall-e-3`                 |
-| `POST /v1/images/edits`                                             | image editing (multipart: `image`/`image[]`, optional `mask`, `prompt`, `model`)       |
-| `POST /v1/audio/transcriptions`                                     | speech-to-text (multipart); `whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` |
-| `POST /v1/realtime/client_secrets`                                  | mint an ephemeral Realtime token; client connects to OpenAI directly (WebRTC/WS)       |
-| `POST /v1/realtime/sessions`, `/v1/realtime/transcription_sessions` | legacy Realtime ephemeral-token endpoints                                              |
-| `GET  /v1/models`                                                   | aggregated from your configured providers                                              |
-| `/v1/files`, `/v1/files/{id}`, `/v1/files/{id}/content`             | upload/list/retrieve/delete/download — used by SDKs that auto-upload image inputs      |
-
-**Realtime.** uprox mints the ephemeral client secret so your provider key never
-reaches the browser; the client then opens the Realtime session (WebRTC or
-WebSocket) straight to the provider with that short-lived token. Because that
-audio stream doesn't pass through uprox, its per-session token usage isn't
-metered here — only the token mint is audited. (A future WebSocket relay could
-keep the stream in-path for full metering.)
-
-### Azure OpenAI SDK clients
-
-The same gateway is reachable under URLs the Azure OpenAI SDK builds, so you can
-point an existing Azure-style client at uprox by swapping its `AZURE_OPENAI_ENDPOINT`
-for your uprox base URL and its `AZURE_OPENAI_API_KEY` for an `uprox_live_…` token.
-
-| Endpoint                                                                    | Equivalent of                                         |
-| --------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `POST /openai/deployments/{deployment}/chat/completions`                    | legacy per-deployment Azure URL (model from URL)      |
-| `POST /openai/deployments/{deployment}/embeddings`                          | legacy per-deployment Azure URL                       |
-| `POST /openai/deployments/{deployment}/responses`                           | legacy per-deployment Azure URL                       |
-| `POST /openai/responses`                                                    | Responses API on Azure (model from body)              |
-| `POST /openai/deployments/{deployment}/audio/transcriptions`                | legacy per-deployment Azure URL                       |
-| `POST /openai/deployments/{deployment}/images/generations`, `/images/edits` | legacy per-deployment Azure URL                       |
-| `POST /openai/chat/completions`, `POST /openai/embeddings`                  | Azure flat URLs (model from body)                     |
-| `POST /openai/audio/transcriptions`                                         | Azure flat URL (model from multipart form)            |
-| `POST /openai/images/generations`, `POST /openai/images/edits`              | Azure flat URLs (model from body / multipart form)    |
-| `GET  /openai/models`                                                       | Azure model listing                                   |
-| `POST /openai/v1/chat/completions` (and `/embeddings`, …)                   | newer Azure OpenAI v1 surface (`api_version=preview`) |
-
-Upstream, uprox talks Azure's v1 surface, so a dated `api-version` is dropped —
-except for audio transcriptions, which v1 doesn't serve: those go to Azure's
-`/openai/deployments/{model}/audio/transcriptions` with the client's dated
-`api-version` (default `2025-03-01-preview`). Model routing is identical
-to `/v1/*` — the deployment name acts as the model id, and uprox proxies to Azure
-when your org has Azure credentials configured (Azure accepts arbitrary deployment
-names; see provider settings).
-
-**Multiple Azure resources.** A provider can hold several keys — add one per Azure
-resource (each its own endpoint + key + label) on the Providers page. Each service
-then pins which key it uses via the "Upstream key" picker; services left on
-_Automatic_ use the provider's highest-`priority` key. This lets you point different
-services at different Azure resources (regions, quotas, subscriptions) without
-changing any client code.
-
-### Native Google Gemini SDK clients
-
-uprox also exposes a **native Gemini ingress**, so the official `@google/genai`
-SDK works without translation — native-only features survive. Point the client's
-`baseUrl` at your uprox instance **plus `/v1beta`** and use an `uprox_live_…`
-token (the SDK sends it as the `x-goog-api-key` header):
-
-```ts
-import { GoogleGenAI } from '@google/genai';
-
-const ai = new GoogleGenAI({
-	apiKey: 'uprox_live_…',
-	httpOptions: { baseUrl: 'http://localhost:5173/v1beta' } // /v1beta is required
-});
-
-await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: 'Hello' });
-```
-
-> The `/v1beta` segment must be in `baseUrl`: the SDK appends `/models/{model}:{method}`
-> to it verbatim. Omitting it yields `POST /models/…`, which 404s. See
-> [`examples/use-gateway-gemini.ts`](examples/use-gateway-gemini.ts).
-
-| Endpoint                                                               | Equivalent of                                |
-| ---------------------------------------------------------------------- | -------------------------------------------- |
-| `POST /v1beta/models/{model}:generateContent`                          | `ai.models.generateContent`                  |
-| `POST /v1beta/models/{model}:streamGenerateContent`                    | `ai.models.generateContentStream` (SSE)      |
-| `POST /v1beta/models/{model}:countTokens`                              | `ai.models.countTokens` (free, never billed) |
-| `POST /v1beta/models/{model}:embedContent` (and `:batchEmbedContents`) | `ai.models.embedContent`                     |
-| `GET  /v1beta/models`, `GET /v1beta/models/{model}`                    | `ai.models.list` / `ai.models.get`           |
-
-Gemini models also work on the OpenAI-compatible `/v1/*` surface above (e.g.
-`model: 'gemini-2.5-flash'` on `/v1/chat/completions`) — uprox translates between
-the OpenAI and Gemini shapes. Use the native ingress when you want Gemini-specific
-request/response fields.
-
-Everything else (services, tokens, providers, policies, audit) is managed in the dashboard or
-via the session-authenticated REST API under `/api`.
-
-## Tokens & security
-
-- Machine tokens are opaque (`uprox_live_…`) and stored **only as a sha256 hash** — like a
-  password. The plaintext is shown once at creation; revoking one fails its services instantly.
-- Provider keys are encrypted at rest with **AES-256-GCM**; only the last 4 chars are kept for
-  display, and the gateway swaps the token for the real key server-side — clients never see it.
-
-## Authentication
-
-uprox is **invite-only**. The first account is created once via the `/setup` wizard; everyone
-else joins through an organization invitation (email or copy-able link) or via SSO. Sign-in
-methods are configured with environment variables — no in-app toggles; set them and restart.
-
-| Variable                                                | Effect                                                                       |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `EMAIL_AUTH_DISABLED`                                   | `true` hides email/password login, leaving SSO only. Default: email enabled. |
-| `OIDC_ISSUER` + `OIDC_CLIENT_ID` + `OIDC_CLIENT_SECRET` | Set all three to enable a "Sign in with SSO" button (any OIDC provider).     |
-| `OIDC_PROVIDER_NAME`                                    | Button label (default `Single sign-on`).                                     |
-| `OIDC_SCOPES`                                           | Comma-separated scopes (default `openid,email,profile`).                     |
-
-**OIDC setup.** Register uprox with your identity provider (Authentik, Keycloak, Entra ID,
-Auth0, …) using this redirect/callback URL:
-
-```
-{ORIGIN}/api/auth/oauth2/callback/oidc
-```
-
-then set the three `OIDC_*` vars and restart. OIDC users are auto-provisioned on first sign-in.
-To stop that, turn off **Settings → Single sign-on → Allow new members to sign up via SSO**:
-SSO then only admits existing members and invited addresses.
-
-> **Note:** keep email auth enabled until the first admin exists. If you disable it on an empty
-> database the `/setup` wizard can't create an account and you'll be locked out.
-
-## Roles
-
-Every organization has three roles, backed by better-auth's organization plugin:
-
-| Role       | Can do                                                                   |
-| ---------- | ------------------------------------------------------------------------ |
-| **owner**  | everything, including org-level actions                                  |
-| **admin**  | manage providers, policies, services, tokens, pricing, settings, members |
-| **member** | read-only — unless an admin grants token/service permissions in Settings |
-
-## Architecture & contributing
-
-Thin routes call server modules grouped by domain. Business logic lives in pure, unit-tested
-modules, and client code never value-imports `$lib/server`. Tests come in three layers: unit,
-real-SQL on PGlite, and E2E. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the
-structure, rules, and query performance conventions.
-The admin REST API is documented in [`docs/API.md`](docs/API.md).
-
-## Built with
-
-SvelteKit · TypeScript · Tailwind v4 + shadcn-svelte · better-auth · Postgres + Drizzle ORM · Node crypto
-
-<details>
-<summary><strong>Scripts</strong></summary>
-
-| Command                                     | Description                          |
-| ------------------------------------------- | ------------------------------------ |
-| `pnpm dev` / `build` / `preview`            | dev / production build / preview     |
-| `pnpm check` / `lint`                       | typecheck / prettier + eslint        |
-| `pnpm test`                                 | unit + DB + E2E                      |
-| `pnpm test:unit` / `test:db`                | Vitest unit / real SQL on PGlite     |
-| `pnpm test:e2e`                             | Playwright (`test:e2e:install` once) |
-| `pnpm db:migrate` / `db:push` / `db:studio` | database                             |
-| `pnpm auth:schema`                          | regenerate the better-auth schema    |
 
 </details>
+
+## Documentation
+
+| Page                                                                     | What you find there                            |
+| ------------------------------------------------------------------------ | ---------------------------------------------- |
+| [Guide](docs/GUIDE.md)                                                   | Models, aliases, limits, budgets and roles     |
+| [API](docs/API.md)                                                       | Every route, header and error                  |
+| [Deployment](docs/DEPLOYMENT.md)                                         | Traefik, replicas and upgrades                 |
+| [Configuration](docs/CONFIGURATION.md)                                   | All environment variables                      |
+| [Security](docs/SECURITY.md)                                             | What is stored, and how                        |
+| [Development](docs/DEVELOPMENT.md), [Architecture](docs/ARCHITECTURE.md) | Running from source, and how the code is built |

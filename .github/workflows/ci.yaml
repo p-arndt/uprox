@@ -20,6 +20,54 @@ permissions:
   contents: read
 
 jobs:
+  gateway:
+    name: Gateway (Go)
+    # Local rather than p-arndt/.github's go-ci: that workflow expects the module
+    # at the repository root and cannot start Postgres.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: gateway
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: uprox
+          POSTGRES_PASSWORD: uprox
+          POSTGRES_DB: uprox
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U uprox -d uprox"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: gateway/go.sum
+
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 run
+
+      - name: Test
+        env:
+          UPROX_TEST_DSN: postgres://uprox:uprox@127.0.0.1:55432/uprox?sslmode=disable
+        run: go test -race ./...
+
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
   verify:
     name: Check, lint, unit/DB tests, build
     uses: p-arndt/.github/.github/workflows/sveltekit-ci.yml@v1
@@ -89,15 +137,12 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    # read by tests/e2e/env.ts; the suite creates its own database and keys
     env:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: '5432'
       POSTGRES_USER: root
       POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: local
-      BETTER_AUTH_SECRET: ci-e2e-secret-0123456789abcdef0123456789
-      # 32 zero bytes, base64: throwaway key for the ephemeral CI database.
-      ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -107,6 +152,11 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: gateway/go.sum
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

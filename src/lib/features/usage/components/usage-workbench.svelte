@@ -1,159 +1,130 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import UsageHeadline from '$lib/features/usage/components/usage-headline.svelte';
-	import UsageToolbarControls from '$lib/features/usage/components/usage-toolbar-controls.svelte';
-	import UsageAnalysisCard from '$lib/features/usage/components/usage-analysis-card.svelte';
-	import UsageDeepDive from '$lib/features/usage/components/usage-deep-dive.svelte';
-	import UsageStreamedPanel from '$lib/features/usage/components/usage-streamed-panel.svelte';
-	import BudgetGauge from '$lib/features/budget/components/budget-gauge.svelte';
-	import type { UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow, Streamed, UsageAnalysis } from '$lib/features/usage/types';
-	import type { BudgetStatus } from '$lib/features/budget/budget';
-	import { USAGE_RANGES, widerRanges } from '$lib/features/usage/range';
-	import { formatWindow } from '$lib/features/usage/date-range';
-	import { formatDateTime, relativeTime } from '$lib/format';
-	import { latest, type UsageView } from '$lib/features/usage/view.svelte';
+	import { resolve } from '$app/paths';
+	import { navigating, page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
+	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+	import BudgetGauge from '#lib/features/budget/components/budget-gauge.svelte';
+	import { formatWindow } from '#lib/features/usage/date-range.ts';
+	import type { UsageDimension } from '#lib/features/usage/group.ts';
+	import { requestsQuery } from '#lib/features/usage/requests-link.ts';
+	import type { DimensionUsageRow, Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
+	import { latest, type UsageView } from '#lib/features/usage/view.svelte.ts';
+	import { can, type Binding } from '#lib/permissions.ts';
+	import type { RequestFilter } from '#lib/request-view.ts';
+	import UsageChartSection from './usage-chart-section.svelte';
+	import UsageEmpty from './usage-empty.svelte';
+	import UsagePanels from './usage-panels.svelte';
+	import UsageStreamedPanel from './usage-streamed-panel.svelte';
+	import UsageToolbar from './usage-toolbar.svelte';
 
-	// The whole cost-analysis surface, shared verbatim by the org usage page and
-	// the service / token detail pages. Those pages differ only in which
-	// dimensions they allow and what identity header sits above — not in the
-	// depth of analysis they offer, which is why this is one component and not
-	// three near-copies.
-
+	// Shared by the usage page and the pages of teams, projects and tokens. They differ in the
+	// dimensions they allow, not in what can be asked.
 	let {
 		analysis,
 		view,
 		exportPath,
 		rowLabel,
+		requestScope,
 		budgets,
 		budgetThreshold
 	}: {
 		analysis: UsageAnalysis;
-		/** the page's URL-state controller (window, grouping, filters, refresh) */
+		/** the page's URL state (range, grouping, filters, refresh) */
 		view: UsageView;
-		/** the page's resolved CSV export endpoint; omit to hide the export menu */
+		/** the CSV endpoint; puts "Export CSV" into the toolbar */
 		exportPath?: ResolvedPathname;
-		/** renders a row's name cell, so each page owns its own drill-down links */
+		/** replaces the name of a row, which otherwise links to its detail page */
 		rowLabel?: Snippet<[DimensionUsageRow, UsageDimension]>;
-		/** budget statuses (instance ceiling first), streamed after first paint */
+		/**
+		 * What the page is limited to, e.g. `{ tokenId }`, or `{}`. With it, rows offer
+		 * "Show requests"; without it they could lead to requests of others, so they do not.
+		 */
+		requestScope?: RequestFilter;
+		/** organization first; streamed after the page */
 		budgets?: Promise<Streamed<BudgetStatus[]>>;
 		budgetThreshold?: number;
 	} = $props();
 
-	const hasTraffic = $derived(analysis.totals.requests > 0 || analysis.breakdown.length > 0);
-
-	// streamed after first paint
 	const prevTotals = latest(() => analysis.prevTotals);
 	const budgetStatuses = latest(() => budgets);
 	const comparison = $derived(
 		prevTotals.current === undefined ? 'pending' : prevTotals.current.failed ? 'failed' : 'ready'
 	);
 	const comparedWith = $derived(formatWindow(analysis.prevWindow.start, analysis.prevWindow.end));
-
-	const widen = $derived(
-		widerRanges(analysis.range).map((key) => ({
-			key,
-			label: USAGE_RANGES.find((r) => r.key === key)?.label ?? key
-		}))
+	const hasTraffic = $derived(analysis.totals.requests > 0 || analysis.breakdown.length > 0);
+	const showBudgets = $derived(
+		!!budgetStatuses.current &&
+			(budgetStatuses.current.failed || budgetStatuses.current.value.length > 0)
 	);
+
+	const mayReadRequests = $derived(
+		((page.data.bindings ?? []) as Binding[]).some((b) => can([b], 'requests.read', b.scope))
+	);
+	function requestsHref(row: DimensionUsageRow): string | null {
+		if (!requestScope) return null;
+		const query = requestsQuery(
+			{ dim: analysis.groupBy, value: row.key },
+			{ range: analysis.range, filters: analysis.filters, scope: requestScope }
+		);
+		return query === null ? null : `${resolve('/app/requests')}?${query}`;
+	}
+
+	const busy = $derived(
+		view.refreshing || (!!navigating.to && navigating.to.url.pathname === page.url.pathname)
+	);
+	let toolbarHeight = $state(0);
 </script>
 
-<UsageToolbarControls {analysis} {view} {exportPath} />
+<!-- Table headers stick below the toolbar, so the offset they read is moved down by it. -->
+<div class="min-w-0 [--usage-top:var(--shell-top)]">
+	<div class="sticky top-(--usage-top) z-30" bind:clientHeight={toolbarHeight}>
+		<UsageToolbar {analysis} {view} {exportPath} />
+	</div>
+	<div
+		class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 pt-8 transition-opacity {busy
+			? 'opacity-60'
+			: ''}"
+		aria-busy={busy}
+		style:--shell-top="calc(var(--usage-top) + {toolbarHeight}px)"
+	>
+		{#if hasTraffic}
+			<UsageChartSection
+				totals={analysis.totals}
+				prevTotals={prevTotals.current?.value ?? null}
+				{comparison}
+				{comparedWith}
+				period={view.rangeLabel}
+				grouped={analysis.grouped}
+				groupBy={analysis.groupBy}
+				bucket={analysis.bucket}
+				onBucket={view.setBucket}
+				metric={view.metric}
+				onMetric={view.setMetric}
+				chart={view.chart}
+				onChart={view.setChart}
+			/>
+		{:else}
+			<UsageEmpty {analysis} {view} />
+		{/if}
 
-<!-- Budget headroom: instance ceiling and policy ceilings in ONE card, one row
-     each. It sits directly under the headline so spend-vs-limit is on screen at
-     first paint, next to the spend figure it qualifies. It stays outside the
-     traffic check because a ceiling belongs to the billing period, not to the
-     window on screen, so it is still true (and worth seeing) on a day with no
-     requests at all. That same mismatch is why it can't be a line on the chart —
-     dividing a monthly ceiling down to an hourly bucket produces a threshold any
-     single request clears. -->
-{#snippet budgetHeadroom()}
-	{#if budgets}
-		<UsageStreamedPanel state={budgetStatuses.current} title="Budget headroom">
-			<!-- no skeleton: most instances carry no ceiling, and the gauge renders
-			     nothing then, so a placeholder would only flash and disappear -->
-			{#snippet skeleton()}{/snippet}
-			{#snippet children(value)}
-				<BudgetGauge
-					statuses={value}
-					threshold={budgetThreshold}
-					showServiceName={true}
-					title="Budget headroom"
-					description="Spend against the instance and policy ceilings this period"
-				/>
-			{/snippet}
-		</UsageStreamedPanel>
-	{/if}
-{/snippet}
+		<!-- A budget belongs to its own period, so it shows without any request in the range. -->
+		{#if showBudgets}
+			<UsageStreamedPanel state={budgetStatuses.current} name="the budgets">
+				{#snippet children(value)}
+					<BudgetGauge statuses={value} threshold={budgetThreshold} />
+				{/snippet}
+			</UsageStreamedPanel>
+		{/if}
 
-{#if !hasTraffic}
-	{@render budgetHeadroom()}
-	<Card.Root>
-		<Card.Content class="flex flex-col items-center gap-3 py-12 text-center text-sm">
-			<p class="font-medium">
-				{#if view.filtered}
-					No gateway traffic for {view.rangeLabel} matching these filters.
-				{:else}
-					No gateway traffic for {view.rangeLabel}.
-				{/if}
-			</p>
-			<p class="text-muted-foreground">
-				{#if analysis.lastRequestAt}
-					Last request:
-					<time datetime={analysis.lastRequestAt} title={formatDateTime(analysis.lastRequestAt)}>
-						{relativeTime(analysis.lastRequestAt)}
-					</time>
-				{:else if view.filtered}
-					No request on record matches these filters.
-				{:else}
-					No request on record yet.
-				{/if}
-			</p>
-			{#if widen.length > 0 || view.filtered}
-				<div class="flex flex-wrap justify-center gap-2 pt-1">
-					{#each widen as w (w.key)}
-						<Button
-							href={view.hrefWith({ range: w.key })}
-							variant="outline"
-							size="sm"
-							data-sveltekit-noscroll
-						>
-							Show {w.label.toLowerCase()}
-						</Button>
-					{/each}
-					{#if view.filtered}
-						<Button variant="ghost" size="sm" onclick={() => view.setFilters([])}>
-							Clear filters
-						</Button>
-					{/if}
-				</div>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-{:else}
-	<UsageHeadline
-		totals={analysis.totals}
-		prevTotals={prevTotals.current?.value ?? null}
-		{comparison}
-		{comparedWith}
-		series={analysis.series}
-	/>
-
-	{@render budgetHeadroom()}
-
-	<UsageAnalysisCard
-		grouped={analysis.grouped}
-		groupBy={analysis.groupBy}
-		rangeLabel={view.rangeLabel}
-		bucket={analysis.bucket}
-		bucketHref={(b) => view.hrefWith({ bucket: b })}
-		metric={view.metric}
-		onMetric={view.setMetric}
-	/>
-
-	<UsageDeepDive {analysis} {comparedWith} {rowLabel} />
-{/if}
+		{#if hasTraffic}
+			<UsagePanels
+				{analysis}
+				{view}
+				{comparedWith}
+				{rowLabel}
+				requestsHref={mayReadRequests ? requestsHref : undefined}
+			/>
+		{/if}
+	</div>
+</div>

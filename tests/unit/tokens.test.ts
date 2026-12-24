@@ -1,58 +1,31 @@
-import { describe, it, expect } from 'vitest';
-import { issueToken, TOKEN_PREFIX } from '$lib/server/tokens';
-import { sha256, encrypt, decrypt } from '$lib/server/crypto';
+import { describe, expect, it } from 'vitest';
+import { sha256 } from '#lib/server/crypto.ts';
+import { issueToken, parseExpiry, TOKEN_PREFIX } from '#lib/server/tokens.ts';
 
 describe('issueToken', () => {
-	it('mints a plaintext behind the recognizable prefix', () => {
-		const { plaintext } = issueToken();
-		expect(plaintext.startsWith(TOKEN_PREFIX)).toBe(true);
-		// 32 random bytes base64url-encoded → 43 chars after the prefix
-		expect(plaintext.length).toBe(TOKEN_PREFIX.length + 43);
-	});
-
-	it('uses a url-safe alphabet for the secret (base64url, no +/=)', () => {
-		const secret = issueToken().plaintext.slice(TOKEN_PREFIX.length);
-		expect(secret).toMatch(/^[A-Za-z0-9_-]+$/);
-	});
-
-	it('stores only the sha256 of the plaintext, never the plaintext', () => {
-		const { plaintext, hashedToken } = issueToken();
-		expect(hashedToken).toBe(sha256(plaintext));
-		expect(hashedToken).not.toContain(plaintext);
-		expect(hashedToken).toMatch(/^[0-9a-f]{64}$/);
-	});
-
-	it('builds a masked display string that leaks neither the middle nor the full secret', () => {
-		const { plaintext, display } = issueToken();
+	it('mints a url-safe secret behind the prefix and keeps only its hash', () => {
+		const { plaintext, display, hashedToken } = issueToken();
 		const secret = plaintext.slice(TOKEN_PREFIX.length);
-		expect(display.startsWith(`${TOKEN_PREFIX}${secret.slice(0, 6)}`)).toBe(true);
-		expect(display.endsWith(secret.slice(-4))).toBe(true);
-		expect(display).toContain('…');
-		expect(display).not.toBe(plaintext);
-	});
-
-	it('is unique across calls (random secret + distinct hash)', () => {
-		const a = issueToken();
-		const b = issueToken();
-		expect(a.plaintext).not.toBe(b.plaintext);
-		expect(a.hashedToken).not.toBe(b.hashedToken);
+		expect(plaintext.startsWith(TOKEN_PREFIX)).toBe(true);
+		expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+		expect(hashedToken).toBe(sha256(plaintext));
+		expect(display).toBe(`${TOKEN_PREFIX}${secret.slice(0, 6)}…${secret.slice(-4)}`);
 	});
 });
 
-describe('re-copyable token storage', () => {
-	// A re-copyable token stores encrypt(plaintext) alongside the hash so the
-	// secret can be revealed again (see createToken / revealToken). Auth still
-	// matches on the hash, never the encrypted copy.
-	it('round-trips the stored secret so it can be revealed again', () => {
-		const { plaintext } = issueToken();
-		const stored = encrypt(plaintext);
-		expect(stored).not.toContain(plaintext); // ciphertext, not plaintext at rest
-		expect(decrypt(stored)).toBe(plaintext); // recoverable for re-copy
+describe('parseExpiry', () => {
+	const now = Date.parse('2026-01-01T00:00:00Z');
+
+	it('reads keep, never and a number of days', () => {
+		expect(parseExpiry(null, now)).toBeUndefined();
+		expect(parseExpiry('keep', now)).toBeUndefined();
+		expect(parseExpiry('never', now)).toBeNull();
+		expect(parseExpiry('30', now)).toEqual(new Date('2026-01-31T00:00:00Z'));
 	});
 
-	it('leaves the auth path unchanged — the hash still matches the revealed secret', () => {
-		const { plaintext, hashedToken } = issueToken();
-		const revealed = decrypt(encrypt(plaintext));
-		expect(sha256(revealed)).toBe(hashedToken);
+	it('never turns a value it does not understand into "never"', () => {
+		for (const bad of ['0', '-1', 'soon', '1.5', '999999']) {
+			expect(() => parseExpiry(bad, now)).toThrow(/Expiry/);
+		}
 	});
 });

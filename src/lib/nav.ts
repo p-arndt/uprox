@@ -1,19 +1,22 @@
 /**
- * The app shell's navigation: sidebar sections, the ⌘K command list and the
- * breadcrumb all read from this one config.
+ * The console's navigation. Sidebar, mobile menu and command palette read from here, so
+ * a page a user may not open appears in none of them.
  */
 
-import type { ResolvedPathname } from '$app/types';
 import type { Component } from 'svelte';
+import type { ResolvedPathname } from '$app/types';
+import type { Permission } from '#lib/permissions.ts';
+import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import Boxes from '@lucide/svelte/icons/boxes';
-import Cable from '@lucide/svelte/icons/cable';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
-import Coins from '@lucide/svelte/icons/coins';
+import Folder from '@lucide/svelte/icons/folder';
 import KeyRound from '@lucide/svelte/icons/key-round';
+import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import Network from '@lucide/svelte/icons/network';
 import Plug from '@lucide/svelte/icons/plug';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Settings from '@lucide/svelte/icons/settings';
-import ShieldHalf from '@lucide/svelte/icons/shield-half';
+import Plus from '@lucide/svelte/icons/plus';
 import Users from '@lucide/svelte/icons/users';
 
 export interface NavItem {
@@ -22,6 +25,12 @@ export interface NavItem {
 	icon: Component;
 	/** match the path exactly instead of as a prefix */
 	exact?: boolean;
+	/** holding one of these on any scope shows the item; without it everybody sees it */
+	anyOf?: readonly Permission[];
+	/** only while teams are visible at all */
+	teams?: boolean;
+	/** reached through its parent page and the command palette, not the sidebar */
+	paletteOnly?: boolean;
 }
 
 export interface NavSection {
@@ -29,52 +38,112 @@ export interface NavSection {
 	items: NavItem[];
 }
 
+export interface NavAccess {
+	/** what the user holds on any scope */
+	permissions: readonly { permission: string }[];
+	showTeams: boolean;
+}
+
+/** Opens the page with its "new" dialog. */
+function action(label: string, href: string, anyOf: Permission[]): NavItem {
+	return { href: href as ResolvedPathname, label, icon: Plus, anyOf, paletteOnly: true };
+}
+
 export const NAV_SECTIONS: NavSection[] = [
-	// the start page (/app lands on the cost analysis), so it heads the sidebar
 	{
-		label: 'Monitor',
+		label: 'Traffic',
 		items: [
-			{ href: '/app/usage', label: 'Cost analysis', icon: ChartColumn },
-			{ href: '/app/audit', label: 'Audit Log', icon: ScrollText }
+			{
+				href: '/app',
+				label: 'Overview',
+				icon: LayoutDashboard,
+				exact: true,
+				anyOf: ['usage.read']
+			},
+			{
+				href: '/app/requests' as ResolvedPathname,
+				label: 'Requests',
+				icon: ArrowLeftRight,
+				anyOf: ['requests.read']
+			},
+			{ href: '/app/usage', label: 'Usage', icon: ChartColumn, anyOf: ['usage.read'] }
 		]
 	},
 	{
-		label: 'Gateway',
-		// setup order: an upstream first, then who may call it, then how to call it
+		label: 'Access',
 		items: [
-			{ href: '/app/providers', label: 'Providers', icon: Plug },
-			{ href: '/app/services', label: 'Services', icon: Boxes },
-			{ href: '/app/tokens', label: 'Machine Tokens', icon: KeyRound },
-			{ href: '/app/connect', label: 'Connect', icon: Cable }
+			{
+				href: '/app/projects' as ResolvedPathname,
+				label: 'Projects',
+				icon: Folder,
+				anyOf: ['tokens.read']
+			},
+			{ href: '/app/tokens', label: 'Tokens', icon: KeyRound, anyOf: ['tokens.read'] },
+			action('New project', '/app/projects?new=1', ['projects.write']),
+			action('New token', '/app/tokens?new=1', ['tokens.write.own', 'tokens.write.any'])
 		]
 	},
 	{
-		label: 'Configure',
+		label: 'Upstream',
 		items: [
-			{ href: '/app/policies', label: 'Presets', icon: ShieldHalf },
-			{ href: '/app/pricing', label: 'Model Prices', icon: Coins }
+			{ href: '/app/models' as ResolvedPathname, label: 'Models', icon: Boxes },
+			{
+				href: '/app/connections' as ResolvedPathname,
+				label: 'Connections',
+				icon: Plug,
+				anyOf: ['connections.write']
+			},
+			action('Connect a provider', '/app/connections?new=1', ['connections.write'])
 		]
 	},
 	{
-		label: 'Workspace',
+		label: 'Organization',
 		items: [
-			{ href: '/app/members', label: 'Members', icon: Users },
-			{ href: '/app/settings', label: 'Settings', icon: Settings }
+			{
+				href: '/app/teams' as ResolvedPathname,
+				label: 'Teams',
+				icon: Network,
+				teams: true
+			},
+			{ href: '/app/members', label: 'Members', icon: Users, anyOf: ['members.write'] },
+			{
+				href: '/app/settings',
+				label: 'Settings',
+				icon: Settings,
+				anyOf: ['settings.write', 'limits.write']
+			},
+			{
+				href: '/app/settings/audit' as ResolvedPathname,
+				label: 'Audit log',
+				icon: ScrollText,
+				anyOf: ['members.write'],
+				paletteOnly: true
+			},
+			action('Invite member', '/app/members?new=1', ['members.write'])
 		]
 	}
 ];
 
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
-/** Whether a nav item is the current page (or, for prefix items, one below it). */
-export function isNavActive(pathname: string, item: Pick<NavItem, 'href' | 'exact'>): boolean {
-	return item.exact ? pathname === item.href : pathname.startsWith(item.href);
+/** The sections this user gets, without empty ones. */
+export function visibleSections(access: NavAccess): NavSection[] {
+	const held = new Set(access.permissions.map((p) => p.permission));
+	return NAV_SECTIONS.map((section) => ({
+		...section,
+		items: section.items.filter(
+			(item) =>
+				(!item.teams || access.showTeams) && (!item.anyOf || item.anyOf.some((p) => held.has(p)))
+		)
+	})).filter((section) => section.items.length > 0);
 }
 
-/**
- * The nav entry a path sits under. On a detail page this is the *list* it
- * belongs to, which is what the breadcrumb links back up to.
- */
+/** Whether a nav item is the current page or, unless it is exact, one below it. */
+export function isNavActive(pathname: string, item: Pick<NavItem, 'href' | 'exact'>): boolean {
+	return pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+}
+
+/** The nav entry a path sits under: on a detail page, the list it belongs to. */
 export function navItemFor<T extends Pick<NavItem, 'href' | 'exact'>>(
 	pathname: string,
 	items: T[]

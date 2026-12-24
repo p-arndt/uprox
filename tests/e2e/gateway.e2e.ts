@@ -1,175 +1,124 @@
-import { test, expect, type Page } from '@playwright/test';
-import { collectPageErrors, signInAdmin, uniqueSuffix } from './helpers';
-import { MOCK_MODEL, mockReply } from './mock-upstream';
-import { chat, createMockProviderKey, createMockService, createToken } from './gateway-helpers';
+import { expect, test } from '@playwright/test';
+import { OWNER_STATE } from './env';
+import {
+	addConnection,
+	ask,
+	createToken,
+	expectStatus,
+	firstAnswer,
+	row,
+	type Route
+} from './helpers';
+import { CHAT_MODEL, NATIVE_MODEL, REPLY } from './mock';
 
-/**
- * The gateway end to end against the local mock upstream (see mock-upstream.ts):
- * a provider key, a service and a machine token are set up, `/v1` is called
- * with the token like an SDK would, and the traffic shows up on the dashboard.
- */
+test.use({ storageState: OWNER_STATE });
 
-let errors: string[];
+/** What ends a complete stream of each format. */
+const STREAM_END: Record<Route, string> = {
+	'chat/completions': 'data: [DONE]',
+	responses: 'response.completed',
+	messages: 'message_stop'
+};
 
-test.beforeEach(async ({ page }) => {
-	errors = collectPageErrors(page);
-	await signInAdmin(page);
-});
-
-test.afterEach(() => {
-	expect(errors, 'browser console errors').toEqual([]);
-});
-
-/** The audit log rows matching a search, newest first. */
-async function auditRows(page: Page, params: Record<string, string>) {
-	await page.goto(`/app/audit?${new URLSearchParams(params)}`);
-	await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible();
-	return page.getByRole('row').filter({ has: page.getByRole('cell') });
-}
-
-test('a token created in the dashboard proxies chat completions to the upstream', async ({
+test('one token reaches a model through all three APIs, streamed and buffered', async ({
 	page,
 	request
 }) => {
-	const suffix = uniqueSuffix();
-	const secretId = await createMockProviderKey(page, `mock-${suffix}`);
-	const service = await createMockService(page, secretId);
-	const tokenName = `gateway-${suffix}`;
+	await addConnection(page, 'Native', '/native/v1', true);
+	const token = await createToken(page, 'three-apis');
+	await firstAnswer(request, token, { model: NATIVE_MODEL });
 
-	// issue the token through the dashboard, the way an operator would
-	await page.goto('/app/tokens');
-	await page.getByRole('button', { name: 'New token' }).click();
-	const create = page.getByRole('dialog', { name: 'Create machine token' });
-	await create.getByLabel('Token name').fill(tokenName);
-	await create.getByRole('combobox').click();
-	await page.getByPlaceholder('Search services…').fill(service.name);
-	await page.getByRole('option', { name: service.name }).click();
-	await expect(create.getByRole('combobox')).toHaveText(service.name);
-	await create.getByRole('button', { name: 'Create token' }).click();
+	// one model behind a Chat-only provider, one behind a provider with the Responses API,
+	// so every route is served both untouched and translated
+	for (const model of [CHAT_MODEL, NATIVE_MODEL]) {
+		for (const route of Object.keys(STREAM_END) as Route[]) {
+			await test.step(`${model} through /v1/${route}`, async () => {
+				const buffered = await ask(request, token, { route, model });
+				expect(buffered.status(), await buffered.text()).toBe(200);
+				const body = await buffered.json();
+				const text = {
+					'chat/completions': () => body.choices[0].message.content,
+					responses: () => body.output[0].content[0].text,
+					messages: () => body.content[0].text
+				}[route]();
+				expect(text).toBe(REPLY);
 
-	// the reveal dialog's title depends on the instance's re-copy default
-	const reveal = page.getByRole('dialog', { name: /^Token (created|secret)$/ });
-	const secret = (await reveal.getByText(/^uprox_live_/).textContent())?.trim() ?? '';
-	expect(secret).toMatch(/^uprox_live_/);
-	await reveal.getByRole('button', { name: /^(Done|I've copied it)$/ }).click();
-	await expect(reveal).toBeHidden();
-
-	// buffered: the mock's completion comes back unchanged
-	const prompt = `hello ${suffix}`;
-	const res = await chat(request, secret, prompt);
-	expect(res.status()).toBe(200);
-	const body = (await res.json()) as {
-		model: string;
-		choices: { message: { content: string } }[];
-		usage: { total_tokens: number };
-	};
-	expect(body.model).toBe(MOCK_MODEL);
-	expect(body.choices[0]?.message.content).toBe(mockReply(prompt));
-	expect(body.usage.total_tokens).toBe(19);
-
-	// streamed: the SSE body is relayed chunk for chunk
-	const streamed = await chat(request, secret, `${prompt} (stream)`, { stream: true });
-	expect(streamed.status()).toBe(200);
-	expect(streamed.headers()['content-type']).toContain('text/event-stream');
-	const sse = await streamed.text();
-	expect(sse).toContain(JSON.stringify(mockReply(`${prompt} (stream)`)));
-	expect(sse).toContain('data: [DONE]');
-
-	// both requests land in the audit log under the token, as successes
-	const rows = await auditRows(page, { q: tokenName, kind: 'gateway' });
-	await expect(rows).toHaveCount(2);
-	for (const row of await rows.all()) {
-		await expect(row).toContainText('Chat request');
-		await expect(row).toContainText('ok 200');
-		await expect(row).toContainText(tokenName);
-		await expect(row).toContainText(service.name);
-		await expect(row).toContainText('ollama');
-		await expect(row).toContainText(MOCK_MODEL);
+				const streamed = await ask(request, token, { route, model, stream: true });
+				expect(streamed.status()).toBe(200);
+				const events = await streamed.text();
+				expect(events).toContain(REPLY);
+				expect(events).toContain(STREAM_END[route]);
+			});
+		}
 	}
-
-	// and in the cost analysis, narrowed to this service; fresh=1 skips the
-	// page's query cache, which may predate the traffic
-	await page.goto(`/app/usage?range=last-24h&group=service&f=service:${service.id}&fresh=1`);
-	await expect(page.getByRole('heading', { name: 'Cost analysis' })).toBeVisible();
-	await expect(page.getByRole('link', { name: service.name, exact: true })).toBeVisible();
-	await expect(page.locator('p:text-is("Requests") + p').first()).toHaveText('2');
 });
 
-test('the gateway rejects bad tokens and audits policy denials', async ({ page, request }) => {
-	const suffix = uniqueSuffix();
-	const secretId = await createMockProviderKey(page, `mock-${suffix}`);
-	const service = await createMockService(page, secretId);
+test('a budget refuses the next request, and a raised one lets it through again', async ({
+	page,
+	request
+}) => {
+	const token = await createToken(page, 'on-a-budget');
+	await firstAnswer(request, token);
 
-	// a working token first, so every denial below is down to the token alone
-	const good = await createToken(page, { name: `ok-${suffix}`, serviceId: service.id });
-	expect((await chat(request, good.token, 'baseline')).status()).toBe(200);
+	await page.goto('/app/tokens');
+	await page.getByRole('link', { name: 'on-a-budget' }).click();
+	await page
+		.getByRole('navigation', { name: 'Token pages' })
+		.getByRole('link', { name: 'Limits' })
+		.click();
+	const budget = page.getByLabel('Daily budget', { exact: true });
+	const save = page.getByRole('button', { name: 'Save limits' });
 
-	// unknown token: rejected before any token or service is known, so not audited
-	const unknown = await chat(request, 'uprox_live_notarealtokenatall', 'hi');
-	expect(unknown.status()).toBe(401);
-	expect(await unknown.json()).toMatchObject({ error: { type: 'authentication_error' } });
+	await budget.fill('0.01');
+	await save.click();
+	await expect(page.getByText('Limits saved.')).toBeVisible();
+	await expectStatus(request, token, 402);
+	const refused = await ask(request, token);
+	const { error } = await refused.json();
 
-	// a missing header is the same 401
-	const missing = await request.post('/v1/chat/completions', {
-		data: { model: MOCK_MODEL, messages: [{ role: 'user', content: 'hi' }] }
-	});
-	expect(missing.status()).toBe(401);
+	await budget.fill('100');
+	await save.click();
+	await expect(page.getByText('Limits saved.')).toBeVisible();
+	await expectStatus(request, token, 200);
 
-	// revoked token: worked a moment ago, then stops at once
-	const revoked = await createToken(page, { name: `revoked-${suffix}`, serviceId: service.id });
-	expect((await chat(request, revoked.token, 'before revoke')).status()).toBe(200);
-	const del = await page.request.delete(`/api/tokens/${revoked.id}`);
-	expect(del.status()).toBe(200);
-	const afterRevoke = await chat(request, revoked.token, 'after revoke');
-	expect(afterRevoke.status()).toBe(401);
-	expect(await afterRevoke.json()).toMatchObject({
-		error: { message: 'Invalid or revoked API key' }
-	});
+	await page.goto('/app/requests?status=denied');
+	await expect(row(page, 'Refused 402', 'on-a-budget').first()).toBeVisible();
+	await expect(page.getByText(error.message).first()).toBeVisible();
+});
 
-	// endpoint access without chat
-	const embedOnly = await createToken(page, {
-		name: `denied-scope-${suffix}`,
-		serviceId: service.id,
-		scopes: ['embeddings', 'models']
-	});
-	const scopeDenied = await chat(request, embedOnly.token, 'hi');
-	expect(scopeDenied.status()).toBe(403);
-	expect(((await scopeDenied.json()) as { error: { message: string } }).error.message).toContain(
-		'token is not scoped for "chat"'
-	);
+test('a revoked token stops working', async ({ page, request }) => {
+	const token = await createToken(page, 'short-lived');
+	await firstAnswer(request, token);
 
-	// a model outside the token's allowlist
-	const narrow = await createToken(page, {
-		name: `denied-model-${suffix}`,
-		serviceId: service.id,
-		allowedModels: ['other-model-*']
-	});
-	const modelDenied = await chat(request, narrow.token, 'hi');
-	expect(modelDenied.status()).toBe(403);
-	expect(((await modelDenied.json()) as { error: { message: string } }).error.message).toContain(
-		`model "${MOCK_MODEL}" is not allowed`
-	);
-	// the allowlist admits matching names, so the denial is about the model only
-	expect((await chat(request, narrow.token, 'hi', { model: 'other-model-1' })).status()).toBe(200);
+	await page.goto('/app/tokens');
+	await page.getByRole('button', { name: 'Actions for short-lived' }).click();
+	await page.getByRole('menuitem', { name: 'Revoke…' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke token' }).click();
+	await expect(page.getByRole('link', { name: 'short-lived' })).toHaveCount(0);
 
-	// Each policy denial is gateway traffic in the audit log: found by its token
-	// under the "Denied" filter, labelled like the request and attributed to it.
-	for (const [token, reason] of [
-		[embedOnly.name, 'token is not scoped for "chat"'],
-		[narrow.name, `model "${MOCK_MODEL}" is not allowed`]
-	] as const) {
-		const rows = await auditRows(page, { q: token, status: 'denied' });
-		await expect(rows).toHaveCount(1);
-		await expect(rows).toContainText('Chat request');
-		await expect(rows).toContainText(token);
-		await expect(rows).toContainText('deny 403');
-		await expect(rows).toContainText(service.name);
-		await expect(rows).toContainText(MOCK_MODEL);
-		await expect(rows).toContainText(reason);
+	await expectStatus(request, token, 401);
+});
+
+test('an alias falls back to the next provider when the first one fails', async ({
+	page,
+	request
+}) => {
+	await addConnection(page, 'Broken', '/broken/v1');
+
+	await page.goto('/app/models?tab=aliases');
+	await page.getByRole('button', { name: 'New alias' }).first().click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name', { exact: true }).fill('smart');
+	for (const [i, target] of [`broken/${CHAT_MODEL}`, `mock/${CHAT_MODEL}`].entries()) {
+		if (i > 0) await dialog.getByRole('button', { name: 'Add fallback' }).click();
+		await dialog.getByRole('button', { name: `Target ${i + 1}`, exact: true }).click();
+		await page.getByPlaceholder('Search or type a model').fill(target);
+		await page.getByRole('option', { name: target }).first().click();
 	}
+	await dialog.getByRole('button', { name: 'Create alias' }).click();
+	await expect(row(page, 'smart')).toBeVisible();
 
-	// all of this service's denials, and none of its successful calls
-	const denied = await auditRows(page, { q: service.name, status: 'denied' });
-	await expect(denied).toHaveCount(2);
-	await expect(denied.filter({ hasText: 'ok 200' })).toHaveCount(0);
+	const token = await createToken(page, 'uses-the-alias');
+	const answer = await firstAnswer(request, token, { model: 'smart' });
+	expect(await answer.json()).toMatchObject({ choices: [{ message: { content: REPLY } }] });
 });

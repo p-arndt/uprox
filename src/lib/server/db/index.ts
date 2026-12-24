@@ -1,9 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
-import { env } from '$env/dynamic/private';
-
-const {
+import {
 	POSTGRES_HOST,
 	POSTGRES_PORT,
 	POSTGRES_USER,
@@ -11,7 +9,7 @@ const {
 	POSTGRES_DB,
 	POSTGRES_POOL_MAX,
 	POSTGRES_STATEMENT_TIMEOUT_MS
-} = env;
+} from '$app/env/private';
 
 if (!POSTGRES_HOST) throw new Error('POSTGRES_HOST is not set');
 if (!POSTGRES_USER) throw new Error('POSTGRES_USER is not set');
@@ -51,3 +49,8 @@ const client = postgres({
 import.meta.hot?.dispose(() => client.end({ timeout: 5 }));
 
 export const db = drizzle(client, { schema });
+
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The pool or an open transaction. */
+export type Executor = typeof db | Transaction;

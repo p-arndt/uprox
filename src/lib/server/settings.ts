@@ -1,129 +1,111 @@
-/** The instance settings singleton. */
+/** The organization's limits and switches, stored in a single row. */
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { settings } from '$lib/server/db/schema';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import type { Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { settings } from '#lib/server/db/schema.ts';
+import { InputError } from '#lib/server/input.ts';
+import {
+	changedFields,
+	limitChanges,
+	limitsFromRow,
+	NO_LIMITS,
+	type Limits,
+	type LimitsPatch
+} from '#lib/server/limits.ts';
 
-export interface Settings {
-	cacheTtlSeconds: number;
-	membersCanManageTokens: boolean;
-	membersCanManageServices: boolean;
+type SettingsRow = typeof settings.$inferSelect;
+
+export interface SettingsSwitches {
+	/** default of the "allow re-copying" switch on new tokens */
 	tokensRecopyableDefault: boolean;
-	// instance-wide spend ceilings across all services/tokens; null = unlimited
-	dailyBudgetUsd: number | null;
-	monthlyBudgetUsd: number | null;
 	budgetAlertsEnabled: boolean;
+	/** percent of a budget at which the first alert goes out, 1 to 100 */
 	budgetAlertThresholdPct: number;
+	/** an extra recipient besides the organization's owners and admins */
 	budgetAlertEmail: string | null;
-	// whether SSO sign-in may create accounts for users who aren't members yet
+	/** off: SSO sign-in no longer creates unknown users */
 	ssoSignupEnabled: boolean;
 }
 
-/**
- * How one setting maps between the `settings` row and {@link Settings}. Column
- * and field names are identical, so a field only declares its default (used
- * when the row or the column is missing), an optional `read` for columns whose
- * stored shape differs (numeric strings), and an optional `write` that
- * normalizes caller input before it is persisted.
- */
-interface FieldCodec {
-	fallback: unknown;
-	read?: (stored: never) => unknown;
-	write?: (input: never) => unknown;
-}
+export type Settings = Limits & SettingsSwitches;
 
-/** A numeric column (string in drizzle/pg) to a number. */
-const numeric = (stored: string) => Number(stored);
-
-/** Budgets: null or a non-positive number clears the ceiling (unlimited). */
-const ceiling = (input: number | null) => (input && input > 0 ? String(input) : null);
-
-const FIELDS: Record<keyof Settings, FieldCodec> = {
-	cacheTtlSeconds: {
-		fallback: 0,
-		write: (input: number) => Math.max(0, Math.floor(input) || 0)
-	},
-	membersCanManageTokens: { fallback: false },
-	membersCanManageServices: { fallback: false },
-	tokensRecopyableDefault: { fallback: false },
-	dailyBudgetUsd: { fallback: null, read: numeric, write: ceiling },
-	monthlyBudgetUsd: { fallback: null, read: numeric, write: ceiling },
-	budgetAlertsEnabled: { fallback: false },
-	budgetAlertThresholdPct: {
-		fallback: 80,
-		// clamp to a sane 1–100% band; NaN falls back to 80
-		write: (input: number) => {
-			const pct = Math.floor(input);
-			return Number.isFinite(pct) ? Math.min(100, Math.max(1, pct)) : 80;
-		}
-	},
-	budgetAlertEmail: {
-		fallback: null,
-		write: (input: string | null) => input?.trim() || null
-	},
-	ssoSignupEnabled: { fallback: true }
+const SWITCH_DEFAULTS: SettingsSwitches = {
+	tokensRecopyableDefault: false,
+	budgetAlertsEnabled: false,
+	budgetAlertThresholdPct: 80,
+	budgetAlertEmail: null,
+	ssoSignupEnabled: true
 };
 
-const FIELD_KEYS = Object.keys(FIELDS) as (keyof Settings)[];
+const SWITCH_KEYS = Object.keys(SWITCH_DEFAULTS) as (keyof SettingsSwitches)[];
 
-/** Map a (possibly missing) settings row to {@link Settings}, applying defaults. */
-function fromRow(row: typeof settings.$inferSelect | undefined): Settings {
-	const out: Record<string, unknown> = {};
-	for (const key of FIELD_KEYS) {
-		const { fallback, read } = FIELDS[key];
-		const stored = row?.[key];
-		out[key] = stored == null ? fallback : read ? read(stored as never) : stored;
-	}
-	return out as unknown as Settings;
+export async function getSettings(executor: Executor = db): Promise<Settings> {
+	const [row] = await executor.select().from(settings).where(eq(settings.id, 1));
+	return row ? fromRow(row) : { ...NO_LIMITS, ...SWITCH_DEFAULTS };
 }
 
-/**
- * How long a settings read is served from memory. getSettings runs on most
- * requests (every permission check, token resolution), while the
- * row changes only from the settings page. Writes through {@link updateSettings}
- * invalidate immediately; the TTL only bounds how stale another process can be.
- */
-const SETTINGS_TTL_MS = 5_000;
-
-let cachedSettings: { value: Settings; expires: number } | undefined;
-
-/** Drop the cached settings so the next read goes to the database. */
-export function invalidateSettingsCache(): void {
-	cachedSettings = undefined;
+function fromRow(row: SettingsRow): Settings {
+	return {
+		...limitsFromRow(row),
+		tokensRecopyableDefault: row.tokensRecopyableDefault,
+		budgetAlertsEnabled: row.budgetAlertsEnabled,
+		budgetAlertThresholdPct: row.budgetAlertThresholdPct,
+		budgetAlertEmail: row.budgetAlertEmail,
+		ssoSignupEnabled: row.ssoSignupEnabled
+	};
 }
 
-/**
- * Read instance settings, falling back to defaults when no row exists yet.
- * Served from a short-lived in-memory cache (see {@link SETTINGS_TTL_MS}); each
- * call returns its own copy, so callers may mutate the result freely.
- */
-export async function getSettings(): Promise<Settings> {
-	if (!cachedSettings || cachedSettings.expires <= Date.now()) {
-		const [row] = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
-		cachedSettings = { value: fromRow(row), expires: Date.now() + SETTINGS_TTL_MS };
+export const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+$/;
+
+function checkSwitches(patch: Partial<SettingsSwitches>): Partial<SettingsSwitches> {
+	const out = { ...patch };
+	const pct = patch.budgetAlertThresholdPct;
+	if (pct !== undefined && !(Number.isInteger(pct) && pct >= 1 && pct <= 100)) {
+		throw new InputError(
+			'The threshold must be a whole number from 1 to 100',
+			400,
+			'budgetAlertThresholdPct'
+		);
 	}
-	return { ...cachedSettings.value };
+	if (patch.budgetAlertEmail !== undefined) {
+		out.budgetAlertEmail = patch.budgetAlertEmail?.trim() || null;
+		if (out.budgetAlertEmail && !EMAIL.test(out.budgetAlertEmail)) {
+			throw new InputError('Enter a valid email address', 400, 'budgetAlertEmail');
+		}
+	}
+	return out;
 }
 
-/**
- * Upsert instance gateway settings. Only the fields present in `input` are
- * written, so callers can update the cache TTL and the member-permission
- * toggles independently.
- */
-export async function updateSettings(input: Partial<Settings>) {
-	const set: Record<string, unknown> = {};
-	for (const key of FIELD_KEYS) {
-		const value = input[key];
-		if (value === undefined) continue;
-		const { write } = FIELDS[key];
-		set[key] = write ? write(value as never) : value;
-	}
-	const values = set as Partial<typeof settings.$inferInsert>;
-	await db
-		.insert(settings)
-		.values({ id: 1, ...values })
-		.onConflictDoUpdate({
-			target: settings.id,
-			set: values
+/** Limits need `limits.write`, everything else `settings.write`, organization-wide. */
+export async function updateSettings(
+	actor: Actor,
+	patch: Partial<SettingsSwitches> & { limits?: LimitsPatch }
+): Promise<void> {
+	const switches = checkSwitches(patch);
+	await db.transaction(async (tx) => {
+		await tx.insert(settings).values({ id: 1 }).onConflictDoNothing();
+		const [row] = await tx.select().from(settings).where(eq(settings.id, 1)).for('update');
+		if (!row) throw new Error('The settings row is missing');
+		const set: Partial<SettingsRow> = await limitChanges(
+			tx,
+			actor,
+			ORGANIZATION,
+			limitsFromRow(row),
+			patch.limits
+		);
+		const changed = SWITCH_KEYS.filter(
+			(key) => switches[key] !== undefined && switches[key] !== row[key]
+		);
+		if (changed.length) actor.access.require('settings.write');
+		for (const key of changed) Object.assign(set, { [key]: switches[key] });
+		if (Object.keys(set).length === 0) return;
+		await tx.update(settings).set(set).where(eq(settings.id, 1));
+		await writeAudit(tx, actor, {
+			action: 'settings.update',
+			targetType: 'settings',
+			detail: changedFields(set)
 		});
-	invalidateSettingsCache();
+	});
 }

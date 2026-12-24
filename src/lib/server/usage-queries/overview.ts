@@ -1,55 +1,59 @@
 /** Headline stats and the daily sparkline for the overview page. */
-import { isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { service, machineToken, providerSecret, auditLog } from '$lib/server/db/schema';
-import { mapOrgStats } from '$lib/server/usage-queries/row-mapping';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.ts';
+import { project, token, providerConnection, requestLog } from '#lib/server/db/schema.ts';
+import { mapOrgStats } from '#lib/server/usage-queries/row-mapping.ts';
+import { usageWhere } from '#lib/server/usage-queries/predicates.ts';
+import { isEmptyVisibility, visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 /** Aggregate dashboard stats for the overview page. */
-export async function orgStats() {
-	const [counts] = await db
-		.select({
-			services: sql<number>`count(distinct ${service.id})`
-		})
-		.from(service)
-		.where(isNull(service.deletedAt));
+export async function orgStats(visibility: Visibility) {
+	const visibleProject = visibilityPredicate(visibility, {
+		teamId: project.teamId,
+		projectId: project.id
+	});
+
+	const [projectCount] = await db
+		.select({ count: sql<number>`count(*)` })
+		.from(project)
+		.where(and(isNull(project.deletedAt), visibleProject));
 
 	const [tokenCount] = await db
-		.select({ active: sql<number>`count(*) filter (where ${machineToken.revokedAt} is null)` })
-		.from(machineToken);
+		.select({ active: sql<number>`count(*) filter (where ${token.revokedAt} is null)` })
+		.from(token)
+		.innerJoin(project, eq(project.id, token.projectId))
+		.where(visibleProject);
 
-	const [providerCount] = await db.select({ count: sql<number>`count(*)` }).from(providerSecret);
+	// connections belong to the whole installation, so only their number is shown
+	const [connectionCount] = isEmptyVisibility(visibility)
+		? [{ count: 0 }]
+		: await db.select({ count: sql<number>`count(*)` }).from(providerConnection);
 
 	const [reqs] = await db
 		.select({
 			total: sql<number>`count(*)`,
-			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)`,
-			denied: sql<number>`count(*) filter (where ${auditLog.status} = 'deny')`,
-			// cache hits log detail 'cache hit' / 'cache hit (stream)' at cost 0
-			cacheHits: sql<number>`count(*) filter (where ${auditLog.detail} like 'cache hit%')`,
-			// exact savings: each hit recorded the cached entry's original cost
-			cacheSaved: sql<string>`coalesce(sum(${auditLog.savedUsd}), 0)`,
+			cost: sql<string>`coalesce(sum(${requestLog.costUsd}), 0)`,
+			denied: sql<number>`count(*) filter (where ${requestLog.status} = 'deny')`,
+			// only a replayed response records what it saved
+			cacheHits: sql<number>`count(*) filter (where ${requestLog.savedUsd} is not null or ${requestLog.savedInputTokens} is not null)`,
+			cacheSaved: sql<string>`coalesce(sum(${requestLog.savedUsd}), 0)`,
 			// input tokens the upstream providers served from their own prompt cache
-			providerCachedTokens: sql<number>`coalesce(sum(${auditLog.providerCachedTokens}), 0)`,
-			// LLM tokens billed by upstream — sums separately so the overview can
-			// show prompt vs completion volume alongside the dollar figure.
-			inputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}), 0)::bigint`,
-			outputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}), 0)::bigint`,
-			// tokens uprox's response cache saved this window — replayed from the
-			// stored miss totals on every hit. Folded into the token-based cache
-			// rate so the headline reflects both layers of caching.
-			savedInputTokens: sql<number>`coalesce(sum(${auditLog.savedInputTokens}), 0)::bigint`,
-			savedOutputTokens: sql<number>`coalesce(sum(${auditLog.savedOutputTokens}), 0)::bigint`,
+			cacheReadTokens: sql<number>`coalesce(sum(${requestLog.cacheReadTokens}), 0)`,
+			inputTokens: sql<number>`coalesce(sum(${requestLog.inputTokens}), 0)::bigint`,
+			outputTokens: sql<number>`coalesce(sum(${requestLog.outputTokens}), 0)::bigint`,
+			savedInputTokens: sql<number>`coalesce(sum(${requestLog.savedInputTokens}), 0)::bigint`,
+			savedOutputTokens: sql<number>`coalesce(sum(${requestLog.savedOutputTokens}), 0)::bigint`,
 			// embedding input is never eligible for prompt caching; broken out so it
-			// can be excluded from the cache-rate denominator below.
-			embeddingInputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}) filter (where ${auditLog.model} ilike '%embedding%'), 0)::bigint`
+			// can be excluded from the cache-rate denominator
+			embeddingInputTokens: sql<number>`coalesce(sum(${requestLog.inputTokens}) filter (where ${requestLog.model} ilike '%embedding%'), 0)::bigint`
 		})
-		.from(auditLog)
-		.where(sql`${auditLog.action} like 'gateway.%'`);
+		.from(requestLog)
+		.where(usageWhere(visibility, null));
 
 	return mapOrgStats(
 		{
-			services: counts?.services,
-			providers: providerCount?.count,
+			projects: projectCount?.count,
+			connections: connectionCount?.count,
 			activeTokens: tokenCount?.active
 		},
 		reqs
@@ -64,10 +68,12 @@ export interface DailyStat {
 }
 
 /**
- * Per-day gateway traffic for the last `days` days, including empty days so the
- * overview sparkline keeps a steady width. Returned oldest-first.
+ * Per-day (UTC) gateway traffic for the last `days` days, including empty days
+ * so the overview sparkline keeps a steady width. Returned oldest-first.
  */
-export async function orgDailyStats(days = 14): Promise<DailyStat[]> {
+export async function orgDailyStats(visibility: Visibility, days = 14): Promise<DailyStat[]> {
+	const today = sql`(now() at time zone 'UTC')::date`;
+	const first = sql`(${today} - ${days - 1}::int)`;
 	const rows = await db.execute<{
 		day: string;
 		requests: number;
@@ -76,17 +82,15 @@ export async function orgDailyStats(days = 14): Promise<DailyStat[]> {
 	}>(sql`
 		select
 			to_char(d.day, 'YYYY-MM-DD') as day,
-			count(${auditLog.id})::int as requests,
-			(count(${auditLog.id}) filter (where ${auditLog.status} = 'deny'))::int as denied,
-			coalesce(sum(${auditLog.costUsd}), 0)::text as cost
-		from generate_series(
-			current_date - make_interval(days => ${days - 1}),
-			current_date,
-			interval '1 day'
-		) as d(day)
-		left join ${auditLog}
-			on ${auditLog.createdAt}::date = d.day::date
-			and ${auditLog.action} like 'gateway.%'
+			count(${requestLog.id})::int as requests,
+			(count(${requestLog.id}) filter (where ${requestLog.status} = 'deny'))::int as denied,
+			coalesce(sum(${requestLog.costUsd}), 0)::text as cost
+		from generate_series(${first}::timestamp, ${today}::timestamp, interval '1 day') as d(day)
+		left join ${requestLog}
+			on (${requestLog.createdAt} at time zone 'UTC')::date = d.day::date
+			-- bounds the join to the window so it does not scan the whole log
+			and ${requestLog.createdAt} >= ${first}::timestamp at time zone 'UTC'
+			and ${usageWhere(visibility, null)}
 		group by d.day
 		order by d.day asc
 	`);

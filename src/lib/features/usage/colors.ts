@@ -1,26 +1,17 @@
+import { modelColours } from '#lib/components/brand/model-colours.ts';
+import { projectColours, projectFill } from '#lib/components/brand/project-colours.ts';
+import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '#lib/features/usage/group.ts';
+
 /**
- * Series colours for the grouped usage charts.
+ * Series colours for the grouped charts. The chart, its legend, its tooltip and its detail table
+ * all ask here, so one series has one colour on the whole page.
  *
- * These are the `--series-*` tokens from layout.css, not the `--chart-*` ramp.
- * The chart ramp is a monochrome violet scale — correct when colour encodes
- * *magnitude* for one series, wrong the moment colour has to encode *identity*
- * across a stack, where five shades of the same hue are indistinguishable.
- *
- * ## Why assignment is by rank, not by entity
- *
- * The palette's slot order is what makes it colourblind-safe: it was validated
- * pairwise on *adjacent* slots (1↔2, 2↔3, …), which is the pairing that matters
- * for stacked bars, grouped bars and lines. Only the first three slots survive
- * an all-pairs check, so any scheme that scatters entities across arbitrary
- * slots (a hash, say) would put unvalidated pairs side by side in a stack.
- *
- * So slots are handed out in stack order: the largest series takes slot 1, the
- * next takes slot 2, and adjacent stack segments are therefore always an
- * adjacent, validated pair. The cost is that a series can change colour when
- * the ranking changes (a filter, a different window). The legend and the detail
- * table carry the labels, so identity is never colour-alone — and in light mode
- * three slots sit under 3:1 against the card, which makes those text labels
- * required rather than merely nice.
+ * Models and providers take the colours of the brand palette and projects those of their marks.
+ * Both palettes are computed from the whole list, so a colour only means something beside the
+ * other series of the same chart. Status, meter and tier have fixed colours. Every other
+ * dimension takes its rank's categorical slot from layout.css, largest first, and the rank
+ * is the position in the full list, so hiding a series does not repaint the rest. The keys that
+ * stand for no entity, NULL_VALUE and OTHERS_KEY, always get the neutral.
  */
 
 /** CSS colour expressions for the eight categorical slots, in validated order. */
@@ -47,93 +38,88 @@ export const OTHERS_COLOR = 'var(--series-other)';
  * claim two different entities share an identity, which is the one thing a
  * categorical palette must never say.
  */
-export function seriesColor(rank: number): string {
+function seriesColor(rank: number): string {
 	return SERIES_VARS[rank] ?? OTHERS_COLOR;
 }
 
-/**
- * Status colours for the request-outcome dimension. Held apart from the
- * categorical slots on purpose: green/red here mean "good/bad", and reusing a
- * series hue for that (or vice versa) would let a colour quietly change meaning
- * between two charts on the same page. Always paired with the status text.
- */
+/** The outcome of a request keeps the colours its status has everywhere else. */
 export const STATUS_COLORS: Record<string, string> = {
-	allow: '#0ca30c',
-	ok: '#0ca30c',
-	deny: '#fab219',
-	error: '#d03b3b'
+	ok: 'var(--good)',
+	deny: 'var(--attention)',
+	error: 'var(--alarm)'
 };
 
+/** The minimum a series needs to be coloured. */
+export interface SeriesRef {
+	key: string;
+	label: string;
+}
+
 /**
- * Colour for one series of a given dimension: the status dimension gets the
- * fixed semantic palette, everything else gets its rank's categorical slot.
+ * The colour of every series of one chart, by key. Pass the whole list, largest first, not the
+ * part on screen: the palettes depend on it, and a hidden series keeps its colour.
  */
-export function colorForSeries(dim: string, key: string, rank: number): string {
+export function seriesColours(
+	dim: UsageDimension,
+	series: readonly SeriesRef[]
+): Map<string, string> {
+	const named = series.filter((s) => s.key !== NULL_VALUE && s.key !== OTHERS_KEY);
+	const shared = sharedColours(dim, named);
+	return new Map(
+		series.map((s, rank): [string, string] => [
+			s.key,
+			shared ? (shared.get(s.key) ?? OTHERS_COLOR) : fixedOrRank(dim, s.key, rank)
+		])
+	);
+}
+
+function sharedColours(
+	dim: UsageDimension,
+	named: readonly SeriesRef[]
+): Map<string, string> | undefined {
+	if (dim === 'model' || dim === 'provider') return modelColours(named.map((s) => s.key));
+	if (dim === 'project') {
+		const marks = projectColours(named.map((s) => s.label));
+		return new Map(named.map((s): [string, string] => [s.key, projectFill(marks.get(s.label)!)]));
+	}
+	return undefined;
+}
+
+function fixedOrRank(dim: UsageDimension, key: string, rank: number): string {
 	if (dim === 'status') return STATUS_COLORS[key] ?? OTHERS_COLOR;
-	// Meters are a fixed vocabulary, so they keep fixed colours — the band in the
-	// over-time chart must match the swatch in the composition bar above it.
+	// Both are small fixed vocabularies, so their colours stay put when the volumes reorder.
 	if (dim === 'meter') return METER_COLOR[key] ?? OTHERS_COLOR;
-	// Context tiers are a two-value vocabulary and the long one is the expensive
-	// one, so it keeps a fixed colour instead of inheriting whatever rank it
-	// happens to hold this window.
 	if (dim === 'tier') return TIER_COLOR[key] ?? OTHERS_COLOR;
 	return seriesColor(rank);
 }
 
-/** Fixed colours for the context-tier dimension; same reasoning as METER_COLOR. */
 export const TIER_COLOR: Record<string, string> = {
 	standard: 'var(--series-1)',
-	long: 'var(--series-4)'
+	long: 'var(--series-2)'
 };
 
-/**
- * Token meters get FIXED colours, not rank-assigned ones. A meter is a stable
- * concept — "cache read" means the same thing in every window — so its colour
- * has to stay put even as the volumes reorder, unlike a service ranking where
- * position is the whole point. Slots are drawn from the same validated palette
- * in adjacent order, so the composition bar keeps its colourblind separation.
- */
+/** In the order of METER_ORDER, which is the order the segments of the bar touch in. */
 export const METER_COLOR: Record<string, string> = {
 	input: 'var(--series-1)',
-	cacheRead: 'var(--series-3)',
-	cacheWrite: 'var(--series-4)',
-	output: 'var(--series-2)',
-	embedding: 'var(--series-7)'
+	cacheRead: 'var(--series-2)',
+	cacheWrite: 'var(--series-3)',
+	output: 'var(--series-4)',
+	embedding: 'var(--series-5)'
 };
 
-/**
- * Display copy for each meter — the label and why it's billed differently.
- *
- * `short` is for the places where the meter is only one part of a composite
- * name: a billing line is model + rate card + meter, and "Input (cache read)"
- * spent so much of the width that the model in front of it got truncated away
- * in the legend and tooltip. The long form stays on the token-meters card,
- * which has a whole row per meter to spend.
- */
+/** `short` is for places where the type is one part of a longer name, such as a billing line. */
 export const METER_META: Record<string, { label: string; short: string; hint: string }> = {
-	input: {
-		label: 'Input (fresh)',
-		short: 'Input',
-		hint: 'sent upstream and billed at the full input rate'
-	},
+	input: { label: 'Input', short: 'Input', hint: 'Billed at the full input price' },
 	cacheRead: {
-		label: 'Input (cache read)',
+		label: 'Cache read',
 		short: 'Cache read',
-		hint: "served from the provider's prompt cache, typically ~10% of input"
+		hint: 'Input the provider had cached, usually about a tenth of the price'
 	},
 	cacheWrite: {
-		label: 'Input (cache write)',
+		label: 'Cache write',
 		short: 'Cache write',
-		hint: 'written to the prompt cache; some providers surcharge ~25%'
+		hint: 'Input the provider stored in its cache; some charge extra'
 	},
-	output: {
-		label: 'Output',
-		short: 'Output',
-		hint: 'generated tokens, the most expensive meter'
-	},
-	embedding: {
-		label: 'Embeddings',
-		short: 'Embed',
-		hint: 'high volume, very low rate, never prompt-cached'
-	}
+	output: { label: 'Output', short: 'Output', hint: 'Generated tokens' },
+	embedding: { label: 'Embeddings', short: 'Embed', hint: 'Never cached by the provider' }
 };

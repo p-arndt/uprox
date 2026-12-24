@@ -19,14 +19,23 @@ export interface UsageRangeOption {
 export const USAGE_RANGES: readonly UsageRangeOption[] = [
 	{ key: 'today', label: 'Today' },
 	{ key: 'yesterday', label: 'Yesterday' },
-	{ key: 'last-24h', label: 'Last 24h' },
-	{ key: '7d', label: '7 days' },
-	{ key: '30d', label: '30 days' },
+	{ key: 'last-24h', label: 'Last 24 hours' },
+	{ key: '7d', label: 'Last 7 days' },
+	{ key: '30d', label: 'Last 30 days' },
 	{ key: 'this-month', label: 'This month' },
 	{ key: 'last-month', label: 'Last month' },
-	{ key: '90d', label: '90 days' },
+	{ key: '90d', label: 'Last 90 days' },
 	{ key: 'ytd', label: 'Year to date' }
 ];
+
+/** The range inside a sentence: "No requests in the last 7 days." */
+export function rangePhrase(key: string, label: string): string {
+	if (key === 'custom') return `in ${label}`;
+	if (key === 'ytd') return 'this year';
+	return label.startsWith('Last ') && key !== 'last-month'
+		? `in the ${label.toLowerCase()}`
+		: label.toLowerCase();
+}
 
 /**
  * Today by default: the usage pages are opened to answer "what is happening

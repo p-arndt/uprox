@@ -1,4 +1,9 @@
-import { env } from '$env/dynamic/private';
+import { ORG_NAME, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } from '$app/env/private';
+
+/** The organization's name in mails. */
+export function organizationName(): string {
+	return ORG_NAME?.trim() || 'uprox';
+}
 
 /** Escape a string for safe interpolation into an HTML email body/attribute. */
 export function escapeHtml(s: string): string {
@@ -18,17 +23,17 @@ export function escapeHtml(s: string): string {
  * Configure with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
  */
 export function smtpConfigured(): boolean {
-	return Boolean(env.SMTP_HOST);
+	return Boolean(SMTP_HOST);
 }
 
 async function getTransport() {
 	const { createTransport } = await import('nodemailer');
-	const port = Number(env.SMTP_PORT) || 587;
+	const port = Number(SMTP_PORT) || 587;
 	return createTransport({
-		host: env.SMTP_HOST,
+		host: SMTP_HOST,
 		port,
 		secure: port === 465,
-		auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined
+		auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined
 	});
 }
 
@@ -40,18 +45,18 @@ interface InvitationEmail {
 	role: string;
 }
 
-export async function sendInvitationEmail(data: InvitationEmail): Promise<void> {
-	if (!smtpConfigured()) {
-		// No SMTP configured — the dashboard shows a copy-able link instead.
-		console.log(`[email] SMTP not configured; invite link for ${data.to}: ${data.inviteUrl}`);
-		return;
-	}
+/**
+ * Returns whether the mail went out. The link is a credential, so failures are
+ * logged without it; the members page shows it for copying.
+ */
+export async function sendInvitationEmail(data: InvitationEmail): Promise<boolean> {
+	if (!smtpConfigured()) return false;
 
 	const inviter = data.inviterName ? `${data.inviterName} invited you` : 'You have been invited';
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: data.to,
 			subject: `Join ${data.orgName} on uprox`,
 			text: `${inviter} to join ${data.orgName} on uprox as ${data.role}.\n\nAccept: ${data.inviteUrl}`,
@@ -59,21 +64,18 @@ export async function sendInvitationEmail(data: InvitationEmail): Promise<void> 
 <p><a href="${escapeHtml(data.inviteUrl)}">Accept invitation</a></p>
 <p style="color:#888;font-size:12px">If you weren't expecting this, you can ignore this email.</p>`
 		});
+		return true;
 	} catch (err) {
-		// Swallow so the caller (better-auth background task) doesn't crash.
-		// The invite still exists in the DB and is reachable via the copy-link
-		// in the members dashboard.
 		const reason = err instanceof Error ? err.message : String(err);
-		console.error(
-			`[email] Failed to send invitation to ${data.to} (${reason}). Invite link: ${data.inviteUrl}`
-		);
+		console.error(`[email] Failed to send an invitation: ${reason}`);
+		return false;
 	}
 }
 
 interface BudgetAlertEmail {
 	to: string[];
 	orgName: string;
-	/** what crossed the budget: a service name, or "Instance" for the org ceiling */
+	/** what crossed the budget, e.g. "Project Chatbot" */
 	subject: string;
 	window: 'daily' | 'monthly';
 	level: 'warn' | 'over';
@@ -85,27 +87,18 @@ interface BudgetAlertEmail {
 }
 
 /**
- * Notify org admins that a service has crossed its spend threshold. Shares the
- * same graceful-degradation contract as {@link sendInvitationEmail}: no-ops (with
- * a log line) when SMTP isn't configured, so the in-app banner remains the
- * source of truth in local/dev setups.
+ * Tells the organization's admins that a budget has crossed its threshold.
+ * Returns whether the mail went out, so the caller can try again.
  */
-export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<void> {
+export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<boolean> {
 	const recipients = data.to.filter(Boolean);
-	if (recipients.length === 0) return;
+	if (recipients.length === 0 || !smtpConfigured()) return false;
 
 	const money = (n: number) => `$${n.toFixed(2)}`;
 	const headline =
 		data.level === 'over'
 			? `${data.subject} is over its ${data.window} budget`
 			: `${data.subject} has reached ${data.pct}% of its ${data.window} budget`;
-
-	if (!smtpConfigured()) {
-		console.log(
-			`[email] SMTP not configured; budget alert for ${recipients.join(', ')}: ${headline}`
-		);
-		return;
-	}
 
 	const link = data.usageUrl ? `\n\nView usage: ${data.usageUrl}` : '';
 	const linkHtml = data.usageUrl
@@ -115,7 +108,7 @@ export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<void
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: recipients,
 			subject: `[uprox] ${headline}`,
 			text: `${headline} in ${data.orgName}.\n\nSpend: ${money(data.spentUsd)} of ${money(data.budgetUsd)} (${data.pct}%).${link}`,
@@ -123,10 +116,10 @@ export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<void
 <p>Spend: <strong>${escapeHtml(money(data.spentUsd))}</strong> of ${escapeHtml(money(data.budgetUsd))} (${escapeHtml(String(data.pct))}%).</p>
 ${linkHtml}`
 		});
+		return true;
 	} catch (err) {
 		const reason = err instanceof Error ? err.message : String(err);
-		console.error(
-			`[email] Failed to send budget alert to ${recipients.join(', ')} (${reason}): ${headline}`
-		);
+		console.error(`[email] Failed to send a budget alert: ${reason}`);
+		return false;
 	}
 }

@@ -5,8 +5,8 @@ import {
 	cacheWindow,
 	createUsageCache,
 	usageCacheKey
-} from '$lib/server/usage-cache';
-import type { ResolvedRange } from '$lib/features/usage/range';
+} from '#lib/server/usage-cache.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
 
 function clock(start = 1_000_000) {
 	let t = start;
@@ -124,9 +124,11 @@ describe('cacheWindow', () => {
 
 describe('usageCacheKey', () => {
 	const window = { id: 'rolling:7d', ttlMs: ROLLING_WINDOW_TTL_MS };
+	const visibility = { all: true } as const;
 
 	it('is independent of filter and value order', () => {
 		const a = usageCacheKey({
+			visibility,
 			query: 'totals',
 			window,
 			filters: [
@@ -135,6 +137,7 @@ describe('usageCacheKey', () => {
 			]
 		});
 		const b = usageCacheKey({
+			visibility,
 			query: 'totals',
 			window,
 			filters: [
@@ -146,18 +149,22 @@ describe('usageCacheKey', () => {
 	});
 
 	it('distinguishes every part that shapes the query', () => {
-		const base = { query: 'byDimension', window, dim: 'model', bucket: 'auto' };
+		const base = { visibility, query: 'byDimension', window, dim: 'model', bucket: 'auto' };
 		const keys = new Set([
 			usageCacheKey(base),
 			usageCacheKey({ ...base, query: 'series' }),
 			usageCacheKey({ ...base, window: { ...window, id: 'rolling:30d' } }),
-			usageCacheKey({ ...base, serviceId: 's' }),
+			usageCacheKey({ ...base, teamId: 's' }),
+			usageCacheKey({ ...base, projectId: 's' }),
+			usageCacheKey({ ...base, visibility: { all: false, teamIds: ['s'], projectIds: [] } }),
+			usageCacheKey({ ...base, visibility: { all: false, teamIds: [], projectIds: ['s'] } }),
+			usageCacheKey({ ...base, visibility: { all: false, teamIds: [], projectIds: [] } }),
 			usageCacheKey({ ...base, tokenId: 's' }),
 			usageCacheKey({ ...base, dim: 'provider' }),
 			usageCacheKey({ ...base, bucket: 'day' }),
 			usageCacheKey({ ...base, filters: [{ dim: 'model', values: ['a'] }] }),
 			usageCacheKey({ ...base, extra: ['model'] })
 		]);
-		expect(keys.size).toBe(9);
+		expect(keys.size).toBe(13);
 	});
 });

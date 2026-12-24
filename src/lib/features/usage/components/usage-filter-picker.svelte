@@ -1,115 +1,82 @@
 <script lang="ts">
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import * as Command from '$lib/components/ui/command/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import {
 		addFilterValue,
-		countFilterValues,
 		dimensionLabel,
 		removeFilterValue,
+		valueLabel,
 		type UsageDimension,
 		type UsageFilter,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
-	import ListFilter from '@lucide/svelte/icons/list-filter';
-	import Check from '@lucide/svelte/icons/check';
-
-	// The "Add filter" dropdown of the usage analysis toolbar: a dimension
-	// switcher over a searchable, multi-select value list.
+	} from '#lib/features/usage/group.ts';
 
 	let {
 		filters,
 		options,
 		dims,
-		defaultDim,
 		onFilters
 	}: {
 		filters: UsageFilter[];
-		/** selectable values per dimension, derived from traffic in the window */
-		options: UsageFilterOptions;
-		/** the filterable dimensions this page allows */
+		/** undefined while they load */
+		options: UsageFilterOptions | undefined;
+		/** what can be filtered here */
 		dims: { key: UsageDimension; label: string }[];
-		/** the dimension listed before the user picks one */
-		defaultDim: UsageDimension;
 		onFilters: (next: UsageFilter[]) => void;
 	} = $props();
 
-	let open = $state(false);
 	let picked = $state<UsageDimension | null>(null);
-	const pickerDim = $derived(picked ?? defaultDim);
+	const dim = $derived(dims.find((d) => d.key === picked)?.key ?? dims[0]?.key ?? 'model');
+	const noun = $derived(dimensionLabel(dim).toLowerCase());
 
-	const activeCount = $derived(countFilterValues(filters));
-
-	function isSelected(dim: UsageDimension, value: string): boolean {
-		return filters.some((f) => f.dim === dim && f.values.includes(value));
-	}
-
-	function toggle(dim: UsageDimension, value: string) {
+	const isOn = (value: string) => filters.some((f) => f.dim === dim && f.values.includes(value));
+	const toggle = (value: string) =>
 		onFilters(
-			isSelected(dim, value)
-				? removeFilterValue(filters, dim, value)
-				: addFilterValue(filters, dim, value)
+			isOn(value) ? removeFilterValue(filters, dim, value) : addFilterValue(filters, dim, value)
 		);
-	}
 </script>
 
-<Popover.Root bind:open>
+<Popover.Root>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" size="sm" class="gap-1.5">
-				<ListFilter class="size-4 text-muted-foreground" />
+			<Button {...props} variant="outline" class="border-edge font-normal pointer-coarse:min-h-11">
 				Add filter
-				{#if activeCount > 0}
-					<span
-						class="rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-foreground tabular-nums"
-					>
-						{activeCount}
-					</span>
-				{/if}
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content align="start" class="w-80 p-0">
-		<!-- dimension switcher for the value list below -->
-		<div class="flex flex-wrap gap-1 border-b p-2">
-			{#each dims as d (d.key)}
-				<button
-					type="button"
-					onclick={() => (picked = d.key)}
-					class="rounded-md px-2 py-1 text-xs font-medium transition-colors {d.key === pickerDim
-						? 'bg-accent text-accent-foreground'
-						: 'text-muted-foreground hover:text-foreground'}"
-				>
-					{d.label}
-				</button>
-			{/each}
+	<Popover.Content align="start" class="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
+		<div class="border-b p-2">
+			<SelectField
+				aria-label="Filter by"
+				value={dim}
+				options={dims.map((d) => ({ value: d.key, label: d.label }))}
+				onValueChange={(value) => (picked = value as UsageDimension)}
+			/>
 		</div>
-		<Command.Root>
-			<Command.Input placeholder="Search {dimensionLabel(pickerDim).toLowerCase()}…" />
-			<Command.List>
-				<Command.Empty>No {dimensionLabel(pickerDim).toLowerCase()} in this window.</Command.Empty>
-				{#each options[pickerDim] ?? [] as opt (opt.value)}
-					{@const selected = isSelected(pickerDim, opt.value)}
-					<Command.Item
-						value="{opt.label} {opt.hint ?? ''}"
-						onSelect={() => toggle(pickerDim, opt.value)}
-					>
-						<span
-							class="flex size-4 shrink-0 items-center justify-center rounded border {selected
-								? 'border-transparent bg-primary text-primary-foreground'
-								: 'border-input'}"
+		{#key dim}
+			<Command.Root>
+				<Command.Input placeholder="Search {noun}" aria-label="Search {noun}" />
+				<Command.List aria-multiselectable="true">
+					<Command.Empty>{options ? `No ${noun} found` : 'Loading…'}</Command.Empty>
+					{#each options?.[dim] ?? [] as option (option.value)}
+						{const label = $derived(valueLabel(dim, option.value, option.label))}
+						<Command.Item
+							value={option.value}
+							keywords={[label, option.hint ?? '']}
+							data-checked={isOn(option.value)}
+							onSelect={() => toggle(option.value)}
 						>
-							{#if selected}
-								<Check class="size-3" />
+							<span class="min-w-0 truncate {dim === 'model' ? 'font-mono' : ''}">{label}</span>
+							{#if option.hint}
+								<span class="shrink-0 text-xs text-muted-foreground">{option.hint}</span>
 							{/if}
-						</span>
-						<span class="min-w-0 flex-1 truncate">{opt.label}</span>
-						{#if opt.hint}
-							<span class="shrink-0 text-xs text-muted-foreground">{opt.hint}</span>
-						{/if}
-					</Command.Item>
-				{/each}
-			</Command.List>
-		</Command.Root>
+							{#if isOn(option.value)}<span class="sr-only">Selected</span>{/if}
+						</Command.Item>
+					{/each}
+				</Command.List>
+			</Command.Root>
+		{/key}
 	</Popover.Content>
 </Popover.Root>

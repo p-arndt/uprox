@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
+	import { cn, type WithElementRef, type WithoutChildren } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getPayloadConfigFromPayload, useChart, type TooltipPayload } from './chart-utils.js';
 	import { getChartContext, Tooltip as TooltipPrimitive } from 'layerchart';
@@ -117,14 +117,11 @@
 		{/if}
 		<div class="grid gap-1.5">
 			{#each visibleSeries as item, i (item.key + i)}
-				{@const key = `${nameKey || item.key || item.label || 'value'}`}
-				{@const itemConfig = getPayloadConfigFromPayload(
-					chart.config,
-					item,
-					key,
-					chartCtx.tooltip.data
+				{const key = $derived(`${nameKey || item.key || item.label || 'value'}`)}
+				{const itemConfig = $derived(
+					getPayloadConfigFromPayload(chart.config, item, key, chartCtx.tooltip.data)
 				)}
-				{@const indicatorColor = color || item.config?.color || item.color}
+				{const indicatorColor = $derived(color || item.config?.color || item.color)}
 				<div
 					class={cn(
 						'flex w-full flex-wrap items-stretch gap-2 [&>svg]:size-2.5 [&>svg]:text-muted-foreground',

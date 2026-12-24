@@ -1,4 +1,5 @@
-/** Client-side pricing types and helpers for the Model Prices page. */
+/** Client-side pricing rules of the Models page. */
+import type { EffectiveModelPrice } from '#lib/server/pricing.ts';
 
 /**
  * Prompt size at which a request flips to a model's long-context rate card.
@@ -8,140 +9,99 @@
  */
 export const LONG_CONTEXT_MIN_PROMPT_TOKENS = 272_000;
 
-/** A long-card threshold as a compact label, e.g. 272_000 → "272k", 100_001 → "100k". */
-export function longThresholdLabel(minPromptTokens: number | null = null): string {
-	return `${Math.round((minPromptTokens ?? LONG_CONTEXT_MIN_PROMPT_TOKENS) / 1000)}k`;
+/** What a blank cache price means; the cost calculation uses the same factors. */
+export const CACHE_READ_FACTOR = 0.1;
+export const CACHE_WRITE_FACTOR = 1.25;
+
+export type RateCard = 'standard' | 'long';
+
+export interface Rate {
+	value: number;
+	/** derived from the input price because no cache price is set */
+	auto: boolean;
 }
 
-/** A model price augmented with its resolved provider, the unit the table renders. */
-export interface PriceRow {
-	id: string | null;
-	model: string;
-	provider: string | null;
-	inputPerMtok: number;
-	outputPerMtok: number;
-	cacheReadPerMtok: number | null;
-	cacheWritePerMtok: number | null;
-	longInputPerMtok: number | null;
-	longOutputPerMtok: number | null;
-	longCacheReadPerMtok: number | null;
-	longCacheWritePerMtok: number | null;
-	/** inclusive prompt-token threshold of the long card; null = LONG_CONTEXT_MIN_PROMPT_TOKENS */
-	longMinPromptTokens: number | null;
-	source: 'default' | 'custom';
-	defaultInputPerMtok: number | null;
-	defaultOutputPerMtok: number | null;
-	defaultCacheReadPerMtok: number | null;
-	defaultCacheWritePerMtok: number | null;
-	defaultLongInputPerMtok: number | null;
-	defaultLongOutputPerMtok: number | null;
-	defaultLongCacheReadPerMtok: number | null;
-	defaultLongCacheWritePerMtok: number | null;
-	defaultLongMinPromptTokens: number | null;
-	providerKey: string;
-	providerLabel: string;
+export interface Rates {
+	input: number;
+	output: number;
+	cacheRead: Rate;
+	cacheWrite: Rate;
 }
 
-/** The rate card a row is being viewed or edited under. */
-export type PriceTier = 'standard' | 'long';
+const cacheRate = (set: number | null, input: number, factor: number): Rate =>
+	set === null
+		? // floating point would otherwise show 0.30000000000000004
+			{ value: Math.round(input * factor * 1e4) / 1e4, auto: true }
+		: { value: set, auto: false };
 
-/** Form field names for a tier — the long card mirrors the standard one 1:1. */
-export const TIER_FIELDS = {
-	standard: {
-		input: 'inputPerMtok',
-		output: 'outputPerMtok',
-		cacheRead: 'cacheReadPerMtok',
-		cacheWrite: 'cacheWritePerMtok'
-	},
-	long: {
-		input: 'longInputPerMtok',
-		output: 'longOutputPerMtok',
-		cacheRead: 'longCacheReadPerMtok',
-		cacheWrite: 'longCacheWritePerMtok'
-	}
-} as const;
-
-/** The four rates a row shows for the selected tier, with the default beneath each. */
-export function tierValues(price: PriceRow, tier: PriceTier) {
-	if (tier === 'long')
+/** What a request is billed on a rate card; null when the model has no long one. */
+export function ratesOf(price: EffectiveModelPrice, card: RateCard): Rates | null {
+	if (card === 'long') {
+		const input = price.longInputPerMtok;
+		if (input === null) return null;
 		return {
-			input: price.longInputPerMtok,
-			output: price.longOutputPerMtok,
-			cacheRead: price.longCacheReadPerMtok,
-			cacheWrite: price.longCacheWritePerMtok,
-			defaultInput: price.defaultLongInputPerMtok,
-			defaultOutput: price.defaultLongOutputPerMtok
+			input,
+			output: price.longOutputPerMtok ?? price.outputPerMtok,
+			cacheRead: cacheRate(price.longCacheReadPerMtok, input, CACHE_READ_FACTOR),
+			cacheWrite: cacheRate(price.longCacheWritePerMtok, input, CACHE_WRITE_FACTOR)
 		};
+	}
+	const input = price.inputPerMtok;
 	return {
-		input: price.inputPerMtok,
+		input,
 		output: price.outputPerMtok,
-		cacheRead: price.cacheReadPerMtok,
-		cacheWrite: price.cacheWritePerMtok,
-		defaultInput: price.defaultInputPerMtok,
-		defaultOutput: price.defaultOutputPerMtok
+		cacheRead: cacheRate(price.cacheReadPerMtok, input, CACHE_READ_FACTOR),
+		cacheWrite: cacheRate(price.cacheWritePerMtok, input, CACHE_WRITE_FACTOR)
 	};
 }
 
-/** Best-effort provider id from a model name, for rows without an explicit one. */
-export function inferProviderId(model: string): string | null {
-	const m = model.toLowerCase();
-	if (m.startsWith('claude')) return 'anthropic';
-	if (m.startsWith('gpt') || /^o\d/.test(m)) return 'openai';
-	return null;
+/** The prompt size the long card starts at. */
+export function longThreshold(price: EffectiveModelPrice): number {
+	return price.longMinPromptTokens ?? LONG_CONTEXT_MIN_PROMPT_TOKENS;
 }
 
-/** The tab key for prices whose provider is neither set nor inferable. */
-export const OTHER_PROVIDER_KEY = '__other';
-
-/** A provider as offered in the pricing page's filters. */
-export interface ProviderOption {
-	id: string;
-	label: string;
+/** USD per million tokens with 2 to 4 decimals, as many as are stored. */
+export function formatRate(value: number): string {
+	return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
-/** Tag every price with its provider (explicit, else inferred from the model name). */
-export function tagPriceProviders<T extends { model: string; provider?: string | null }>(
-	prices: T[],
-	providers: ProviderOption[]
-): (T & { providerKey: string; providerLabel: string })[] {
-	const labels = new Map(providers.map((p) => [p.id, p.label] as const));
-	return prices.map((p) => {
-		const id = p.provider || inferProviderId(p.model);
-		return {
-			...p,
-			providerKey: id ?? OTHER_PROVIDER_KEY,
-			providerLabel: id ? (labels.get(id) ?? id) : 'Other'
-		};
-	});
-}
-
-export interface ProviderTab {
-	key: string;
-	label: string;
-	count: number;
-}
+/** Decimals after the point, to line up a column of rates. */
+export const rateDecimals = (value: number): number => formatRate(value).split('.')[1]?.length ?? 0;
 
 /**
- * One filter tab per provider that actually has models, in declared provider
- * order, unknown providers after them and "Other" last, each with its count.
+ * The entry a model is billed by: its own, else the longest name it starts with.
+ * Same rule as `resolvePrice` on the server, but it returns the entry.
  */
-export function providerTabs(
-	rows: { providerKey: string }[],
-	providers: ProviderOption[]
-): ProviderTab[] {
-	const labels = new Map(providers.map((p) => [p.id, p.label] as const));
-	const counts = new Map<string, number>();
-	for (const r of rows) counts.set(r.providerKey, (counts.get(r.providerKey) ?? 0) + 1);
-	const order = providers.map((p) => p.id);
-	const rank = (key: string) => {
-		const i = key === OTHER_PROVIDER_KEY ? order.length : order.indexOf(key);
-		return i === -1 ? order.length : i;
-	};
-	return [...counts.keys()]
-		.sort((a, b) => rank(a) - rank(b))
-		.map((key) => ({
-			key,
-			label: key === OTHER_PROVIDER_KEY ? 'Other' : (labels.get(key) ?? key),
-			count: counts.get(key) ?? 0
-		}));
+export function priceEntryFor<T extends { model: string }>(
+	entries: readonly T[],
+	model: string
+): T | null {
+	const name = model.toLowerCase();
+	let best: T | null = null;
+	for (const entry of entries) {
+		if (entry.model === name) return entry;
+		if (name.startsWith(entry.model) && entry.model.length > (best?.model.length ?? 0)) {
+			best = entry;
+		}
+	}
+	return best;
+}
+
+/** What a model costs once its custom price is gone. */
+export function priceAfterReset(
+	entries: readonly EffectiveModelPrice[],
+	price: EffectiveModelPrice
+): { input: number; output: number; from: string } | null {
+	if (price.defaultInputPerMtok !== null && price.defaultOutputPerMtok !== null) {
+		return {
+			input: price.defaultInputPerMtok,
+			output: price.defaultOutputPerMtok,
+			from: price.model
+		};
+	}
+	const next = priceEntryFor(
+		entries.filter((entry) => entry.model !== price.model),
+		price.model
+	);
+	return next && { input: next.inputPerMtok, output: next.outputPerMtok, from: next.model };
 }

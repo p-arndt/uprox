@@ -1,85 +1,99 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-	import DeltaPill from '$lib/components/data/delta-pill.svelte';
-	import Sparkline from '$lib/components/data/sparkline.svelte';
-	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import type { UsageTotals, UsageSeries } from '$lib/features/usage/types';
-	import { headlineCells } from '$lib/features/usage/headline';
+	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
+	import { headlineFigures, type HeadlineFigure } from '#lib/features/usage/headline.ts';
+	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { UsageTotals } from '#lib/features/usage/types.ts';
+	import UsageChange from './usage-change.svelte';
 
-	// One summary band, not two rows of assorted cards. Spend, volume and health
-	// used to live in a 4-card grid plus a separate reliability strip further
-	// down the page — two visual languages for figures that answer the same
-	// question ("what happened in this window?"). They are one row of cells in
-	// one card now, so reading across them is a single horizontal scan.
-
+	// The large figures choose what the chart shows; the small ones are facts beside them.
 	let {
 		totals,
 		prevTotals,
-		comparison = 'ready',
+		comparison,
 		comparedWith,
-		series
+		period,
+		metric,
+		metrics,
+		onMetric,
+		point
 	}: {
 		totals: UsageTotals;
 		/** previous window; null while it streams in or when it failed */
 		prevTotals: UsageTotals | null;
-		comparison?: 'pending' | 'ready' | 'failed';
-		/** the previous window's exact dates, for the "vs previous period" tooltip */
+		comparison: 'pending' | 'ready' | 'failed';
+		/** the previous window's exact dates */
 		comparedWith: string;
-		series: UsageSeries;
+		/** the chosen range in words */
+		period: string;
+		metric: UsageMetric;
+		/** what the chart can show with the present grouping */
+		metrics: readonly UsageMetric[];
+		onMetric: (metric: UsageMetric) => void;
+		/** the point in time that is pointed at in the chart */
+		point: { label: string; values: Record<UsageMetric, number> } | null;
 	} = $props();
 
-	const cells = $derived(headlineCells(totals, prevTotals, series.points));
+	/** "Last 30 days" is compared with "the 30 days before"; other ranges name their dates. */
+	const before = $derived(period.replace(/^Last (?=\d)/, 'the '));
+	const baseline = $derived(before === period ? comparedWith : `${before} before`);
+	const all = $derived(headlineFigures(totals, prevTotals));
+	const facts = $derived(all.filter((figure) => !figure.metric));
+
+	function changeText({ change }: HeadlineFigure): string {
+		if (!change) return '';
+		const amount = Math.round(change.amount);
+		return `${amount < 0 ? '−' : '+'}${Math.abs(amount)}%`;
+	}
+	const figures = $derived(
+		all.flatMap((figure): Figure<UsageMetric>[] =>
+			figure.metric
+				? [
+						{
+							key: figure.metric,
+							label: figure.label,
+							value:
+								point && metrics.includes(figure.metric)
+									? formatMetric(point.values[figure.metric], figure.metric)
+									: figure.value,
+							widest: figure.value,
+							change: changeText(figure),
+							disabled: !metrics.includes(figure.metric)
+						}
+					]
+				: []
+		)
+	);
 </script>
 
-<Card.Root class="overflow-hidden py-0">
-	<!-- Six cells: 2, 3 and 6 columns all divide them evenly, so no breakpoint
-	     leaves a lone cell stranded on its own row. -->
-	<div class="grid divide-y sm:grid-cols-2 sm:divide-x lg:grid-cols-3 xl:grid-cols-6">
-		{#each cells as c (c.label)}
-			<div class="flex flex-col gap-1 p-4 {c.alert ? 'bg-destructive/5' : ''}">
-				<p
-					class="text-xs font-medium tracking-wide uppercase {c.alert
-						? 'text-destructive'
-						: 'text-muted-foreground'}"
-				>
-					{c.label}
-				</p>
-				<p class="text-2xl font-semibold tabular-nums {c.alert ? 'text-destructive' : ''}">
-					{c.value}
-				</p>
-				<!-- fixed height: the cells without a period-over-period baseline
-				     would otherwise sit a line higher than the others and break the scan -->
-				<div class="flex h-5 items-center gap-2">
-					{#if c.delta !== undefined}
-						<DeltaPill value={c.delta} tone={c.tone ?? 'neutral'} />
-						<Tooltip.Provider delayDuration={120}>
-							<Tooltip.Root>
-								<Tooltip.Trigger
-									class="cursor-help text-xs text-muted-foreground underline decoration-dotted underline-offset-2"
-								>
-									vs previous period
-								</Tooltip.Trigger>
-								<Tooltip.Content side="bottom">Compared with {comparedWith}</Tooltip.Content>
-							</Tooltip.Root>
-						</Tooltip.Provider>
-					{:else if c.compares && comparison === 'pending'}
-						<Skeleton class="h-4 w-28 rounded-md" aria-hidden="true" />
-					{:else if c.compares && comparison === 'failed'}
-						<span class="text-xs text-muted-foreground">Comparison unavailable</span>
-					{/if}
+<div class="@container/figures">
+	<!-- One line of fixed height, so that nothing below moves while pointing at the chart. -->
+	<p class="flex h-7 items-center gap-2.5 text-base">
+		<span class="shrink-0 font-medium">{point?.label ?? period}</span>
+		{#if !point}
+			<span class="truncate text-muted-foreground max-sm:hidden" title={comparedWith}>
+				{comparison === 'failed' ? 'no comparison available' : `compared with ${baseline}`}
+			</span>
+		{/if}
+	</p>
+	<!-- The width decides, not the content: a figure that grows must not wrap the row. -->
+	<div
+		class="mt-6 flex flex-col gap-7 @[60rem]/figures:flex-row @[60rem]/figures:items-end @[60rem]/figures:justify-between"
+	>
+		<FigureSwitch selected={metric} {figures} comparable={point === null} onchange={onMetric} />
+		<dl
+			class="grid grid-cols-2 gap-x-10 gap-y-3 @[34rem]/figures:grid-cols-4 @[60rem]/figures:gap-x-8"
+		>
+			{#each facts as fact (fact.label)}
+				<div title={fact.note}>
+					<dt class="text-xs text-muted-foreground">{fact.label}</dt>
+					<dd class="mt-0.5 text-lg font-semibold tracking-tight tabular-nums">{fact.value}</dd>
+					<dd class="min-h-4 text-xs text-muted-foreground">
+						{#if comparison !== 'failed' && fact.change !== undefined}
+							<UsageChange change={fact.change} />
+						{/if}
+					</dd>
 				</div>
-				<p class="text-xs text-muted-foreground tabular-nums">{c.note}</p>
-				<!-- the spacer keeps every cell's baseline grid identical, so the
-				     figures line up even though only three carry a trend line -->
-				<div class="mt-auto pt-2">
-					{#if c.spark}
-						<Sparkline values={c.spark} class="h-7" />
-					{:else}
-						<div class="h-7" aria-hidden="true"></div>
-					{/if}
-				</div>
-			</div>
-		{/each}
+			{/each}
+		</dl>
 	</div>
-</Card.Root>
+</div>

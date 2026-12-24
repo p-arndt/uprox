@@ -1,45 +1,58 @@
 import { defineConfig } from '@playwright/test';
+import {
+	CONSOLE_ENV,
+	CONSOLE_URL,
+	GATEWAY_BINARY,
+	GATEWAY_ENV,
+	GATEWAY_URL,
+	MOCK_URL
+} from './tests/e2e/env';
+
+const stop = { signal: 'SIGTERM', timeout: 10_000 } as const;
 
 /**
- * E2E tests run against a production build (`build && preview`) on port 4173,
- * backed by a dedicated `uprox_test` database so they never touch dev data.
- * `prepare-db.ts` drops & recreates that database as the first step of the
- * webServer command (before `preview`, since Playwright's globalSetup runs only
- * *after* the server has booted); the app's `init` hook then migrates it on
- * first boot. We override POSTGRES_DB and ORIGIN for the preview server —
- * ORIGIN must match the real origin or better-auth rejects the sign-in/up POSTs
- * as cross-origin.
+ * The production console and the Go gateway against a fresh Postgres database
+ * and a mock provider. Needs Postgres (see tests/e2e/env.ts) and Go.
  */
-// E2E_PORT / E2E_DB let several runs (e.g. parallel worktrees) coexist on one machine.
-const PORT = Number(process.env.E2E_PORT ?? 4173);
-const TEST_DB = process.env.E2E_DB ?? 'uprox_test';
-const ORIGIN = `http://localhost:${PORT}`;
-
 export default defineConfig({
 	testDir: 'tests/e2e',
-	testMatch: '**/*.e2e.{ts,js}',
-	// auth flows persist rows; keep runs deterministic by going serial.
+	testMatch: '**/*.e2e.ts',
+	// one installation, one database: the tests run one after another
 	fullyParallel: false,
 	workers: 1,
-	reporter: process.env.CI ? 'github' : 'list',
-	// a local fake LLM provider, so no test depends on the public internet
-	globalSetup: './tests/e2e/mock-upstream.ts',
+	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 	use: {
-		baseURL: ORIGIN,
-		trace: 'on-first-retry'
+		baseURL: CONSOLE_URL,
+		trace: 'retain-on-failure'
 	},
-	webServer: {
-		command: `pnpm build && tsx --env-file-if-exists=.env tests/e2e/prepare-db.ts && pnpm preview --port ${PORT} --strictPort`,
-		port: PORT,
-		reuseExistingServer: !process.env.CI,
-		timeout: 180_000,
-		env: {
-			...process.env,
-			POSTGRES_DB: TEST_DB,
-			E2E_DB: TEST_DB,
-			ORIGIN,
-			// no outbound price fetches from tests: the pricing page must show the built-in list
-			PRICE_SYNC: 'off'
+	projects: [
+		// sets the installation up through the UI; everything else builds on that
+		{ name: 'first-run', testMatch: 'first-run.e2e.ts' },
+		{ name: 'app', testIgnore: 'first-run.e2e.ts', dependencies: ['first-run'] }
+	],
+	// started in this order: the gateway waits for the schema the console creates
+	webServer: [
+		{
+			command: 'pnpm exec tsx tests/e2e/mock-upstream.ts',
+			url: `${MOCK_URL}/v1/models`,
+			reuseExistingServer: false,
+			gracefulShutdown: stop
+		},
+		{
+			command: 'pnpm exec tsx tests/e2e/prepare-db.ts && pnpm build && exec node build',
+			url: `${CONSOLE_URL}/healthz`,
+			reuseExistingServer: false,
+			timeout: 180_000,
+			env: CONSOLE_ENV,
+			gracefulShutdown: stop
+		},
+		{
+			command: `cd gateway && go build -o "${GATEWAY_BINARY}" ./cmd/gateway && exec "${GATEWAY_BINARY}"`,
+			url: `${GATEWAY_URL}/healthz`,
+			reuseExistingServer: false,
+			timeout: 180_000,
+			env: GATEWAY_ENV,
+			gracefulShutdown: stop
 		}
-	}
+	]
 });

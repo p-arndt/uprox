@@ -3,9 +3,9 @@
  * back as numbers, numeric strings (`numeric`, `bigint`) or NULL; these helpers
  * normalise them in one place, which keeps the query functions about SQL.
  */
-import { cacheRate } from '$lib/features/usage/cache-rate';
-import type { GroupedSeries, UsageTotals } from '$lib/features/usage/types';
-import { latencyPercentiles, type LatencyBucket } from '$lib/server/usage-queries/latency';
+import { cacheRate } from '#lib/features/usage/cache-rate.ts';
+import type { GroupedSeries, UsageTotals } from '#lib/features/usage/types.ts';
+import { latencyPercentiles, type LatencyBucket } from '#lib/server/usage-queries/latency.ts';
 
 /** An aggregate as the driver returns it. */
 export type Aggregate = number | string | null | undefined;
@@ -21,7 +21,7 @@ export interface TotalsRow {
 	inputTokens: Aggregate;
 	outputTokens: Aggregate;
 	savedInputTokens: Aggregate;
-	providerCachedTokens: Aggregate;
+	cacheReadTokens: Aggregate;
 	embeddingInputTokens: Aggregate;
 	embeddingOutputTokens: Aggregate;
 }
@@ -41,7 +41,7 @@ export function mapTotalsRow(
 		inputTokens: num(r.inputTokens),
 		outputTokens: num(r.outputTokens),
 		savedInputTokens: num(r.savedInputTokens),
-		providerCachedTokens: num(r.providerCachedTokens),
+		cacheReadTokens: num(r.cacheReadTokens),
 		embeddingInputTokens: num(r.embeddingInputTokens),
 		embeddingOutputTokens: num(r.embeddingOutputTokens)
 	};
@@ -53,7 +53,7 @@ export interface OrgTrafficRow {
 	denied: Aggregate;
 	cacheHits: Aggregate;
 	cacheSaved: Aggregate;
-	providerCachedTokens: Aggregate;
+	cacheReadTokens: Aggregate;
 	inputTokens: Aggregate;
 	outputTokens: Aggregate;
 	savedInputTokens: Aggregate;
@@ -63,7 +63,7 @@ export interface OrgTrafficRow {
 
 /** The overview page's stats from the entity counts and the all-time traffic row. */
 export function mapOrgStats(
-	counts: { services: Aggregate; providers: Aggregate; activeTokens: Aggregate },
+	counts: { projects: Aggregate; connections: Aggregate; activeTokens: Aggregate },
 	traffic: Partial<OrgTrafficRow> | undefined
 ) {
 	const t = traffic ?? {};
@@ -71,19 +71,19 @@ export function mapOrgStats(
 	const cacheHits = num(t.cacheHits);
 	const inputTokens = num(t.inputTokens);
 	const savedInputTokens = num(t.savedInputTokens);
-	const providerCachedTokens = num(t.providerCachedTokens);
+	const cacheReadTokens = num(t.cacheReadTokens);
 
 	// share of input tokens that benefited from any cache layer — see cacheRate()
 	const { rate: tokenCacheRate } = cacheRate({
 		inputTokens,
 		embeddingInputTokens: num(t.embeddingInputTokens),
 		savedInputTokens,
-		providerCachedTokens
+		cacheReadTokens
 	});
 
 	return {
-		services: num(counts.services),
-		providers: num(counts.providers),
+		projects: num(counts.projects),
+		connections: num(counts.connections),
 		activeTokens: num(counts.activeTokens),
 		requests: total,
 		denied: num(t.denied),
@@ -98,7 +98,7 @@ export function mapOrgStats(
 		// exact: sum of each hit's recorded saved amount
 		cacheSavedUsd: num(t.cacheSaved),
 		// total input tokens upstream providers served from their own prompt cache
-		providerCachedTokens,
+		cacheReadTokens,
 		inputTokens,
 		outputTokens: num(t.outputTokens),
 		savedInputTokens,

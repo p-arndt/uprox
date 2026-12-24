@@ -7,12 +7,13 @@ import {
 	bucketLabel,
 	bucketTotals,
 	hoverRows,
+	linePath,
 	niceStep,
 	segmentHeights,
+	stackEdges,
 	tickEvery,
-	topSegmentIndex,
 	valueMatrix
-} from '$lib/features/usage/chart-math';
+} from '#lib/features/usage/chart-math.ts';
 
 const pt = (costUsd: number, requests = 0, tokens = 0) => ({ costUsd, requests, tokens });
 
@@ -38,7 +39,7 @@ describe('bucketLabel', () => {
 	it('formats per unit in UTC', () => {
 		expect(bucketLabel(iso, 'hour')).toBe('Mar 7 09:00');
 		expect(bucketLabel(iso, 'day')).toBe('Mar 7');
-		expect(bucketLabel(iso, 'week')).toBe('wk Mar 7');
+		expect(bucketLabel(iso, 'week')).toBe('Week of Mar 7');
 		expect(bucketLabel(iso, 'month')).toBe('Mar 2026');
 	});
 });
@@ -47,22 +48,15 @@ describe('valueMatrix', () => {
 	const series = [{ points: [pt(1, 10, 100), pt(2, 20, 200)] }, { points: [pt(3, 30, 300)] }];
 
 	it('reads the selected metric and fills missing points with zero', () => {
-		expect(valueMatrix(series, 2, 'cost', 'absolute')).toEqual([
+		expect(valueMatrix(series, 2, 'cost')).toEqual([
 			[1, 2],
 			[3, 0]
 		]);
-		expect(valueMatrix(series, 2, 'requests', 'normalized')).toEqual([
+		expect(valueMatrix(series, 2, 'requests')).toEqual([
 			[10, 20],
 			[30, 0]
 		]);
-		expect(valueMatrix(series, 2, 'tokens', 'absolute')[0]).toEqual([100, 200]);
-	});
-
-	it('accumulates across buckets in cumulative mode', () => {
-		expect(valueMatrix(series, 2, 'cost', 'cumulative')).toEqual([
-			[1, 3],
-			[3, 3]
-		]);
+		expect(valueMatrix(series, 2, 'tokens')[0]).toEqual([100, 200]);
 	});
 });
 
@@ -83,70 +77,55 @@ describe('bucketTotals', () => {
 
 describe('axisScale', () => {
 	it('rounds the peak up to a whole number of nice steps', () => {
-		const s = axisScale([3, 7.9], 'absolute');
+		const s = axisScale([3, 7.9], 'cost');
 		expect(s.step).toBe(2);
 		expect(s.peak).toBe(8);
 		expect(s.ticks).toEqual([8, 6, 4, 2, 0]);
 	});
 
-	it('uses a fixed 0-100 axis when normalized', () => {
-		const s = axisScale([3, 7.9], 'normalized');
-		expect(s.peak).toBe(100);
-		expect(s.ticks).toEqual([100, 75, 50, 25, 0]);
+	it('never puts a fraction on an axis that counts', () => {
+		expect(axisScale([9], 'requests').ticks).toEqual([9, 6, 3, 0]);
+		expect(axisScale([1], 'requests').ticks).toEqual([1, 0]);
+	});
+
+	it('leaves little room above the data', () => {
+		expect(axisScale([21], 'cost').ticks).toEqual([25, 20, 15, 10, 5, 0]);
 	});
 
 	it('still produces a usable axis when everything is zero', () => {
-		expect(axisScale([0, 0], 'absolute').peak).toBe(1);
+		expect(axisScale([0, 0], 'cost').peak).toBe(1);
 	});
 });
 
-describe('segmentHeights / topSegmentIndex', () => {
+describe('segmentHeights', () => {
 	const values = [
 		[2, 0],
 		[2, 4]
 	];
-	const totals = [4, 4];
 
 	it('scales against the axis peak', () => {
-		expect(segmentHeights(values, totals, 8, 'absolute')).toEqual([
+		expect(segmentHeights(values, 8)).toEqual([
 			[25, 0],
 			[25, 50]
 		]);
 	});
-
-	it('scales against each bucket total when normalized', () => {
-		expect(segmentHeights(values, totals, 100, 'normalized')).toEqual([
-			[50, 0],
-			[50, 100]
-		]);
-	});
-
-	it('finds the topmost non-empty segment', () => {
-		const h = [
-			[10, 5],
-			[0, 0]
-		];
-		expect(topSegmentIndex(h, 0)).toBe(0);
-		expect(topSegmentIndex([[0], [0]], 0)).toBe(-1);
-	});
 });
 
-describe('areaPath', () => {
-	const heights = [
-		[50, 25],
-		[10, 25]
-	];
-
-	it('draws the bottom band from the baseline', () => {
-		expect(areaPath(heights, 0, 2)).toBe('M25.00,50.00 L75.00,75.00 L75.00,100.00 L25.00,100.00 Z');
+describe('paths', () => {
+	it('interrupts a line where nothing was measured and keeps a lone point', () => {
+		expect(linePath([0, 50, null, 100])).toBe('M12.5 100L37.5 50M87.5 0h0');
 	});
 
-	it('stacks upper bands on the previous edge', () => {
-		expect(areaPath(heights, 1, 2)).toBe('M25.00,40.00 L75.00,50.00 L75.00,75.00 L25.00,50.00 Z');
-	});
-
-	it('is empty without buckets', () => {
-		expect(areaPath([], 0, 0)).toBe('');
+	it('closes each area on top of the one below', () => {
+		const edges = stackEdges(
+			[
+				[10, 20],
+				[30, 0]
+			],
+			2
+		);
+		expect(edges[1]).toEqual({ lower: [10, 20], upper: [40, 20] });
+		expect(areaPath(edges[1]!)).toBe('M25 60L75 80L75 80L25 90Z');
 	});
 });
 
@@ -155,6 +134,7 @@ describe('layout helpers', () => {
 		expect(tickEvery(0)).toBe(1);
 		expect(tickEvery(8)).toBe(1);
 		expect(tickEvery(90)).toBe(12);
+		expect(tickEvery(30, 3)).toBe(10);
 	});
 
 	it('centres a bucket in its band', () => {
@@ -164,19 +144,17 @@ describe('layout helpers', () => {
 });
 
 describe('axisLabel', () => {
-	it('prints percentages when normalized', () => {
-		expect(axisLabel(75, 'cost', 'normalized')).toBe('75%');
-	});
-
 	it('uses the en-US compact formatters regardless of metric', () => {
-		expect(axisLabel(0, 'cost', 'absolute')).toBe('$0');
-		expect(axisLabel(2.5, 'cost', 'absolute')).toBe('$2.5');
-		expect(axisLabel(0.05, 'cost', 'absolute')).toBe('$0.05');
-		expect(axisLabel(2_500, 'cost', 'absolute')).toBe('$2.5K');
-		expect(axisLabel(25_000, 'cost', 'absolute')).toBe('$25K');
-		expect(axisLabel(2_500, 'requests', 'absolute')).toBe('2,500');
-		expect(axisLabel(25_000, 'requests', 'cumulative')).toBe('25K');
-		expect(axisLabel(1_500_000, 'tokens', 'absolute')).toBe('1.5M');
+		expect(axisLabel(0, 'cost')).toBe('$0');
+		expect(axisLabel(2.5, 'cost')).toBe('$2.5');
+		expect(axisLabel(0.05, 'cost')).toBe('$0.05');
+		expect(axisLabel(2_500, 'cost')).toBe('$2.5K');
+		expect(axisLabel(25_000, 'cost')).toBe('$25K');
+		expect(axisLabel(2_500, 'requests')).toBe('2,500');
+		expect(axisLabel(25_000, 'requests')).toBe('25K');
+		expect(axisLabel(1_500_000, 'tokens')).toBe('1.5M');
+		expect(axisLabel(500, 'duration')).toBe('500ms');
+		expect(axisLabel(2_500, 'duration')).toBe('2.5s');
 	});
 });
 

@@ -1,25 +1,24 @@
+import { isPublicAuthRoute } from '#lib/server/auth-config.ts';
 import { describe, expect, it } from 'vitest';
-import { mayCreateAccount, oauthErrorMessage, safeRedirect } from '$lib/server/auth-config';
-
-describe('safeRedirect', () => {
-	it('keeps internal single-slash paths', () => {
-		expect(safeRedirect('/app/usage?range=7d')).toBe('/app/usage?range=7d');
-	});
-
-	it('falls back to /app for missing, external or protocol-relative targets', () => {
-		expect(safeRedirect(null)).toBe('/app');
-		expect(safeRedirect(undefined)).toBe('/app');
-		expect(safeRedirect('')).toBe('/app');
-		expect(safeRedirect('https://evil.example')).toBe('/app');
-		expect(safeRedirect('//evil.example')).toBe('/app');
-	});
-});
+import { isSsoCallback, mayCreateAccount, oauthErrorMessage } from '#lib/server/auth-config.ts';
 
 describe('mayCreateAccount', () => {
-	const closed = { ssoSignupEnabled: false, isFirstAccount: false, isInvited: false };
+	const closed = {
+		viaSso: true,
+		ssoSignupEnabled: false,
+		isFirstAccount: false,
+		isInvited: false
+	};
 
-	it('allows anyone while SSO sign-up is enabled', () => {
+	it('allows anyone who comes through SSO while that is enabled', () => {
 		expect(mayCreateAccount({ ...closed, ssoSignupEnabled: true })).toBe(true);
+	});
+
+	it('does not extend the SSO setting to passwords', () => {
+		expect(mayCreateAccount({ ...closed, viaSso: false, ssoSignupEnabled: true })).toBe(false);
+		expect(isSsoCallback('/sign-up/email')).toBe(false);
+		expect(isSsoCallback(undefined)).toBe(false);
+		expect(isSsoCallback('/callback/oidc')).toBe(true);
 	});
 
 	it('rejects uninvited users once SSO sign-up is disabled', () => {
@@ -39,5 +38,24 @@ describe('oauthErrorMessage', () => {
 		expect(oauthErrorMessage('oauth_code_verification_failed')).toBe(
 			'SSO sign-in failed. Please try again.'
 		);
+	});
+});
+
+describe('isPublicAuthRoute', () => {
+	it('opens the SSO callback only', () => {
+		expect(isPublicAuthRoute('GET', '/api/auth/callback/oidc')).toBe(true);
+		expect(isPublicAuthRoute('GET', '/api/auth/error')).toBe(true);
+		for (const path of [
+			'/api/auth/sign-in/email',
+			'/api/auth/sign-in/email/',
+			'/api/auth//sign-in/email',
+			'/api/auth/%73ign-in/email',
+			'/api/auth/sign-up/email',
+			'/api/auth/callback/oidc/../../../sign-in/email',
+			'/api/auth/verify-password'
+		]) {
+			expect(isPublicAuthRoute('POST', path)).toBe(false);
+			expect(isPublicAuthRoute('GET', path)).toBe(false);
+		}
 	});
 });

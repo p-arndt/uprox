@@ -1,145 +1,69 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import type { ModelEfficiency } from '$lib/features/usage/types';
-	import { formatUsd, formatTokens, formatCount, formatPct } from '$lib/format';
-	import { priceExtreme, priceExtremes } from '$lib/features/usage/efficiency';
-	import { createTableState } from '$lib/state/table.svelte';
-	import SortableHeader from '$lib/components/form/sortable-header.svelte';
-
-	// Per-model unit economics: the table behind "should we switch models".
-	//
-	// Total spend already has a home in the detail table; what's missing there is
-	// the *rate*. A model can dominate the bill simply by being used most, which
-	// says nothing about whether it's expensive per unit of work.
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import type { ModelEfficiency } from '#lib/features/usage/types.ts';
+	import { formatDuration, formatPct } from '#lib/format.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
 
 	let { rows }: { rows: ModelEfficiency[] } = $props();
 
-	type SortKey =
-		'model' | 'costPer1kTokens' | 'costPerRequest' | 'outputRatio' | 'cache' | 'p95' | 'cost';
-
-	const COLUMNS: { key: SortKey; label: string; numeric: boolean; hint?: string }[] = [
-		{ key: 'model', label: 'Model', numeric: false },
-		{ key: 'cost', label: 'Spend', numeric: true },
-		{
-			key: 'costPer1kTokens',
-			label: '$ / 1K tok',
-			numeric: true,
-			hint: 'Unit price across input + output — the comparable figure between models'
-		},
-		{ key: 'costPerRequest', label: '$ / req', numeric: true },
-		{
-			key: 'outputRatio',
-			label: 'out:in',
-			numeric: true,
-			hint: 'Output ÷ input tokens. A cheap model that answers at twice the length is not cheaper.'
-		},
-		{
-			key: 'cache',
-			label: 'Cache',
-			numeric: true,
-			hint: 'Share of input served from the prompt cache'
-		},
-		{ key: 'p95', label: 'p95', numeric: true, hint: '95th-percentile upstream latency' }
-	];
-
-	const byNumber =
-		(f: (r: ModelEfficiency) => number) => (a: ModelEfficiency, b: ModelEfficiency) =>
-			f(a) - f(b);
+	const by =
+		(of: (r: ModelEfficiency) => number | null) => (a: ModelEfficiency, b: ModelEfficiency) =>
+			(of(a) ?? -1) - (of(b) ?? -1);
 
 	const table = createTableState<ModelEfficiency>({
 		rows: () => rows,
 		sorters: {
-			model: (a, b) => a.model.toLowerCase().localeCompare(b.model.toLowerCase()),
-			cost: byNumber((r) => r.costUsd),
-			costPer1kTokens: byNumber((r) => r.costPer1kTokens),
-			costPerRequest: byNumber((r) => r.costPerRequest),
-			outputRatio: byNumber((r) => r.outputRatio ?? -1),
-			cache: byNumber((r) => r.cacheReadShare),
-			p95: byNumber((r) => r.latencyP95 ?? -1)
+			model: (a, b) => a.model.localeCompare(b.model),
+			perRequest: by((r) => r.costPerRequest),
+			perTokens: by((r) => r.costPer1kTokens),
+			ratio: by((r) => r.outputRatio),
+			cache: by((r) => r.cacheReadShare),
+			median: by((r) => r.latencyP50),
+			p95: by((r) => r.latencyP95)
 		},
-		initialSort: 'costPer1kTokens',
+		initialSort: 'perTokens',
 		initialDir: 'desc',
 		dirFor: (key) => (key === 'model' ? 'asc' : 'desc')
 	});
 
-	// Cheapest and dearest unit price, so the extremes are findable at a glance
-	// without reading every row. Only meaningful with something to compare.
-	const extremes = $derived(priceExtremes(rows));
-	const EXTREME_CLASS = { cheapest: 'text-emerald-500', dearest: 'text-destructive', none: '' };
+	const figure = (
+		key: string,
+		label: string,
+		text: (r: ModelEfficiency) => string
+	): Column<ModelEfficiency> => ({ key, label, text, numeric: true, sortable: true });
+	const columns = $derived<Column<ModelEfficiency>[]>([
+		{ key: 'model', label: 'Model', cell: model, sortable: true },
+		figure('perRequest', 'Cost per request', (r) => formatCost(r.costPerRequest)),
+		figure('perTokens', 'Per 1K tokens', (r) => formatCost(r.costPer1kTokens)),
+		figure('ratio', 'Output per input', (r) => r.outputRatio?.toFixed(2) ?? '—'),
+		figure('cache', 'Cache share', (r) => formatPct(r.cacheReadShare, 0)),
+		figure('median', 'Median time', (r) => formatDuration(r.latencyP50)),
+		figure('p95', '95th percentile', (r) => formatDuration(r.latencyP95))
+	]);
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Model efficiency</Card.Title>
-		<Card.Description>
-			Unit economics per model — what each one costs per unit of work, rather than in total.
-		</Card.Description>
-	</Card.Header>
-	<Card.Content>
-		{#if rows.length === 0}
-			<p class="py-6 text-center text-sm text-muted-foreground">No model traffic in this window.</p>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="w-full min-w-[46rem] text-sm">
-					<thead>
-						<tr class="border-b text-xs text-muted-foreground">
-							{#each COLUMNS as c (c.key)}
-								<SortableHeader
-									label={c.label}
-									numeric={c.numeric}
-									hint={c.hint}
-									active={table.sortKey === c.key}
-									dir={table.sortDir}
-									onclick={() => table.toggleSort(c.key)}
-								/>
-							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each table.visible as r (r.model)}
-							<tr class="border-b last:border-0 hover:bg-muted/40">
-								<td class="py-2 pr-3">
-									<span class="flex min-w-0 items-baseline gap-2">
-										<span class="truncate font-mono text-[13px] font-medium" title={r.model}>
-											{r.model}
-										</span>
-										{#if r.provider}
-											<span class="shrink-0 text-xs text-muted-foreground">{r.provider}</span>
-										{/if}
-									</span>
-									<span class="text-xs text-muted-foreground tabular-nums">
-										{formatCount(r.requests)} req · {formatTokens(r.inputTokens + r.outputTokens)} tok
-									</span>
-								</td>
-								<td class="py-2 text-right tabular-nums">{formatUsd(r.costUsd)}</td>
-								<td class="py-2 text-right font-medium tabular-nums">
-									<span class={EXTREME_CLASS[priceExtreme(r.costPer1kTokens, extremes) ?? 'none']}>
-										{formatUsd(r.costPer1kTokens)}
-									</span>
-								</td>
-								<td class="py-2 text-right tabular-nums">{formatUsd(r.costPerRequest)}</td>
-								<td class="py-2 text-right tabular-nums">
-									{r.outputRatio === null ? '—' : r.outputRatio.toFixed(2)}
-								</td>
-								<td class="py-2 text-right tabular-nums">
-									{r.cacheReadShare > 0 ? formatPct(r.cacheReadShare, 0) : '—'}
-								</td>
-								<td class="py-2 text-right tabular-nums">
-									{r.latencyP95 === null ? '—' : `${(r.latencyP95 / 1000).toFixed(2)}s`}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			{#if extremes.cheapest !== null}
-				<p class="pt-2 text-xs text-muted-foreground">
-					Cheapest and dearest unit price are highlighted. Compare
-					<span class="font-medium">$ / 1K tok</span> alongside
-					<span class="font-medium">out:in</span> — a low rate with a high output ratio can still cost
-					more per answer.
-				</p>
-			{/if}
-		{/if}
-	</Card.Content>
-</Card.Root>
+{#snippet model(row: ModelEfficiency)}
+	<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+		<span class="truncate font-mono font-medium">{row.model}</span>
+		{#if row.provider}<span class="text-xs text-muted-foreground">{row.provider}</span>{/if}
+	</span>
+{/snippet}
+
+{#if rows.length}
+	<DataTable
+		caption="Model efficiency"
+		{columns}
+		rows={table.visible}
+		rowKey={(r) => r.model}
+		sort={{ key: table.sortKey, dir: table.sortDir }}
+		onSort={table.toggleSort}
+	/>
+	<p class="mt-3 max-w-[72ch] text-muted-foreground">
+		A model with a low price per token still costs more per answer when it writes longer ones.
+		Compare the price with output per input.
+	</p>
+{:else}
+	<p class="text-muted-foreground">No request reached a model in this range.</p>
+{/if}
