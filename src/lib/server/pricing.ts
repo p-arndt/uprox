@@ -11,18 +11,102 @@
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { modelPrice } from '$lib/server/db/schema';
-import { audit } from '$lib/server/audit';
+import { writeAudit } from '$lib/server/audit';
+import type { Actor } from '$lib/server/access';
 import {
 	DEFAULT_MODEL_PRICES,
 	providerForModel,
 	resolvePrice,
 	costFromPrice,
 	contextTierForPromptTokens,
-	type ContextTier,
-	type ModelPrice
+	type ContextTier
 } from '$lib/server/providers';
+import type { LiteLLMPrice } from '$lib/server/litellm-prices';
 
-type PriceMap = Record<string, ModelPrice>;
+type PriceMap = Record<string, LiteLLMPrice>;
+
+/** Synchronous output limits as the providers document them (checked 2026-12-23). */
+const CLAUDE_128K = [
+	'claude-fable-5-2',
+	'claude-mythos-5-2',
+	'claude-fable-5-1',
+	'claude-mythos-5-1',
+	'claude-fable-5',
+	'claude-mythos-5',
+	'claude-opus-5-5',
+	'claude-sonnet-5-5',
+	'claude-haiku-5-5',
+	'claude-opus-5',
+	'claude-sonnet-5',
+	'claude-opus-4-8',
+	'claude-opus-4-7',
+	'claude-opus-4-6',
+	'claude-sonnet-4-6'
+];
+const OPENAI_128K = [
+	'gpt-6.2-astra',
+	'gpt-6.2-sol',
+	'gpt-6.1-sol',
+	'gpt-6.1-terra',
+	'gpt-6-astra',
+	'gpt-6-sol',
+	'gpt-6-luna',
+	'gpt-5.6-luna',
+	'gpt-5.6-terra',
+	'gpt-5.6-sol',
+	'gpt-5.5-pro',
+	'gpt-5.5',
+	'gpt-5.4-pro',
+	'gpt-5.4-mini',
+	'gpt-5.4-nano',
+	'gpt-5.4',
+	'gpt-5.2-pro',
+	'gpt-5.2',
+	'gpt-5.1',
+	'gpt-5-mini',
+	'gpt-5-nano',
+	'gpt-5'
+];
+const GEMINI_64K = [
+	'gemini-4-carbon',
+	'gemini-4-argon',
+	'gemini-4-neon',
+	'gemini-4-hydrogen',
+	'gemini-3.8-flash',
+	'gemini-3.7-flash',
+	'gemini-3.6-flash',
+	'gemini-3.5-flash-lite',
+	'gemini-3.5-flash',
+	'gemini-3-flash',
+	'gemini-3.1-pro',
+	'gemini-3.1-flash-lite',
+	'gemini-2.5-pro',
+	'gemini-2.5-flash-lite',
+	'gemini-2.5-flash'
+];
+
+/**
+ * Output limits of the built-in list, for when the sync is off or LiteLLM names
+ * none. Models absent here (embeddings, images, older releases) stay unknown.
+ */
+export const DEFAULT_MAX_OUTPUT_TOKENS: Readonly<Record<string, number>> = {
+	...Object.fromEntries(CLAUDE_128K.map((m) => [m, 128_000])),
+	...Object.fromEntries(OPENAI_128K.map((m) => [m, 128_000])),
+	...Object.fromEntries(GEMINI_64K.map((m) => [m, 65_536])),
+	'claude-opus-4-5': 64_000,
+	'claude-sonnet-4-5': 64_000,
+	'claude-sonnet-4': 64_000,
+	'claude-haiku-4-5': 64_000,
+	'claude-opus-4-1': 32_000,
+	'gpt-5-pro': 272_000,
+	'gpt-4o': 16_384,
+	'gpt-4o-mini': 16_384,
+	'gpt-4.1': 32_768,
+	'gpt-4.1-mini': 32_768,
+	o3: 100_000,
+	'gpt-4o-transcribe': 2_000,
+	'gpt-4o-mini-transcribe': 2_000
+};
 
 /** What a request cost, and which rate card it was billed against. */
 export interface CostEstimate {
@@ -100,7 +184,7 @@ export function invalidatePriceCache(): void {
  * before, so a restart doesn't roll synced prices back to the code list.
  */
 export async function seedDefaultModelPrices(
-	prices: Record<string, ModelPrice> = DEFAULT_MODEL_PRICES,
+	prices: Record<string, LiteLLMPrice> = DEFAULT_MODEL_PRICES,
 	{ updateExisting = true }: { updateExisting?: boolean } = {}
 ): Promise<void> {
 	const rows = Object.entries(prices).map(([model, p]) => ({
@@ -115,7 +199,8 @@ export async function seedDefaultModelPrices(
 		longOutputPerMtok: p.longOut != null ? String(p.longOut) : null,
 		longCacheReadPerMtok: p.longCacheRead != null ? String(p.longCacheRead) : null,
 		longCacheWritePerMtok: p.longCacheWrite != null ? String(p.longCacheWrite) : null,
-		longMinPromptTokens: p.longMinPromptTokens ?? null
+		longMinPromptTokens: p.longMinPromptTokens ?? null,
+		maxOutputTokens: p.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS[model.toLowerCase()] ?? null
 	}));
 	if (rows.length === 0) return;
 	const insert = db.insert(modelPrice).values(rows);
@@ -139,6 +224,7 @@ export async function seedDefaultModelPrices(
 				longCacheReadPerMtok: sql`excluded.long_cache_read_per_mtok`,
 				longCacheWritePerMtok: sql`excluded.long_cache_write_per_mtok`,
 				longMinPromptTokens: sql`excluded.long_min_prompt_tokens`,
+				maxOutputTokens: sql`excluded.max_output_tokens`,
 				updatedAt: new Date()
 			}
 		});
@@ -188,7 +274,7 @@ export async function getEffectivePriceMap(): Promise<PriceMap> {
 	if (cachedEntry && cachedEntry.expires > Date.now()) return cachedEntry.map;
 
 	const rows = await selectVisible();
-	const toPrice = (r: (typeof rows)[number]): ModelPrice => ({
+	const toPrice = (r: (typeof rows)[number]): LiteLLMPrice => ({
 		in: Number(r.inputPerMtok),
 		out: Number(r.outputPerMtok),
 		...(r.cacheReadPerMtok != null ? { cacheRead: Number(r.cacheReadPerMtok) } : {}),
@@ -197,7 +283,8 @@ export async function getEffectivePriceMap(): Promise<PriceMap> {
 		...(r.longOutputPerMtok != null ? { longOut: Number(r.longOutputPerMtok) } : {}),
 		...(r.longCacheReadPerMtok != null ? { longCacheRead: Number(r.longCacheReadPerMtok) } : {}),
 		...(r.longCacheWritePerMtok != null ? { longCacheWrite: Number(r.longCacheWritePerMtok) } : {}),
-		...(r.longMinPromptTokens != null ? { longMinPromptTokens: r.longMinPromptTokens } : {})
+		...(r.longMinPromptTokens != null ? { longMinPromptTokens: r.longMinPromptTokens } : {}),
+		...(r.maxOutputTokens != null ? { maxOutputTokens: r.maxOutputTokens } : {})
 	});
 	const map: PriceMap = {};
 	// defaults first, then custom rows override any matching model
@@ -205,7 +292,14 @@ export async function getEffectivePriceMap(): Promise<PriceMap> {
 		if (r.isDefault) map[r.model.toLowerCase()] = toPrice(r);
 	}
 	for (const r of rows) {
-		if (!r.isDefault) map[r.model.toLowerCase()] = toPrice(r);
+		if (r.isDefault) continue;
+		const model = r.model.toLowerCase();
+		// an override of the rates says nothing about the model's output limit
+		const inherited = map[model]?.maxOutputTokens;
+		map[model] = {
+			...(inherited != null ? { maxOutputTokens: inherited } : {}),
+			...toPrice(r)
+		};
 	}
 
 	cachedEntry = { map, expires: Date.now() + CACHE_TTL_MS };
@@ -244,6 +338,8 @@ export interface EffectiveModelPrice {
 	defaultLongCacheReadPerMtok: number | null;
 	defaultLongCacheWritePerMtok: number | null;
 	defaultLongMinPromptTokens: number | null;
+	/** the largest answer the model gives; null when unknown */
+	maxOutputTokens: number | null;
 }
 
 /**
@@ -289,7 +385,8 @@ export async function listEffectiveModelPrices(): Promise<EffectiveModelPrice[]>
 			defaultLongOutputPerMtok: d ? num(d.longOutputPerMtok) : null,
 			defaultLongCacheReadPerMtok: d ? num(d.longCacheReadPerMtok) : null,
 			defaultLongCacheWritePerMtok: d ? num(d.longCacheWritePerMtok) : null,
-			defaultLongMinPromptTokens: d?.longMinPromptTokens ?? null
+			defaultLongMinPromptTokens: d?.longMinPromptTokens ?? null,
+			maxOutputTokens: o?.maxOutputTokens ?? d?.maxOutputTokens ?? null
 		};
 	});
 }
@@ -312,6 +409,8 @@ export interface ModelPriceInput {
 	longCacheWritePerMtok?: number | null;
 	/** inclusive long-card threshold in prompt tokens; omit/null = 272k default */
 	longMinPromptTokens?: number | null;
+	/** omit to take over what is known for the model */
+	maxOutputTokens?: number | null;
 }
 
 /** Serialize an optional numeric price to the DB's string|null column shape. */
@@ -323,29 +422,17 @@ function priceStr(v: number | null | undefined): string | null {
  * Create or replace the instance's custom price for a model. Idempotent on
  * model: adding a model that already has a custom price simply updates it.
  */
-export async function createOrgModelPrice(input: ModelPriceInput) {
+export async function createOrgModelPrice(input: ModelPriceInput, actor: Actor) {
+	actor.access.require('prices.write');
 	const model = input.model.trim().toLowerCase();
-	const [row] = await db
-		.insert(modelPrice)
-		.values({
-			isDefault: false,
-			model,
-			provider: input.provider?.trim() || null,
-			inputPerMtok: String(input.inputPerMtok),
-			outputPerMtok: String(input.outputPerMtok),
-			cacheReadPerMtok: priceStr(input.cacheReadPerMtok),
-			cacheWritePerMtok: priceStr(input.cacheWritePerMtok),
-			longInputPerMtok: priceStr(input.longInputPerMtok),
-			longOutputPerMtok: priceStr(input.longOutputPerMtok),
-			longCacheReadPerMtok: priceStr(input.longCacheReadPerMtok),
-			longCacheWritePerMtok: priceStr(input.longCacheWritePerMtok),
-			longMinPromptTokens: input.longMinPromptTokens ?? null
-		})
-		.onConflictDoUpdate({
-			target: modelPrice.model,
-			// target the custom partial unique index (model where isDefault = false)
-			targetWhere: eq(modelPrice.isDefault, false),
-			set: {
+	// stored on the row because the gateway reads the effective row alone
+	const inherited = resolvePrice(await getEffectivePriceMap(), model) as LiteLLMPrice | undefined;
+	const row = await db.transaction(async (tx) => {
+		const [saved] = await tx
+			.insert(modelPrice)
+			.values({
+				isDefault: false,
+				model,
 				provider: input.provider?.trim() || null,
 				inputPerMtok: String(input.inputPerMtok),
 				outputPerMtok: String(input.outputPerMtok),
@@ -356,18 +443,39 @@ export async function createOrgModelPrice(input: ModelPriceInput) {
 				longCacheReadPerMtok: priceStr(input.longCacheReadPerMtok),
 				longCacheWritePerMtok: priceStr(input.longCacheWritePerMtok),
 				longMinPromptTokens: input.longMinPromptTokens ?? null,
-				updatedAt: new Date()
-			}
-		})
-		.returning();
-	invalidatePriceCache();
-	await audit({
-		action: 'pricing.upsert',
-		status: 'ok',
-		provider: row?.provider ?? null,
-		model,
-		detail: model
+				maxOutputTokens: input.maxOutputTokens ?? inherited?.maxOutputTokens ?? null
+			})
+			.onConflictDoUpdate({
+				target: modelPrice.model,
+				// target the custom partial unique index (model where isDefault = false)
+				targetWhere: eq(modelPrice.isDefault, false),
+				set: {
+					provider: input.provider?.trim() || null,
+					inputPerMtok: String(input.inputPerMtok),
+					outputPerMtok: String(input.outputPerMtok),
+					cacheReadPerMtok: priceStr(input.cacheReadPerMtok),
+					cacheWritePerMtok: priceStr(input.cacheWritePerMtok),
+					longInputPerMtok: priceStr(input.longInputPerMtok),
+					longOutputPerMtok: priceStr(input.longOutputPerMtok),
+					longCacheReadPerMtok: priceStr(input.longCacheReadPerMtok),
+					longCacheWritePerMtok: priceStr(input.longCacheWritePerMtok),
+					longMinPromptTokens: input.longMinPromptTokens ?? null,
+					...(input.maxOutputTokens !== undefined
+						? { maxOutputTokens: input.maxOutputTokens }
+						: {}),
+					updatedAt: new Date()
+				}
+			})
+			.returning();
+		await writeAudit(tx, actor, {
+			action: 'price.upsert',
+			targetType: 'price',
+			targetId: saved!.id,
+			targetName: model
+		});
+		return saved;
 	});
+	invalidatePriceCache();
 	return row;
 }
 
@@ -385,48 +493,58 @@ export async function updateOrgModelPrice(
 		longCacheReadPerMtok?: number | null;
 		longCacheWritePerMtok?: number | null;
 		longMinPromptTokens?: number | null;
-	}
+		maxOutputTokens?: number | null;
+	},
+	actor: Actor
 ) {
-	const [row] = await db
-		.update(modelPrice)
-		.set({
-			...(patch.provider !== undefined ? { provider: patch.provider?.trim() || null } : {}),
-			...(patch.inputPerMtok !== undefined ? { inputPerMtok: String(patch.inputPerMtok) } : {}),
-			...(patch.outputPerMtok !== undefined ? { outputPerMtok: String(patch.outputPerMtok) } : {}),
-			...(patch.cacheReadPerMtok !== undefined
-				? { cacheReadPerMtok: priceStr(patch.cacheReadPerMtok) }
-				: {}),
-			...(patch.cacheWritePerMtok !== undefined
-				? { cacheWritePerMtok: priceStr(patch.cacheWritePerMtok) }
-				: {}),
-			...(patch.longInputPerMtok !== undefined
-				? { longInputPerMtok: priceStr(patch.longInputPerMtok) }
-				: {}),
-			...(patch.longOutputPerMtok !== undefined
-				? { longOutputPerMtok: priceStr(patch.longOutputPerMtok) }
-				: {}),
-			...(patch.longCacheReadPerMtok !== undefined
-				? { longCacheReadPerMtok: priceStr(patch.longCacheReadPerMtok) }
-				: {}),
-			...(patch.longCacheWritePerMtok !== undefined
-				? { longCacheWritePerMtok: priceStr(patch.longCacheWritePerMtok) }
-				: {}),
-			...(patch.longMinPromptTokens !== undefined
-				? { longMinPromptTokens: patch.longMinPromptTokens }
-				: {}),
-			updatedAt: new Date()
-		})
-		.where(and(eq(modelPrice.id, id), eq(modelPrice.isDefault, false)))
-		.returning();
+	actor.access.require('prices.write');
+	const row = await db.transaction(async (tx) => {
+		const [saved] = await tx
+			.update(modelPrice)
+			.set({
+				...(patch.provider !== undefined ? { provider: patch.provider?.trim() || null } : {}),
+				...(patch.inputPerMtok !== undefined ? { inputPerMtok: String(patch.inputPerMtok) } : {}),
+				...(patch.outputPerMtok !== undefined
+					? { outputPerMtok: String(patch.outputPerMtok) }
+					: {}),
+				...(patch.cacheReadPerMtok !== undefined
+					? { cacheReadPerMtok: priceStr(patch.cacheReadPerMtok) }
+					: {}),
+				...(patch.cacheWritePerMtok !== undefined
+					? { cacheWritePerMtok: priceStr(patch.cacheWritePerMtok) }
+					: {}),
+				...(patch.longInputPerMtok !== undefined
+					? { longInputPerMtok: priceStr(patch.longInputPerMtok) }
+					: {}),
+				...(patch.longOutputPerMtok !== undefined
+					? { longOutputPerMtok: priceStr(patch.longOutputPerMtok) }
+					: {}),
+				...(patch.longCacheReadPerMtok !== undefined
+					? { longCacheReadPerMtok: priceStr(patch.longCacheReadPerMtok) }
+					: {}),
+				...(patch.longCacheWritePerMtok !== undefined
+					? { longCacheWritePerMtok: priceStr(patch.longCacheWritePerMtok) }
+					: {}),
+				...(patch.longMinPromptTokens !== undefined
+					? { longMinPromptTokens: patch.longMinPromptTokens }
+					: {}),
+				...(patch.maxOutputTokens !== undefined ? { maxOutputTokens: patch.maxOutputTokens } : {}),
+				updatedAt: new Date()
+			})
+			.where(and(eq(modelPrice.id, id), eq(modelPrice.isDefault, false)))
+			.returning();
+		if (saved) {
+			await writeAudit(tx, actor, {
+				action: 'price.update',
+				targetType: 'price',
+				targetId: saved.id,
+				targetName: saved.model
+			});
+		}
+		return saved;
+	});
 	if (!row) return null;
 	invalidatePriceCache();
-	await audit({
-		action: 'pricing.update',
-		status: 'ok',
-		provider: row.provider,
-		model: row.model,
-		detail: row.model
-	});
 	return row;
 }
 
@@ -435,19 +553,24 @@ export async function updateOrgModelPrice(
  * platform default (or removes it entirely if there is no default). No-op for
  * ids that aren't custom rows — platform defaults cannot be deleted from here.
  */
-export async function deleteOrgModelPrice(id: string) {
-	const [row] = await db
-		.delete(modelPrice)
-		.where(and(eq(modelPrice.id, id), eq(modelPrice.isDefault, false)))
-		.returning();
+export async function deleteOrgModelPrice(id: string, actor: Actor) {
+	actor.access.require('prices.write');
+	const row = await db.transaction(async (tx) => {
+		const [removed] = await tx
+			.delete(modelPrice)
+			.where(and(eq(modelPrice.id, id), eq(modelPrice.isDefault, false)))
+			.returning();
+		if (removed) {
+			await writeAudit(tx, actor, {
+				action: 'price.delete',
+				targetType: 'price',
+				targetId: removed.id,
+				targetName: removed.model
+			});
+		}
+		return removed;
+	});
 	if (!row) return null;
 	invalidatePriceCache();
-	await audit({
-		action: 'pricing.delete',
-		status: 'ok',
-		provider: row.provider,
-		model: row.model,
-		detail: row.model
-	});
 	return row;
 }

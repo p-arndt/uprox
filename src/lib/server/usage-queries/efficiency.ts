@@ -1,10 +1,10 @@
 /** Per-model unit economics. */
-import { and, desc, sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
 import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { REACHED_UPSTREAM, usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 import type { ModelEfficiency } from '$lib/features/usage/types';
 
 /**
@@ -16,34 +16,30 @@ import type { ModelEfficiency } from '$lib/features/usage/types';
  * interaction is invisible in any single column.
  */
 export async function orgModelEfficiency(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; serviceId?: string; tokenId?: string; limit?: number } = {}
+	opts: ScopeOpts & { limit?: number } = {}
 ): Promise<ModelEfficiency[]> {
 	const rows = await db
 		.select({
-			model: auditLog.model,
-			provider: sql<string | null>`max(${auditLog.provider})`,
+			model: requestLog.model,
+			provider: sql<string | null>`max(${requestLog.provider})`,
 			requests: sql<number>`count(*)::int`,
-			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)::text`,
-			inputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}), 0)::bigint`,
-			outputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}), 0)::bigint`,
-			cachedTokens: sql<number>`coalesce(sum(${auditLog.providerCachedTokens}), 0)::bigint`,
+			cost: sql<string>`coalesce(sum(${requestLog.costUsd}), 0)::text`,
+			inputTokens: sql<number>`coalesce(sum(${requestLog.inputTokens}), 0)::bigint`,
+			outputTokens: sql<number>`coalesce(sum(${requestLog.outputTokens}), 0)::bigint`,
+			cachedTokens: sql<number>`coalesce(sum(${requestLog.cacheReadTokens}), 0)::bigint`,
 			latencyP50: sql<
 				number | null
-			>`percentile_cont(0.5) within group (order by ${auditLog.latencyMs})`,
+			>`percentile_cont(0.5) within group (order by ${requestLog.latencyMs}) filter (where ${REACHED_UPSTREAM})`,
 			latencyP95: sql<
 				number | null
-			>`percentile_cont(0.95) within group (order by ${auditLog.latencyMs})`
+			>`percentile_cont(0.95) within group (order by ${requestLog.latencyMs}) filter (where ${REACHED_UPSTREAM})`
 		})
-		.from(auditLog)
-		.where(
-			and(
-				sql`${auditLog.model} is not null`,
-				...usageConds(range, opts.serviceId, opts.tokenId, opts.filters)
-			)
-		)
-		.groupBy(auditLog.model)
-		.orderBy(desc(sql`coalesce(sum(${auditLog.costUsd}), 0)`))
+		.from(requestLog)
+		.where(sql`${requestLog.model} is not null and ${usageWhere(visibility, range, opts)}`)
+		.groupBy(requestLog.model)
+		.orderBy(desc(sql`coalesce(sum(${requestLog.costUsd}), 0)`))
 		.limit(opts.limit ?? 25);
 
 	return rows.map((r) => {

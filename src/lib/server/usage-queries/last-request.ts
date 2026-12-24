@@ -1,31 +1,23 @@
 /** The most recent gateway request, regardless of window. */
-import { and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { filterCond } from '$lib/server/usage-queries/predicates';
+import { requestLog } from '$lib/server/db/schema';
+import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 
 /**
- * When the last gateway request in scope happened, as an ISO string, or null
- * when there has never been one. Unbounded in time on purpose: it is what an
- * empty window points at ("the traffic is further back than this") and, called
- * without scope or filters, the all-time "has anything ever been proxied" check.
- * `max(created_at)` reads the end of the created_at index rather than scanning.
+ * When the last visible gateway request in scope happened, as an ISO string, or
+ * null when there has never been one. Unbounded in time on purpose: it is what
+ * an empty window points at, and the "has anything ever been proxied" check.
  */
 export async function lastRequestAt(
-	opts: { serviceId?: string; tokenId?: string; filters?: UsageFilter[] } = {}
+	visibility: Visibility,
+	opts: ScopeOpts = {}
 ): Promise<string | null> {
 	const [row] = await db
 		// mapWith: a raw aggregate would otherwise skip the column's Date mapping
-		.select({ at: sql<Date | null>`max(${auditLog.createdAt})`.mapWith(auditLog.createdAt) })
-		.from(auditLog)
-		.where(
-			and(
-				sql`${auditLog.action} like 'gateway.%'`,
-				opts.serviceId ? eq(auditLog.serviceId, opts.serviceId) : undefined,
-				opts.tokenId ? eq(auditLog.tokenId, opts.tokenId) : undefined,
-				...(opts.filters ?? []).map(filterCond)
-			)
-		);
+		.select({ at: sql<Date | null>`max(${requestLog.createdAt})`.mapWith(requestLog.createdAt) })
+		.from(requestLog)
+		.where(usageWhere(visibility, null, opts));
 	return row?.at ? row.at.toISOString() : null;
 }

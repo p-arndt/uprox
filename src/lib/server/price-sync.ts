@@ -15,6 +15,7 @@
  */
 import { DEFAULT_MODEL_PRICES, type ModelPrice } from '$lib/server/providers';
 import { parseLiteLLMPrices } from '$lib/server/litellm-prices';
+import { describeError } from '$lib/server/log';
 import { hasSyncedDefaultPrices, seedDefaultModelPrices } from '$lib/server/pricing';
 
 export const LITELLM_PRICES_URL =
@@ -70,7 +71,7 @@ export async function syncDefaultModelPrices(
 		console.log(`Model prices synced from LiteLLM (${count} entries)`);
 		return count;
 	} catch (error) {
-		console.warn('Model price sync failed, keeping current defaults:', error);
+		console.warn(`Model price sync failed, keeping current defaults: ${describeError(error)}`);
 		return null;
 	}
 }

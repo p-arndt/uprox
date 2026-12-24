@@ -1,18 +1,13 @@
 /** Rate-card billing lines (model x tier x meter). */
-import { and, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
 } from '$lib/features/usage/range';
-import {
-	NULL_VALUE,
-	OTHERS_KEY,
-	encodeBillingLineKey,
-	type UsageFilter
-} from '$lib/features/usage/group';
+import { NULL_VALUE, OTHERS_KEY, encodeBillingLineKey } from '$lib/features/usage/group';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -23,7 +18,8 @@ import {
 	type MeterKey,
 	type MeterTokenSums
 } from '$lib/features/usage/meters';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 import type {
 	DimensionUsageRow,
 	GroupedSeries,
@@ -46,23 +42,22 @@ import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
  * line here, with the unit price beside it.
  */
 export async function orgBillingLines(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; limit?: number; serviceId?: string; tokenId?: string } = {}
+	opts: ScopeOpts & { limit?: number } = {}
 ): Promise<DimensionUsageRow[]> {
-	const conds = usageConds(range, opts.serviceId, opts.tokenId, opts.filters);
-
 	const rows = await db
 		.select({
-			model: auditLog.model,
-			tier: auditLog.contextTier,
+			model: requestLog.model,
+			tier: requestLog.contextTier,
 			// a model is served by a single provider; max() picks a stable non-null id
-			provider: sql<string | null>`max(${auditLog.provider})`,
+			provider: sql<string | null>`max(${requestLog.provider})`,
 			...METER_SUM_SELECT,
-			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)::text`
+			cost: sql<string>`coalesce(sum(${requestLog.costUsd}), 0)::text`
 		})
-		.from(auditLog)
-		.where(and(...conds))
-		.groupBy(auditLog.model, auditLog.contextTier);
+		.from(requestLog)
+		.where(usageWhere(visibility, range, opts))
+		.groupBy(requestLog.model, requestLog.contextTier);
 
 	const prices = await loadRateCards();
 	const lines: DimensionUsageRow[] = [];
@@ -140,24 +135,17 @@ function billingLineLabel(model: string, tier: string, meter: MeterKey): string 
  * an unfolded stack would be unreadable long before it was slow.
  */
 export async function orgBillingLineSeries(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: {
+	opts: ScopeOpts & {
 		unit?: BucketChoice;
-		filters?: UsageFilter[];
 		limit?: number;
-		serviceId?: string;
-		tokenId?: string;
 		/** the unlimited {@link orgBillingLines} ranking, when already computed */
 		ranked?: DimensionUsageRow[];
 	} = {}
 ): Promise<GroupedSeriesResult> {
 	const ranked =
-		opts.ranked ??
-		(await orgBillingLines(range, {
-			filters: opts.filters,
-			serviceId: opts.serviceId,
-			tokenId: opts.tokenId
-		}));
+		opts.ranked ?? (await orgBillingLines(visibility, range, { ...opts, limit: undefined }));
 	const top = ranked.slice(0, opts.limit ?? 8);
 	const topKeys = new Set(top.map((r) => r.key));
 	const hasOthers = ranked.length > top.length;
@@ -173,7 +161,9 @@ export async function orgBillingLineSeries(
 		};
 	}
 
-	const { unit, buckets, cells } = await bucketedMeterCells(range, opts, { perLine: true });
+	const { unit, buckets, cells } = await bucketedMeterCells(visibility, range, opts, {
+		perLine: true
+	});
 
 	const axis = hasOthers ? [...top.map((r) => r.key), OTHERS_KEY] : top.map((r) => r.key);
 	const labels = new Map(top.map((r) => [r.key, r.label] as const));

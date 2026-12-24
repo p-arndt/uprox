@@ -12,12 +12,12 @@
  * latency_ms`) the histogram was no faster than `percentile_cont`, so the
  * model-efficiency table keeps the plain aggregate.
  */
-import { and, isNotNull, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
 import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { REACHED_UPSTREAM, usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 
 /** One histogram bucket: a latency value and how many requests measured it. */
 export interface LatencyBucket {
@@ -64,25 +64,16 @@ export function latencyPercentiles(buckets: readonly LatencyBucket[]): {
 	};
 }
 
-type ScopeOpts = { serviceId?: string; tokenId?: string; filters?: UsageFilter[] };
-
-/**
- * Latency histogram over the window. Rows without a latency (cache hits,
- * denials) are excluded, as `percentile_cont` ignores NULLs.
- */
+/** Latency histogram over the upstream requests of the window. */
 export async function latencyHistogram(
+	visibility: Visibility,
 	range: ResolvedRange,
 	opts: ScopeOpts = {}
 ): Promise<LatencyBucket[]> {
 	const rows = await db
-		.select({ latencyMs: auditLog.latencyMs, count: sql<number>`count(*)::int` })
-		.from(auditLog)
-		.where(
-			and(
-				isNotNull(auditLog.latencyMs),
-				...usageConds(range, opts.serviceId, opts.tokenId, opts.filters)
-			)
-		)
-		.groupBy(auditLog.latencyMs);
+		.select({ latencyMs: requestLog.latencyMs, count: sql<number>`count(*)::int` })
+		.from(requestLog)
+		.where(sql`${usageWhere(visibility, range, opts)} and ${REACHED_UPSTREAM}`)
+		.groupBy(requestLog.latencyMs);
 	return rows.map((r) => ({ latencyMs: Number(r.latencyMs), count: Number(r.count) }));
 }

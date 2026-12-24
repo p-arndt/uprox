@@ -15,7 +15,11 @@ import { PROVIDERS, type ModelPrice } from '$lib/server/providers';
  * which the long card applies (unset = the shared 272_000 default). Declared
  * here so this module compiles whether or not ModelPrice carries it yet.
  */
-export type LiteLLMPrice = ModelPrice & { longMinPromptTokens?: number };
+export type LiteLLMPrice = ModelPrice & {
+	longMinPromptTokens?: number;
+	/** the largest answer the model gives */
+	maxOutputTokens?: number;
+};
 
 /** One field that differs between a base price and a fetched one. */
 export interface PriceDiff {
@@ -100,6 +104,12 @@ function lowestLongThreshold(entry: Record<string, unknown>): number | undefined
 	return lowest;
 }
 
+/** `max_output_tokens`, when it fits the int4 column: the list is untrusted. */
+function outputLimit(entry: Record<string, unknown>): number | undefined {
+	const v = entry.max_output_tokens;
+	return typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 2 ** 31 ? v : undefined;
+}
+
 function mapEntry(entry: Record<string, unknown>, provider: ProviderId): LiteLLMPrice | null {
 	const mode = entry.mode as string;
 	const input = perMillion(entry, 'input_cost_per_token');
@@ -120,6 +130,9 @@ function mapEntry(entry: Record<string, unknown>, provider: ProviderId): LiteLLM
 	const price: LiteLLMPrice = { in: input, out: out ?? 0 };
 	// Embeddings have no prompt caching: leave both cache rates unset.
 	if (embedding) return price;
+
+	const maxOutput = outputLimit(entry);
+	if (maxOutput !== undefined) price.maxOutputTokens = maxOutput;
 
 	// Anthropic: an unset rate falls back to 0.1× / 1.25× in costFromPrice, which
 	// is exactly Anthropic's ratio. OpenAI/Gemini: a missing rate means no

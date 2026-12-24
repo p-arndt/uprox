@@ -1,113 +1,95 @@
 /**
- * Canonical list of gateway scopes (a.k.a. provider capabilities). This is the
- * single source of truth shared by the policy engine, the provider registry,
- * and the dashboard token UI — so a token can never be scoped for, nor a
- * provider claim, something that isn't a real gateway endpoint.
- *
- * Kept outside `$lib/server` so the client (token creation form) can import it.
+ * The endpoints a token can be restricted to. The ids are the gateway's
+ * capabilities (gateway/internal/domain), so a token can never be limited to
+ * something the gateway does not know.
  */
-export const GATEWAY_SCOPES = [
-	'chat',
-	'responses',
+export const ENDPOINTS = [
+	'generate',
 	'embeddings',
-	'models',
 	'images',
+	'audio',
 	'files',
-	'transcriptions',
-	'realtime'
+	'realtime',
+	'models'
 ] as const;
 
-export type GatewayScope = (typeof GATEWAY_SCOPES)[number];
+export type Endpoint = (typeof ENDPOINTS)[number];
 
-export interface ScopeInfo {
+export interface EndpointInfo {
 	label: string;
-	/** which gateway endpoints the scope unlocks, in one line */
+	/** which gateway routes the endpoint unlocks, in one line */
 	description: string;
 }
 
-export const SCOPE_INFO: Record<GatewayScope, ScopeInfo> = {
-	chat: {
-		label: 'Chat completions',
-		description: 'POST /chat/completions, incl. Gemini generateContent and Anthropic /messages'
+export const ENDPOINT_INFO: Record<Endpoint, EndpointInfo> = {
+	generate: {
+		label: 'Text generation',
+		description: '/v1/responses, /v1/messages, /v1/chat/completions and native Gemini'
 	},
-	responses: { label: 'Responses', description: 'POST /responses' },
-	embeddings: {
-		label: 'Embeddings',
-		description: 'POST /embeddings, incl. Gemini embedContent'
-	},
-	models: { label: 'Model list', description: 'GET /models — lists the models the token may use' },
-	images: { label: 'Images', description: 'POST /images/generations and /images/edits' },
-	files: { label: 'Files', description: 'Upload, list, read and delete via /files' },
-	transcriptions: { label: 'Transcriptions', description: 'POST /audio/transcriptions' },
-	realtime: {
-		label: 'Realtime',
-		description:
-			'POST /realtime/client_secrets, /realtime/sessions and /realtime/transcription_sessions'
-	}
+	embeddings: { label: 'Embeddings', description: '/v1/embeddings' },
+	images: { label: 'Images', description: '/v1/images/generations and /v1/images/edits' },
+	audio: { label: 'Audio', description: '/v1/audio/transcriptions' },
+	files: { label: 'Files', description: 'Upload, list, read and delete via /v1/files' },
+	realtime: { label: 'Realtime', description: '/v1/realtime/client_secrets' },
+	models: { label: 'Model list', description: '/v1/models, limited to what the token may use' }
 };
 
-const isGatewayScope = (s: string): s is GatewayScope =>
-	(GATEWAY_SCOPES as readonly string[]).includes(s);
+export const isEndpoint = (value: string): value is Endpoint =>
+	(ENDPOINTS as readonly string[]).includes(value);
 
-/** Human label for a scope id; unknown ids (e.g. legacy rows) fall back to the raw id. */
-export const scopeLabel = (scope: string): string =>
-	isGatewayScope(scope) ? SCOPE_INFO[scope].label : scope;
+/** Human label for an endpoint id; unknown ids fall back to the raw id. */
+export const endpointLabel = (id: string): string =>
+	isEndpoint(id) ? ENDPOINT_INFO[id].label : id;
 
-export type ScopeBundleId = 'all' | 'chat' | 'embeddings' | 'custom';
+export type EndpointBundleId = 'all' | 'generate' | 'embeddings' | 'custom';
 
-export interface ScopeBundle {
-	id: Exclude<ScopeBundleId, 'custom'>;
+export interface EndpointBundle {
+	id: Exclude<EndpointBundleId, 'custom'>;
 	label: string;
-	scopes: readonly GatewayScope[];
+	endpoints: readonly Endpoint[];
 }
 
 /**
- * Named quick picks. `all` is the empty list because the policy engine treats
- * an unscoped token as allowed everywhere, including scopes added later. The
- * narrower bundles include `models` so SDKs can still list what they may call.
+ * Named quick picks. `all` is the empty list because the gateway treats an
+ * unrestricted token as allowed everywhere, including endpoints that come later.
+ * The narrower bundles include `models` so SDKs can still list what they may call.
  */
-export const SCOPE_BUNDLES: readonly ScopeBundle[] = [
-	{ id: 'all', label: 'All endpoints', scopes: [] },
-	{ id: 'chat', label: 'Chat & Responses', scopes: ['chat', 'responses', 'models'] },
-	{ id: 'embeddings', label: 'Embeddings', scopes: ['embeddings', 'models'] }
+export const ENDPOINT_BUNDLES: readonly EndpointBundle[] = [
+	{ id: 'all', label: 'All endpoints', endpoints: [] },
+	{ id: 'generate', label: 'Text generation', endpoints: ['generate', 'models'] },
+	{ id: 'embeddings', label: 'Embeddings', endpoints: ['embeddings', 'models'] }
 ];
 
-export const CUSTOM_BUNDLE_LABEL = 'Custom';
-
-/** Known scopes only, deduplicated, in canonical order — so equal sets compare equal. */
-export function normalizeScopes(scopes: readonly string[]): GatewayScope[] {
-	return GATEWAY_SCOPES.filter((s) => scopes.includes(s));
+/** Known endpoints only, deduplicated, in canonical order, so equal sets compare equal. */
+export function normalizeEndpoints(endpoints: readonly string[]): Endpoint[] {
+	return ENDPOINTS.filter((e) => endpoints.includes(e));
 }
 
-/** The bundle a scope list equals (order-insensitive), else 'custom'. */
-export function bundleForScopes(scopes: readonly string[]): ScopeBundleId {
+/** The bundle an endpoint list equals (order-insensitive), else 'custom'. */
+export function bundleForEndpoints(endpoints: readonly string[]): EndpointBundleId {
 	// unknown ids would otherwise vanish in normalization and fake a bundle match
-	if (scopes.some((s) => !isGatewayScope(s))) return 'custom';
-	const key = normalizeScopes(scopes).join(',');
-	return SCOPE_BUNDLES.find((b) => normalizeScopes(b.scopes).join(',') === key)?.id ?? 'custom';
+	if (!endpoints.every(isEndpoint)) return 'custom';
+	const key = normalizeEndpoints(endpoints).join(',');
+	return (
+		ENDPOINT_BUNDLES.find((b) => normalizeEndpoints(b.endpoints).join(',') === key)?.id ?? 'custom'
+	);
 }
 
-export function scopesForBundle(id: Exclude<ScopeBundleId, 'custom'>): GatewayScope[] {
-	return [...(SCOPE_BUNDLES.find((b) => b.id === id)?.scopes ?? [])];
+/** Badge texts for a token: the bundle name when one matches, else one label per endpoint. */
+export function endpointBadges(endpoints: readonly string[]): string[] {
+	const bundle = ENDPOINT_BUNDLES.find((b) => b.id === bundleForEndpoints(endpoints));
+	return bundle ? [bundle.label] : endpoints.map(endpointLabel);
 }
-
-/** Badge texts for a token's scopes: the bundle name when one matches, else per-scope labels. */
-export function scopeBadges(scopes: readonly string[]): string[] {
-	const bundle = SCOPE_BUNDLES.find((b) => b.id === bundleForScopes(scopes));
-	return bundle ? [bundle.label] : scopes.map(scopeLabel);
-}
-
-export type ScopeMode = 'all' | 'selected';
 
 /**
- * An empty list means "every scope", so "Only selected" with nothing ticked
- * would silently grant everything — it must be rejected, not submitted.
+ * An empty list means "every endpoint", so "Only selected" with nothing ticked
+ * would silently grant everything. It must be rejected, not submitted.
  */
-export function scopeSelectionError(
-	mode: ScopeMode,
-	scopes: readonly string[]
+export function endpointSelectionError(
+	mode: 'all' | 'selected',
+	endpoints: readonly string[]
 ): string | undefined {
-	return mode === 'selected' && scopes.length === 0
+	return mode === 'selected' && endpoints.length === 0
 		? 'Select at least one endpoint, or switch to "All endpoints".'
 		: undefined;
 }

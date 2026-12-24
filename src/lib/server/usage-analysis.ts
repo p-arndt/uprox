@@ -28,11 +28,23 @@ import {
 	type UsageFilterOptions
 } from '$lib/features/usage/group';
 import { MAX_SERIES } from '$lib/features/usage/colors';
+import { logError } from '$lib/server/log';
 import { readUsageWindow, writeUsageWindow } from '$lib/server/usage-window-pref';
 import { cacheWindow, usageCache, usageCacheKey } from '$lib/server/usage-cache';
+import type { ScopeOpts, UsageScope } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 
 const DAY_MS = 86_400_000;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+const DEFAULT_DONUT_DIMENSIONS: readonly UsageDimension[] = ['project', 'model', 'provider'];
+
+function allowedDonuts(
+	dimensions: readonly UsageDimension[],
+	wanted = DEFAULT_DONUT_DIMENSIONS
+): UsageDimension[] {
+	return wanted.filter((d) => dimensions.includes(d));
+}
 
 /** Top-N for the detail table; surfaced so the page can flag truncation. */
 const BREAKDOWN_LIMIT = 100;
@@ -46,7 +58,7 @@ export function streamed<T>(promise: Promise<T>, empty: T, label: string): Promi
 	return promise.then(
 		(value) => ({ value, failed: false }),
 		(err: unknown) => {
-			console.error(`usage: streamed panel "${label}" failed`, err);
+			logError(`usage: streamed panel "${label}" failed`, err);
 			return { value: empty, failed: true };
 		}
 	);
@@ -109,9 +121,10 @@ function resolveUsageRequest(event: RequestEvent, dimensions: readonly UsageDime
  * up front, so every query in the request agrees on rolling vs closed.
  */
 function cachedQueries(opts: {
+	visibility: Visibility;
 	range: ResolvedRange;
 	prevRange: ResolvedRange;
-	scope: { serviceId?: string; tokenId?: string };
+	scope: UsageScope;
 	fresh: boolean;
 }) {
 	const now = Date.now();
@@ -126,9 +139,44 @@ function cachedQueries(opts: {
 		load: () => Promise<T>
 	): Promise<T> => {
 		const window = windows.get(r)!;
-		const key = usageCacheKey({ query, window, ...opts.scope, ...parts });
+		const key = usageCacheKey({
+			visibility: opts.visibility,
+			query,
+			window,
+			...opts.scope,
+			...parts
+		});
 		return usageCache.fetch(key, window.ttlMs, load, opts.fresh);
 	};
+}
+
+/**
+ * The breakdown table, the donuts, the filter pickers, the stacked chart's
+ * ranking pass and the movers all read the same by-dimension aggregate. Each
+ * distinct (window, dimension, filters) is queried once, unlimited, and every
+ * consumer slices its own top-N from it; the scope is fixed for this call.
+ */
+function rankingLoader(
+	visibility: Visibility,
+	scope: UsageScope,
+	cached: ReturnType<typeof cachedQueries>
+) {
+	const rankings = new Map<string, Promise<DimensionUsageRow[]>>();
+	const ranked = (r: ResolvedRange, dim: UsageDimension, f: UsageFilter[]) => {
+		const key = JSON.stringify([r.start, r.end ?? null, dim, f]);
+		let rows = rankings.get(key);
+		if (!rows) {
+			rows = cached('byDimension', r, { dim, filters: f }, () =>
+				orgUsageByDimension(visibility, r, dim, { ...scope, filters: f })
+			);
+			// the awaited and the streamed consumers each handle a failure; this
+			// keeps the shared promise itself from surfacing as unhandled
+			rows.catch(() => {});
+			rankings.set(key, rows);
+		}
+		return rows;
+	};
+	return ranked;
 }
 
 /** A resolved window as ISO instants; rolling windows end at `now`. */
@@ -141,27 +189,22 @@ function windowOf(r: ResolvedRange, now: Date) {
  * an empty window asks: a window with requests already answers the question.
  * A failure degrades to "unknown" rather than failing the page.
  */
-function lastRequestOrNull(
-	scope: { serviceId?: string; tokenId?: string },
-	filters: UsageFilter[]
-): Promise<string | null> {
-	return lastRequestAt({ ...scope, filters }).catch((err: unknown) => {
-		console.error('usage: last-request lookup failed', err);
+function lastRequestOrNull(visibility: Visibility, opts: ScopeOpts): Promise<string | null> {
+	return lastRequestAt(visibility, opts).catch((err: unknown) => {
+		logError('usage: last-request lookup failed', err);
 		return null;
 	});
 }
 
 /**
- * Builds the entire cost-analysis payload for a page, given the request and an
- * optional scope. Shared by /app/usage (org-wide), the service-detail page
- * (scoped to one service) and the token-detail page (scoped to one token), so
- * all three genuinely render the same workbench instead of the org page getting
- * the good one and the detail pages keeping a cut-down copy.
+ * Builds the entire cost-analysis payload for a page, given the request, what
+ * the user may see and an optional scope. Shared by the usage, project-detail and
+ * token-detail pages, so all three render the same workbench.
  *
- * `dimensions` is what the caller allows grouping and filtering by. A
- * service-detail page drops the `service` dimension because it would collapse
- * to a single row, and a token page drops both `service` and `token` for the
- * same reason — a dimension with one value is a label, not an analysis.
+ * `dimensions` is what the caller allows grouping and filtering by. A detail
+ * page drops the dimensions its scope collapses to a single row (team and
+ * project on a project page), and an installation with one team or project drops
+ * that one: a dimension with one value is a label, not an analysis.
  *
  * Only what the first paint needs is awaited (headline totals, the sparkline
  * series, the stacked chart and the breakdown table). Everything else is
@@ -173,48 +216,32 @@ function lastRequestOrNull(
  */
 export async function loadUsageAnalysis(
 	event: RequestEvent,
-	opts: {
+	visibility: Visibility,
+	opts: UsageScope & {
 		dimensions?: readonly UsageDimension[];
-		serviceId?: string;
-		tokenId?: string;
-		/** donut panels; defaults to the first three allowed dimensions */
+		/** donut panels; disallowed ones are skipped. Defaults to project, model, provider */
 		donutDims?: readonly UsageDimension[];
 	} = {}
 ): Promise<UsageAnalysis> {
 	const dimensions = opts.dimensions ?? USAGE_DIMENSIONS.map((d) => d.key);
-	const donutDims = opts.donutDims ?? dimensions.slice(0, 3);
-	const scope = { serviceId: opts.serviceId, tokenId: opts.tokenId };
+	const donutDims = allowedDonuts(dimensions, opts.donutDims);
+	const { teamId, projectId, tokenId } = opts;
+	const scope = { teamId, projectId, tokenId };
 	const request = resolveUsageRequest(event, dimensions);
 	const { range, prevRange, bucket, unit, groupBy, filters } = request;
-	const cached = cachedQueries({ range, prevRange, scope, fresh: request.fresh });
+	const cached = cachedQueries({ visibility, range, prevRange, scope, fresh: request.fresh });
 
-	// The breakdown table, the donuts, the filter pickers, the stacked chart's
-	// ranking pass and the movers all read the same by-dimension aggregate. Each
-	// distinct (window, dimension, filters) is queried once, unlimited, and every
-	// consumer slices its own top-N from it; the scope is fixed for this call.
-	const rankings = new Map<string, Promise<DimensionUsageRow[]>>();
-	const ranked = (r: ResolvedRange, dim: UsageDimension, f: UsageFilter[]) => {
-		const key = JSON.stringify([r.start, r.end ?? null, dim, f]);
-		let rows = rankings.get(key);
-		if (!rows) {
-			rows = cached('byDimension', r, { dim, filters: f }, () =>
-				orgUsageByDimension(r, dim, { ...scope, filters: f })
-			);
-			// the awaited and the streamed consumers each handle a failure; this
-			// keeps the shared promise itself from surfacing as unhandled
-			rows.catch(() => {});
-			rankings.set(key, rows);
-		}
-		return rows;
-	};
+	const ranked = rankingLoader(visibility, scope, cached);
 
 	// First-paint queries are dispatched before the secondary ones, so they are
 	// first in line for pooled connections when the pool is contended.
 	const firstPaint = Promise.all([
-		cached('totals', range, { filters }, () => orgUsageTotals(range, { ...scope, filters })),
+		cached('totals', range, { filters }, () =>
+			orgUsageTotals(visibility, range, { ...scope, filters })
+		),
 		ranked(range, groupBy, filters).then((rows) =>
 			cached('seriesGrouped', range, { dim: groupBy, filters, bucket }, () =>
-				orgUsageSeriesGrouped(range, groupBy, {
+				orgUsageSeriesGrouped(visibility, range, groupBy, {
 					...scope,
 					unit: bucket,
 					filters,
@@ -226,7 +253,7 @@ export async function loadUsageAnalysis(
 		ranked(range, groupBy, filters).then((rows) => rows.slice(0, BREAKDOWN_LIMIT)),
 		// flat series behind the headline sparklines — same window, same filters
 		cached('series', range, { filters, bucket: unit }, () =>
-			orgUsageSeries(range, { ...scope, unit, filters })
+			orgUsageSeries(visibility, range, { ...scope, unit, filters })
 		)
 	]);
 
@@ -238,7 +265,7 @@ export async function loadUsageAnalysis(
 		// a differently-scoped population.
 		prevTotals: streamed(
 			cached('prevTotals', prevRange, { filters }, () =>
-				orgUsageTotals(prevRange, { ...scope, filters, latency: false })
+				orgUsageTotals(visibility, prevRange, { ...scope, filters, latency: false })
 			),
 			null,
 			'prevTotals'
@@ -255,7 +282,7 @@ export async function loadUsageAnalysis(
 		),
 		// pickers are deliberately derived from the unfiltered window
 		filterOptions: streamed(
-			orgUsageFilterOptions(range, dimensions, {
+			orgUsageFilterOptions(visibility, range, dimensions, {
 				...scope,
 				loadRanked: (dim) => ranked(range, dim, [])
 			}),
@@ -263,7 +290,9 @@ export async function loadUsageAnalysis(
 			'filterOptions'
 		),
 		meters: streamed(
-			cached('meters', range, { filters }, () => orgTokenMeters(range, { ...scope, filters })),
+			cached('meters', range, { filters }, () =>
+				orgTokenMeters(visibility, range, { ...scope, filters })
+			),
 			null,
 			'meters'
 		),
@@ -272,14 +301,19 @@ export async function loadUsageAnalysis(
 		movers: streamed(
 			Promise.all([ranked(range, groupBy, filters), ranked(prevRange, groupBy, filters)]).then(
 				([current, previous]) =>
-					orgTopMovers(range, prevRange, groupBy, { ...scope, filters, current, previous })
+					orgTopMovers(visibility, range, prevRange, groupBy, {
+						...scope,
+						filters,
+						current,
+						previous
+					})
 			),
 			[],
 			'movers'
 		),
 		efficiency: streamed(
 			cached('efficiency', range, { filters }, () =>
-				orgModelEfficiency(range, { ...scope, filters })
+				orgModelEfficiency(visibility, range, { ...scope, filters })
 			),
 			[],
 			'efficiency'
@@ -288,7 +322,8 @@ export async function loadUsageAnalysis(
 
 	const [totals, grouped, breakdown, series] = await firstPaint;
 
-	const lastRequest = totals.requests > 0 ? null : await lastRequestOrNull(scope, filters);
+	const lastRequest =
+		totals.requests > 0 ? null : await lastRequestOrNull(visibility, { ...scope, filters });
 	const now = new Date();
 
 	return {

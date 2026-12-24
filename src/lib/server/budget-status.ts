@@ -1,135 +1,181 @@
-/** Current spend standing against service and instance budgets. */
-import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+/** Current spend standing against the budgets of every level of the hierarchy. */
+import { and, asc, eq, gt, inArray, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { service, policy, auditLog } from '$lib/server/db/schema';
-import { startOfUtcDay, startOfUtcMonth, type BudgetStatus } from '$lib/features/budget/budget';
-import { getSettings } from '$lib/server/settings';
+import { project, settings, spendCounter, team, token } from '$lib/server/db/schema';
+import {
+	startOfUtcDay,
+	startOfUtcMonth,
+	type BudgetScope,
+	type BudgetStatus
+} from '$lib/features/budget/budget';
+import { isEmptyVisibility, visibilityPredicate, type Visibility } from '$lib/server/visibility';
 
-/**
- * Current spend standing for every service with an effective daily or monthly
- * ceiling (set inline on the service or inherited from its policy) — the input
- * to the budget soft-warnings on the overview and usage
- * pages. Windows are the same fixed UTC calendar buckets the gateway enforces
- * against (see budget.ts): "daily" since 00:00 UTC, "monthly" since the 1st. The
- * day/month boundaries are computed here and passed as parameters so this read
- * matches enforcement exactly. Only services actually carrying a ceiling are
- * returned; classifying warn/over from these numbers is left to `budgetWarnings`.
- */
-export async function orgBudgetStatus(): Promise<BudgetStatus[]> {
-	const now = new Date();
-	const monthStart = startOfUtcMonth(now);
-	const dayStart = startOfUtcDay(now);
+export interface BudgetStatusOptions {
+	/** restrict to the budget of one team, project or token, for the detail pages */
+	only?: { scope: BudgetScope; id: string };
+	/** clock, injectable for tests */
+	now?: Date;
+}
 
-	// Built with the query builder rather than a raw `db.execute`: that's the only
-	// path that binds a Date parameter through the column's type mapping (the same
-	// `gte(createdAt, …)` the gateway enforces with — see budget.ts). A raw `sql`
-	// template can't serialize a Date on its own and throws at execution. The left
-	// join is scoped to the month window (the wider of the two); the daily figure
-	// is a narrower filtered aggregate within those rows.
-	//
-	// The ceiling is resolved exactly like enforcement does (see resolveBudget in
-	// effective-config.ts): the service's inline value when set — including an
-	// explicit 0, meaning unlimited — else its policy's. The policy is therefore a
-	// left join: a service can carry an inline budget without any policy.
-	const effectiveDaily = sql`coalesce(${service.dailyBudgetUsd}, ${policy.dailyBudgetUsd})`;
-	const effectiveMonthly = sql`coalesce(${service.monthlyBudgetUsd}, ${policy.monthlyBudgetUsd})`;
+interface Pool {
+	scope: BudgetScope;
+	id: string;
+	name: string;
+	context: string | null;
+	dailyBudgetUsd: string | null;
+	monthlyBudgetUsd: string | null;
+}
+
+const hasBudget = (table: { dailyBudgetUsd: AnyColumn; monthlyBudgetUsd: AnyColumn }) =>
+	or(gt(table.dailyBudgetUsd, sql`0`), gt(table.monthlyBudgetUsd, sql`0`));
+
+/** The organization pool is the whole installation's spend, so only full visibility sees it. */
+async function organizationPools(visibility: Visibility): Promise<Pool[]> {
+	if (!visibility.all) return [];
 	const rows = await db
 		.select({
-			serviceId: service.id,
-			serviceName: service.name,
-			policyName: policy.name,
-			serviceDailyBudget: service.dailyBudgetUsd,
-			serviceMonthlyBudget: service.monthlyBudgetUsd,
-			policyDailyBudget: policy.dailyBudgetUsd,
-			policyMonthlyBudget: policy.monthlyBudgetUsd,
-			dailySpent: sql<string>`coalesce(sum(${auditLog.costUsd}) filter (where ${gte(auditLog.createdAt, dayStart)}), 0)`,
-			monthlySpent: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)`
+			dailyBudgetUsd: settings.dailyBudgetUsd,
+			monthlyBudgetUsd: settings.monthlyBudgetUsd
 		})
-		.from(service)
-		.leftJoin(policy, eq(policy.id, service.policyId))
-		.leftJoin(
-			auditLog,
+		.from(settings)
+		.where(and(eq(settings.id, 1), hasBudget(settings)));
+	return rows.map((r) => ({
+		scope: 'organization',
+		id: 'organization',
+		name: 'Organization',
+		context: null,
+		...r
+	}));
+}
+
+async function teamPools(visibility: Visibility, id?: string): Promise<Pool[]> {
+	// seeing one project of a team does not reveal the team's pool
+	if (!visibility.all && visibility.teamIds.length === 0) return [];
+	const rows = await db
+		.select({
+			id: team.id,
+			name: team.name,
+			dailyBudgetUsd: team.dailyBudgetUsd,
+			monthlyBudgetUsd: team.monthlyBudgetUsd
+		})
+		.from(team)
+		.where(
 			and(
-				eq(auditLog.serviceId, service.id),
-				sql`${auditLog.action} like 'gateway.%'`,
-				gte(auditLog.createdAt, monthStart)
+				isNull(team.deletedAt),
+				hasBudget(team),
+				visibility.all ? undefined : inArray(team.id, visibility.teamIds),
+				id ? eq(team.id, id) : undefined
 			)
 		)
-		.where(and(isNull(service.deletedAt), sql`(${effectiveDaily} > 0 or ${effectiveMonthly} > 0)`))
-		.groupBy(
-			service.id,
-			service.name,
-			service.dailyBudgetUsd,
-			service.monthlyBudgetUsd,
-			policy.name,
-			policy.dailyBudgetUsd,
-			policy.monthlyBudgetUsd
-		);
+		.orderBy(asc(team.name));
+	return rows.map((r) => ({ ...r, scope: 'team', context: null }));
+}
 
-	return rows.map((r) => {
-		const dailyFromService = r.serviceDailyBudget != null;
-		const monthlyFromService = r.serviceMonthlyBudget != null;
-		const dailyBudget = Number(
-			(dailyFromService ? r.serviceDailyBudget : r.policyDailyBudget) ?? 0
-		);
-		const monthlyBudget = Number(
-			(monthlyFromService ? r.serviceMonthlyBudget : r.policyMonthlyBudget) ?? 0
-		);
-		// Name the policy only when a shown ceiling actually comes from it; a
-		// ceiling set on the service itself is labelled as such.
-		const usesPolicy =
-			r.policyName != null &&
-			((dailyBudget > 0 && !dailyFromService) || (monthlyBudget > 0 && !monthlyFromService));
-		return {
-			serviceId: r.serviceId,
-			serviceName: r.serviceName,
-			policyName: usesPolicy ? (r.policyName as string) : 'service limit',
-			daily:
-				dailyBudget > 0 ? { budgetUsd: dailyBudget, spentUsd: Number(r.dailySpent ?? 0) } : null,
-			monthly:
-				monthlyBudget > 0
-					? { budgetUsd: monthlyBudget, spentUsd: Number(r.monthlySpent ?? 0) }
-					: null
-		};
-	});
+async function projectPools(visibility: Visibility, id?: string): Promise<Pool[]> {
+	const rows = await db
+		.select({
+			id: project.id,
+			name: project.name,
+			context: team.name,
+			dailyBudgetUsd: project.dailyBudgetUsd,
+			monthlyBudgetUsd: project.monthlyBudgetUsd
+		})
+		.from(project)
+		.innerJoin(team, eq(team.id, project.teamId))
+		.where(
+			and(
+				isNull(project.deletedAt),
+				hasBudget(project),
+				visibilityPredicate(visibility, { teamId: project.teamId, projectId: project.id }),
+				id ? eq(project.id, id) : undefined
+			)
+		)
+		.orderBy(asc(project.name));
+	return rows.map((r) => ({ ...r, scope: 'project' }));
+}
+
+async function tokenPools(visibility: Visibility, id?: string): Promise<Pool[]> {
+	const rows = await db
+		.select({
+			id: token.id,
+			name: token.name,
+			context: project.name,
+			dailyBudgetUsd: token.dailyBudgetUsd,
+			monthlyBudgetUsd: token.monthlyBudgetUsd
+		})
+		.from(token)
+		.innerJoin(project, eq(project.id, token.projectId))
+		.where(
+			and(
+				isNull(token.revokedAt),
+				isNull(project.deletedAt),
+				hasBudget(token),
+				visibilityPredicate(visibility, { teamId: project.teamId, projectId: project.id }),
+				id ? eq(token.id, id) : undefined
+			)
+		)
+		.orderBy(asc(token.name));
+	return rows.map((r) => ({ ...r, scope: 'token' }));
 }
 
 /**
- * The instance-wide spend ceiling and how close the org is to it this period.
- * Returns a single BudgetStatus (scope id 'instance') so it renders through the
- * same gauge/alert as services, or null when no instance budget is configured.
- * Spend is summed across ALL gateway traffic — matching what budget.ts enforces
- * for the 'instance' scope, not filtered per service.
+ * The standing of every visible level that carries a daily or monthly budget:
+ * the organization first, then teams, projects and tokens. Windows are the UTC
+ * calendar periods the gateway enforces, and the spend is read from the counters
+ * it enforces with. Classifying warn/over is left to `budgetWarnings`.
  */
-export async function instanceBudgetStatus(): Promise<BudgetStatus | null> {
-	const settings = await getSettings();
-	const dailyBudget = settings.dailyBudgetUsd ?? 0;
-	const monthlyBudget = settings.monthlyBudgetUsd ?? 0;
-	if (dailyBudget <= 0 && monthlyBudget <= 0) return null;
+export async function budgetStatuses(
+	visibility: Visibility,
+	opts: BudgetStatusOptions = {}
+): Promise<BudgetStatus[]> {
+	if (isEmptyVisibility(visibility)) return [];
 
-	const now = new Date();
-	const monthStart = startOfUtcMonth(now);
-	const dayStart = startOfUtcDay(now);
+	const { only, now = new Date() } = opts;
+	const wants = (scope: BudgetScope) => !only || only.scope === scope;
+	const pools = (
+		await Promise.all([
+			wants('organization') ? organizationPools(visibility) : [],
+			wants('team') ? teamPools(visibility, only?.id) : [],
+			wants('project') ? projectPools(visibility, only?.id) : [],
+			wants('token') ? tokenPools(visibility, only?.id) : []
+		])
+	).flat();
+	if (pools.length === 0) return [];
 
-	const [row] = await db
-		.select({
-			dailySpent: sql<string>`coalesce(sum(${auditLog.costUsd}) filter (where ${gte(auditLog.createdAt, dayStart)}), 0)`,
-			monthlySpent: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)`
-		})
-		.from(auditLog)
-		.where(gte(auditLog.createdAt, monthStart));
+	const counters = await db
+		.select()
+		.from(spendCounter)
+		.where(
+			and(
+				inArray(
+					spendCounter.scopeId,
+					pools.map((p) => p.id)
+				),
+				or(
+					and(eq(spendCounter.window, 'day'), eq(spendCounter.windowStart, startOfUtcDay(now))),
+					and(eq(spendCounter.window, 'month'), eq(spendCounter.windowStart, startOfUtcMonth(now)))
+				)
+			)
+		);
+	const spent = new Map(
+		counters.map((c) => [`${c.scopeType}:${c.scopeId}:${c.window}`, Number(c.spentUsd)])
+	);
 
-	return {
-		serviceId: 'instance',
-		// the row label wherever the ceiling is listed next to services
-		serviceName: 'Instance ceiling',
-		instance: true,
-		policyName: 'all services',
-		daily:
-			dailyBudget > 0 ? { budgetUsd: dailyBudget, spentUsd: Number(row?.dailySpent ?? 0) } : null,
-		monthly:
-			monthlyBudget > 0
-				? { budgetUsd: monthlyBudget, spentUsd: Number(row?.monthlySpent ?? 0) }
-				: null
-	};
+	return pools.map((p) => {
+		const windowOf = (budget: string | null, window: 'day' | 'month') =>
+			Number(budget ?? 0) > 0
+				? {
+						budgetUsd: Number(budget),
+						spentUsd: spent.get(`${p.scope}:${p.id}:${window}`) ?? 0
+					}
+				: null;
+		return {
+			scope: p.scope,
+			id: p.id,
+			name: p.name,
+			context: p.context,
+			daily: windowOf(p.dailyBudgetUsd, 'day'),
+			monthly: windowOf(p.monthlyBudgetUsd, 'month')
+		};
+	});
 }

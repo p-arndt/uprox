@@ -1,6 +1,6 @@
 /** SQL fragments and labels shared by the token meter queries. */
 import { sql } from 'drizzle-orm';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
 import type { MeterKey, MeterTokenSums } from '$lib/features/usage/meters';
 import { METER_META } from '$lib/features/usage/colors';
 
@@ -9,7 +9,7 @@ import { METER_META } from '$lib/features/usage/colors';
  * own line — a provider never prompt-caches them and they bill at a fraction of
  * a chat rate — so every meter query carves them out of input/output first.
  */
-export const EMBEDDING_MODEL = sql`${auditLog.model} ilike '%embedding%'`;
+export const EMBEDDING_MODEL = sql`${requestLog.model} ilike '%embedding%'`;
 
 /**
  * The six sums every meter view needs, in the shape `$lib/features/usage/meters` expects.
@@ -17,22 +17,22 @@ export const EMBEDDING_MODEL = sql`${auditLog.model} ilike '%embedding%'`;
  * same window differently.
  */
 export const METER_SUM_SELECT = {
-	inputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
-	outputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
-	cacheReadTokens: sql<number>`coalesce(sum(${auditLog.providerCachedTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
-	cacheWriteTokens: sql<number>`coalesce(sum(${auditLog.cacheWriteTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
-	embeddingInputTokens: sql<number>`coalesce(sum(${auditLog.inputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint`,
-	embeddingOutputTokens: sql<number>`coalesce(sum(${auditLog.outputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint`
+	inputTokens: sql<number>`coalesce(sum(${requestLog.inputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
+	outputTokens: sql<number>`coalesce(sum(${requestLog.outputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
+	cacheReadTokens: sql<number>`coalesce(sum(${requestLog.cacheReadTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
+	cacheWriteTokens: sql<number>`coalesce(sum(${requestLog.cacheWriteTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint`,
+	embeddingInputTokens: sql<number>`coalesce(sum(${requestLog.inputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint`,
+	embeddingOutputTokens: sql<number>`coalesce(sum(${requestLog.outputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint`
 };
 
 /** The same six sums for the raw-SQL queries, which alias in snake_case. */
 export const METER_SUM_SQL = sql`
-	coalesce(sum(${auditLog.inputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as input_tokens,
-	coalesce(sum(${auditLog.outputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as output_tokens,
-	coalesce(sum(${auditLog.providerCachedTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as cache_read_tokens,
-	coalesce(sum(${auditLog.cacheWriteTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as cache_write_tokens,
-	coalesce(sum(${auditLog.inputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint as embedding_input_tokens,
-	coalesce(sum(${auditLog.outputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint as embedding_output_tokens
+	coalesce(sum(${requestLog.inputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as input_tokens,
+	coalesce(sum(${requestLog.outputTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as output_tokens,
+	coalesce(sum(${requestLog.cacheReadTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as cache_read_tokens,
+	coalesce(sum(${requestLog.cacheWriteTokens}) filter (where not (${EMBEDDING_MODEL})), 0)::bigint as cache_write_tokens,
+	coalesce(sum(${requestLog.inputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint as embedding_input_tokens,
+	coalesce(sum(${requestLog.outputTokens}) filter (where ${EMBEDDING_MODEL}), 0)::bigint as embedding_output_tokens
 `;
 
 /**

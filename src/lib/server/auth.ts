@@ -5,7 +5,6 @@ import { genericOAuth } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
 import { env } from '$env/dynamic/private';
 import { getRequestEvent } from '$app/server';
-import { eq, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import {
 	getOidcConfig,
@@ -14,7 +13,9 @@ import {
 	SIGNUP_DISABLED_MESSAGE
 } from '$lib/server/auth-config';
 import { getSettings } from '$lib/server/settings';
-import { hasValidInvitation } from '$lib/server/members';
+import { describeError, safeText } from '$lib/server/log';
+import { claimOwnership, hasValidInvitation } from '$lib/server/members';
+import { isSetupComplete } from '$lib/server/setup';
 import {
 	user as authUser,
 	session as authSession,
@@ -29,6 +30,17 @@ const oidcConfig = getOidcConfig();
 export const auth = betterAuth({
 	baseURL: env.ORIGIN,
 	secret: env.BETTER_AUTH_SECRET,
+	logger: {
+		// The message itself can be that of a failed query. Extra arguments that are
+		// no errors may be request data, so they stay out.
+		log: (level, message, ...args) => {
+			const errors = args.filter((a) => a instanceof Error).map((a) => describeError(a));
+			console[level]([`[auth] ${safeText(message)}`, ...errors].join(' '));
+		}
+	},
+	// Hands unexpected errors to handleError in hooks.server.ts; better-auth's
+	// router would otherwise print them as they are.
+	onAPIError: { throw: true },
 	// Let Postgres generate ids (uuid defaultRandom) instead of better-auth's
 	// string ids, so every table uses a native uuid primary key.
 	advanced: {
@@ -58,35 +70,25 @@ export const auth = betterAuth({
 				before: async (newUser) => {
 					const { ssoSignupEnabled } = await getSettings();
 					if (ssoSignupEnabled) return;
-					const [existing] = await db.select({ id: authUser.id }).from(authUser).limit(1);
 					const allowed = mayCreateAccount({
 						ssoSignupEnabled,
-						isFirstAccount: !existing,
+						isFirstAccount: !(await isSetupComplete()),
 						isInvited: await hasValidInvitation(newUser.email)
 					});
 					if (!allowed) throw new APIError('FORBIDDEN', { message: SIGNUP_DISABLED_MESSAGE });
 				},
-				// The whole self-hosted instance is a single workspace. The first
-				// account to be created bootstraps it and becomes the owner; everyone
-				// after keeps the column default ('member'). Invited users have their
-				// role set by invitation acceptance (see /invite/[id]), so there is
-				// nothing to do here for them.
+				// The first account owns the organization. Later accounts start without
+				// any role: an invitation brings one, and after an SSO sign-up someone
+				// with members.write has to assign one.
 				after: async (createdUser) => {
-					if (!createdUser?.id) return;
-					const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(authUser);
-					// This newly-created user is the only one → make them the owner.
-					if (Number(row?.count) === 1) {
-						await db.update(authUser).set({ role: 'owner' }).where(eq(authUser.id, createdUser.id));
-					}
+					if (!(await isSetupComplete())) await claimOwnership(createdUser);
 				}
 			}
 		}
 	},
 	plugins: [
-		// A single OIDC provider, only registered when fully configured. Users
-		// signing in this way are auto-provisioned as instance members unless the
-		// ssoSignupEnabled setting is off (the first one becomes the owner via the
-		// user.create hook above).
+		// A single OIDC provider, only registered when fully configured. Signing in
+		// this way creates the account, unless the ssoSignupEnabled setting is off.
 		...(oidcConfig
 			? [
 					genericOAuth({

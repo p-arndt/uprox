@@ -118,8 +118,11 @@ export function oauthErrorMessage(code: string | null): string | null {
 	return 'SSO sign-in failed. Please try again.';
 }
 
-/** Only allow internal, single-slash paths to prevent open redirects. */
-export function safeRedirect(target: string | null | undefined): string {
-	if (target && target.startsWith('/') && !target.startsWith('//')) return target;
-	return '/app';
+/**
+ * The better-auth routes a browser may call. Everything else goes through form
+ * actions, which add the invitation check and the sign-in limit. A list of what
+ * is allowed also covers odd spellings of a path and endpoints of later versions.
+ */
+export function isPublicAuthRoute(method: string, path: string): boolean {
+	return method === 'GET' && /^\/api\/auth\/(oauth2\/callback\/oidc|error)$/.test(path);
 }

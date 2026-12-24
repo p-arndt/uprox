@@ -1,12 +1,15 @@
-import { building, dev } from '$app/environment';
+import { building } from '$app/environment';
+import { loadAccess } from '$lib/server/access';
 import { auth } from '$lib/server/auth';
+import { isPublicAuthRoute } from '$lib/server/auth-config';
+import { MIGRATIONS_FOLDER, refuseLegacyDatabase, seedConfiguration } from '$lib/server/bootstrap';
+import { startBudgetAlerts } from '$lib/server/budget-alerts';
 import { connectionOptions, db } from '$lib/server/db';
-import { gatewayError } from '$lib/server/gateway';
+import { logError, safeText } from '$lib/server/log';
 import { seedDefaultModelPrices } from '$lib/server/pricing';
 import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '$lib/server/price-sync';
 import { isSetupComplete } from '$lib/server/setup';
-import { redirect, text, type Handle } from '@sveltejs/kit';
-import { type ServerInit } from '@sveltejs/kit';
+import { redirect, type Handle, type HandleServerError, type ServerInit } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -25,7 +28,7 @@ export const init: ServerInit = async () => {
 		await db.execute(`SELECT NOW()`);
 		console.log('Database connected successfully');
 	} catch (error) {
-		console.error('Failed to connect to database:', error);
+		logError('Failed to connect to database', error);
 		throw error;
 	}
 
@@ -40,8 +43,11 @@ export const init: ServerInit = async () => {
 		console.log('Waiting for migration lock');
 		await lockClient`SELECT pg_advisory_lock(${MIGRATION_LOCK_KEY}::bigint)`;
 		try {
-			await migrate(drizzle(lockClient), { migrationsFolder: 'drizzle' });
+			const lockDb = drizzle(lockClient);
+			await refuseLegacyDatabase(lockDb);
+			await migrate(lockDb, { migrationsFolder: MIGRATIONS_FOLDER });
 			console.log('Migrations completed successfully');
+			await seedConfiguration();
 
 			// Platform-default model prices live in code, not in a migration. Idempotent.
 			// With the LiteLLM sync on (started below, after the lock), an instance that
@@ -55,64 +61,19 @@ export const init: ServerInit = async () => {
 		} finally {
 			// Never mask the migration error; a dropped session frees the lock anyway.
 			await lockClient`SELECT pg_advisory_unlock(${MIGRATION_LOCK_KEY}::bigint)`.catch((error) =>
-				console.error('Failed to release migration lock:', error)
+				logError('Failed to release migration lock', error)
 			);
 		}
 	} finally {
 		await lockClient.end({ timeout: 5 });
 	}
+	if (!building) startBudgetAlerts();
 };
 
 /**
- * Gateway proxy surface — the API-shaped route prefixes. An unmatched path under
- * one of these is an API client hitting a missing/misspelled endpoint, so it
- * should get a machine-readable JSON error, not SvelteKit's HTML 404 page.
- */
-const GATEWAY_PREFIXES = ['/v1/', '/v1beta/', '/openai/'];
-
-/**
- * Same-origin CSRF guard for the cookie-authenticated dashboard.
- *
- * SvelteKit's built-in origin check is disabled in svelte.config.js
- * (`csrf.trustedOrigins: ['*']`) because the gateway surface (/v1, /v1beta, /openai) must
- * accept `multipart/form-data` uploads — e.g. audio transcription — from
- * server-to-server API clients that send no `Origin` header; the built-in guard
- * rejects those as "Cross-site … form submissions are forbidden". Those routes
- * are Bearer-authenticated and therefore not CSRF-vulnerable.
- *
- * This hook re-applies the identical same-origin check to every OTHER route, so
- * the cookie-authenticated SvelteKit form actions (/app/**, /setup, /invite/**)
- * keep exactly the CSRF protection SvelteKit gave them. Mirrors the built-in
- * behaviour: production-only, form content-types, unsafe methods.
- */
-const FORM_CONTENT_TYPES = [
-	'application/x-www-form-urlencoded',
-	'multipart/form-data',
-	'text/plain'
-];
-const CSRF_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-
-function isFormPost(request: Request): boolean {
-	if (!CSRF_METHODS.has(request.method)) return false;
-	const type = ((request.headers.get('content-type') ?? '').split(';', 1)[0] ?? '')
-		.trim()
-		.toLowerCase();
-	return FORM_CONTENT_TYPES.includes(type);
-}
-
-const handleCsrf: Handle = async ({ event, resolve }) => {
-	const { request, url } = event;
-	const isGateway = GATEWAY_PREFIXES.some((p) => url.pathname.startsWith(p));
-	if (!dev && !isGateway && isFormPost(request) && request.headers.get('origin') !== url.origin) {
-		return text(`Cross-site ${request.method} form submissions are forbidden`, { status: 403 });
-	}
-	return resolve(event);
-};
-
-/**
- * Gate the whole app behind one-time setup. Until the first admin account
- * exists, every request is funnelled to `/setup`; once it does, `/setup`
- * itself is closed off so the wizard can't be replayed.
+ * Gate the whole app behind one-time setup. Until the organization has an owner,
+ * every request is funnelled to `/setup`; once it has one, `/setup` itself is
+ * closed off so the wizard can't be replayed.
  *
  * `/api/auth/**` is exempted during bootstrap so the OIDC sign-in flow can
  * complete (start on `/setup`, hop to the IdP, land on better-auth's
@@ -133,28 +94,15 @@ const handleSetup: Handle = async ({ event, resolve }) => {
 };
 
 /**
- * Block public self-registration to keep the product invite-only.
- *
- * better-auth exposes `POST /api/auth/sign-up/email` (under the `/api/auth/sign-up`
- * prefix) whenever email/password auth is enabled, and we deliberately do not set
- * `disableSignUp`. Left open, anyone could self-register a `member` account and read
- * sensitive dashboard data (audit logs, usage).
- *
- * The legitimate email-signup flows (first admin in `/setup`, invited users in
- * `/invite/[id]`) call `auth.api.signUpEmail(...)` as a direct server function. Those
- * calls never traverse SvelteKit's `handle` hook, so blocking the incoming HTTP request
- * path here does NOT affect them. OIDC sign-in uses `/api/auth/oauth2/**` and
- * `/api/auth/callback/**`, which this guard leaves untouched.
- *
- * Must run BEFORE `handleBetterAuth` so the request is rejected before better-auth
- * processes it.
+ * Closes better-auth's HTTP API except for the SSO callback. Its sign-up endpoint
+ * would let anyone create an account, and its sign-in endpoint would let them
+ * guess passwords past the limit of the login action. The form actions call
+ * `auth.api` in process and never come through here.
  */
-const handleBlockPublicSignup: Handle = async ({ event, resolve }) => {
-	if (event.request.method === 'POST' && event.url.pathname.startsWith('/api/auth/sign-up')) {
-		return new Response(JSON.stringify({ error: 'Registration is invite-only.' }), {
-			status: 403,
-			headers: { 'content-type': 'application/json' }
-		});
+const handleAuthApi: Handle = ({ event, resolve }) => {
+	const path = event.url.pathname;
+	if (path.startsWith('/api/auth/') && !isPublicAuthRoute(event.request.method, path)) {
+		return Response.json({ error: 'Not available.' }, { status: 403 });
 	}
 	return resolve(event);
 };
@@ -165,6 +113,7 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (session) {
 		event.locals.session = session.session;
 		event.locals.user = session.user;
+		event.locals.access = await loadAccess(session.user.id);
 	}
 
 	return svelteKitHandler({ event, resolve, auth, building });
@@ -172,13 +121,14 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 
 /**
  * One line per HTTP request: `[access] METHOD path -> status (ms)`. Skips
- * SvelteKit static assets and auth chatter so logs stay focused on the gateway
- * surface. Enable verbose mode with `ACCESS_LOG=verbose` to log everything.
+ * SvelteKit static assets and auth chatter so logs stay readable. Set
+ * `ACCESS_LOG=verbose` to log everything.
  */
 const handleAccessLog: Handle = async ({ event, resolve }) => {
 	const start = Date.now();
 	const response = await resolve(event);
-	const path = event.url.pathname;
+	// the id in an invitation link is a credential
+	const path = safeText(event.url.pathname);
 	const verbose = process.env.ACCESS_LOG === 'verbose';
 	const skip =
 		!verbose &&
@@ -195,34 +145,18 @@ const handleAccessLog: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-/**
- * Turn SvelteKit's generic HTML 404 into an OpenAI-style JSON error for the
- * gateway surface. SvelteKit answers an unmatched route with a 404 whose body is
- * the fallback error HTML; for `/v1/*` and `/openai/*` an SDK expects JSON, so we
- * replace it with the same error envelope the gateway uses for every other
- * failure. Routes that do exist return their own (non-404) responses untouched.
- */
-const handleGatewayNotFound: Handle = async ({ event, resolve }) => {
-	const response = await resolve(event);
-	if (response.status !== 404) return response;
-	// A route that ran and returned its own JSON 404 (e.g. an upstream provider
-	// 404 forwarded by proxyToProvider) is already machine-readable — only
-	// SvelteKit's HTML fallback for an unmatched route should be rewritten.
-	if ((response.headers.get('content-type') ?? '').includes('application/json')) return response;
-	const path = event.url.pathname;
-	if (!GATEWAY_PREFIXES.some((p) => path.startsWith(p))) return response;
-	return gatewayError(
-		404,
-		`No such gateway route: ${event.request.method} ${path}. This uprox proxy does not implement this endpoint.`,
-		'not_found_error'
-	);
-};
-
 export const handle: Handle = sequence(
 	handleAccessLog,
-	handleCsrf,
-	handleGatewayNotFound,
 	handleSetup,
-	handleBlockPublicSignup,
+	handleAuthApi,
 	handleBetterAuth
 );
+
+/**
+ * SvelteKit's default would print the error with its query parameters and the
+ * address, which can be an invitation link. Unknown pages are in the access log.
+ */
+export const handleError: HandleServerError = ({ error, event, status, message }) => {
+	if (status !== 404) logError(`[error] ${event.request.method} ${event.route.id}`, error);
+	return { message };
+};

@@ -1,9 +1,8 @@
 /** Token meter decomposition of spend. */
-import { and, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
 import type { BucketChoice, ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -15,7 +14,8 @@ import {
 	sumMeterValues,
 	type MeterTokenSums
 } from '$lib/features/usage/meters';
-import { usageConds } from '$lib/server/usage-queries/predicates';
+import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 import type { GroupedSeries, GroupedSeriesResult } from '$lib/features/usage/types';
 import { METER_SUM_SELECT, meterLabel } from '$lib/server/usage-queries/meter-sql';
 import { ALL_LINES, bucketedMeterCells } from '$lib/server/usage-queries/meter-cells';
@@ -32,24 +32,23 @@ import type { TokenMeter, TokenMeterBreakdown } from '$lib/features/usage/meter-
  * every other. The meters still partition the window exactly.
  */
 export async function orgTokenMeters(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: { filters?: UsageFilter[]; serviceId?: string; tokenId?: string } = {}
+	opts: ScopeOpts = {}
 ): Promise<TokenMeterBreakdown> {
-	const conds = usageConds(range, opts.serviceId, opts.tokenId, opts.filters);
-
 	const rows = await db
 		.select({
-			model: auditLog.model,
-			tier: auditLog.contextTier,
+			model: requestLog.model,
+			tier: requestLog.contextTier,
 			...METER_SUM_SELECT,
-			cost: sql<string>`coalesce(sum(${auditLog.costUsd}), 0)::text`,
-			saved: sql<string>`coalesce(sum(${auditLog.savedUsd}), 0)::text`,
-			savedInput: sql<number>`coalesce(sum(${auditLog.savedInputTokens}), 0)::bigint`,
-			savedOutput: sql<number>`coalesce(sum(${auditLog.savedOutputTokens}), 0)::bigint`
+			cost: sql<string>`coalesce(sum(${requestLog.costUsd}), 0)::text`,
+			saved: sql<string>`coalesce(sum(${requestLog.savedUsd}), 0)::text`,
+			savedInput: sql<number>`coalesce(sum(${requestLog.savedInputTokens}), 0)::bigint`,
+			savedOutput: sql<number>`coalesce(sum(${requestLog.savedOutputTokens}), 0)::bigint`
 		})
-		.from(auditLog)
-		.where(and(...conds))
-		.groupBy(auditLog.model, auditLog.contextTier);
+		.from(requestLog)
+		.where(usageWhere(visibility, range, opts))
+		.groupBy(requestLog.model, requestLog.contextTier);
 
 	const prices = await loadRateCards();
 
@@ -110,15 +109,11 @@ export async function orgTokenMeters(
  * is trying to engineer for, and a flat total can hide it entirely.
  */
 export async function orgTokenMetersSeries(
+	visibility: Visibility,
 	range: ResolvedRange,
-	opts: {
-		unit?: BucketChoice;
-		filters?: UsageFilter[];
-		serviceId?: string;
-		tokenId?: string;
-	} = {}
+	opts: ScopeOpts & { unit?: BucketChoice } = {}
 ): Promise<GroupedSeriesResult> {
-	const { unit, buckets, cells } = await bucketedMeterCells(range, opts);
+	const { unit, buckets, cells } = await bucketedMeterCells(visibility, range, opts);
 
 	const series: GroupedSeries[] = METER_ORDER.map((key) => {
 		const points = buckets.map((_, b) => {

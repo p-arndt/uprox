@@ -1,82 +1,134 @@
 /**
- * Role-based access control for organization resources.
- *
- * This is the single source of truth for *who can mutate what* in the
- * dashboard and REST API. It mirrors the role model of better-auth's
- * organization plugin (`owner` | `admin` | `member`) but governs uprox's own
- * resources (providers, policies, services, tokens, settings, members) — a
- * layer that sits on top of better-auth's internal checks for membership ops.
- *
- * Kept outside `$lib/server` so the dashboard can import `can()` to show/hide
- * controls without a round-trip.
+ * The permission model: what exists, which roles hold it, and the one function
+ * that decides. Pure and client-safe, so a page can hide a control with the same
+ * rule the server enforces. Hiding is cosmetic: every server function checks
+ * again (see $lib/server/access).
  */
 
-export type Role = 'owner' | 'admin' | 'member';
+export const PERMISSIONS = [
+	'usage.read',
+	'requests.read',
+	'tokens.read',
+	'tokens.write.own',
+	'tokens.write.any',
+	'projects.write',
+	'limits.write',
+	'members.write',
+	'connections.write',
+	'prices.write',
+	'teams.write',
+	'settings.write'
+] as const;
 
-export type Capability =
-	| 'providers:manage'
-	| 'policies:manage'
-	| 'services:manage'
-	| 'tokens:manage'
-	| 'pricing:manage'
-	| 'settings:manage'
-	| 'members:manage';
+export type Permission = (typeof PERMISSIONS)[number];
 
-/**
- * Org-wide toggles that elevate what a plain `member` may do. Stored on
- * `org_settings`; everything defaults to off (members are read-only).
- */
-export interface MemberPermissions {
-	membersCanManageTokens: boolean;
-	membersCanManageServices: boolean;
+/** Act on things every team shares, so only an organization-wide binding grants them. */
+export const ORGANIZATION_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+	'connections.write',
+	'prices.write',
+	'teams.write',
+	'settings.write'
+]);
+
+export type RoleKey = 'owner' | 'admin' | 'developer' | 'viewer';
+
+export interface BuiltInRole {
+	key: RoleKey;
+	name: string;
+	description: string;
+	permissions: readonly Permission[];
 }
 
-export const DEFAULT_MEMBER_PERMISSIONS: MemberPermissions = {
-	membersCanManageTokens: false,
-	membersCanManageServices: false
-};
+const VIEWER: readonly Permission[] = ['usage.read', 'requests.read', 'tokens.read'];
 
-/** Capabilities granted unconditionally by role. owner ⊇ admin ⊇ member. */
-const BASE_CAPS: Record<Role, Capability[]> = {
-	owner: [
-		'providers:manage',
-		'policies:manage',
-		'services:manage',
-		'tokens:manage',
-		'pricing:manage',
-		'settings:manage',
-		'members:manage'
-	],
-	admin: [
-		'providers:manage',
-		'policies:manage',
-		'services:manage',
-		'tokens:manage',
-		'pricing:manage',
-		'settings:manage',
-		'members:manage'
-	],
-	// members are read-only by default; the org can opt them into the two
-	// capabilities below via settings.
-	member: []
-};
+/** Strongest first. Mirrored into the `role` table on every start. */
+export const BUILT_IN_ROLES: readonly BuiltInRole[] = [
+	{
+		key: 'owner',
+		name: 'Owner',
+		description: 'Everything, including settings',
+		permissions: PERMISSIONS
+	},
+	{
+		key: 'admin',
+		name: 'Admin',
+		description: 'Everything except settings',
+		permissions: PERMISSIONS.filter((p) => p !== 'settings.write')
+	},
+	{
+		key: 'developer',
+		name: 'Developer',
+		description: 'Sees usage and manages their own tokens',
+		permissions: [...VIEWER, 'tokens.write.own']
+	},
+	{
+		key: 'viewer',
+		name: 'Viewer',
+		description: 'Sees usage, requests and tokens',
+		permissions: VIEWER
+	}
+];
+
+export type Scope =
+	| { type: 'organization' }
+	| { type: 'team'; teamId: string }
+	| { type: 'project'; projectId: string; teamId: string };
+
+export const ORGANIZATION: Scope = { type: 'organization' };
+
+/** A role held on a scope, with the role's permissions already resolved. */
+export interface Binding {
+	/** a {@link RoleKey} or the key of a custom role */
+	role: string;
+	/** as stored; entries outside the catalogue grant nothing */
+	permissions: readonly string[];
+	scope: Scope;
+}
+
+export function isPermission(value: string): value is Permission {
+	return (PERMISSIONS as readonly string[]).includes(value);
+}
+
+/** The permissions of a built-in role; none for an unknown key. */
+export function rolePermissions(key: string): readonly Permission[] {
+	return BUILT_IN_ROLES.find((r) => r.key === key)?.permissions ?? [];
+}
+
+/** Whether a binding on `outer` reaches `inner`. */
+function covers(outer: Scope, inner: Scope): boolean {
+	switch (outer.type) {
+		case 'organization':
+			return true;
+		case 'team':
+			return inner.type !== 'organization' && inner.teamId === outer.teamId;
+		case 'project':
+			return inner.type === 'project' && inner.projectId === outer.projectId;
+		default:
+			return false;
+	}
+}
+
+/** What a role's permission list really grants when it is bound to `scope`. */
+export function effectivePermissions(
+	permissions: readonly string[],
+	scope: Pick<Scope, 'type'>
+): Permission[] {
+	return permissions
+		.filter(isPermission)
+		.filter((p) => scope.type === 'organization' || !ORGANIZATION_PERMISSIONS.has(p));
+}
 
 /**
- * Whether `role` may perform `cap`, taking the org's member-permission
- * settings into account. Unknown roles are treated as `member`.
+ * Whether the bindings allow `permission` on `scope`. Rights only add up; with no
+ * matching binding the answer is no.
  */
 export function can(
-	role: string,
-	cap: Capability,
-	settings: MemberPermissions = DEFAULT_MEMBER_PERMISSIONS
+	bindings: readonly Binding[],
+	permission: Permission,
+	scope: Scope = ORGANIZATION
 ): boolean {
-	const r: Role = role === 'owner' || role === 'admin' ? role : 'member';
-
-	if (BASE_CAPS[r].includes(cap)) return true;
-
-	if (r === 'member') {
-		if (cap === 'tokens:manage') return settings.membersCanManageTokens;
-		if (cap === 'services:manage') return settings.membersCanManageServices;
-	}
-	return false;
+	return bindings.some(
+		(b) =>
+			covers(b.scope, scope) && effectivePermissions(b.permissions, b.scope).includes(permission)
+	);
 }

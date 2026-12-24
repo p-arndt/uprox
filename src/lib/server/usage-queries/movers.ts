@@ -1,8 +1,10 @@
 /** Period-over-period spend movers. */
 import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
+import type { UsageDimension } from '$lib/features/usage/group';
 import type { DimensionUsageRow, UsageMover } from '$lib/features/usage/types';
 import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
+import type { ScopeOpts } from '$lib/server/usage-queries/predicates';
+import type { Visibility } from '$lib/server/visibility';
 
 /**
  * The series whose spend moved most between the selected window and the
@@ -14,23 +16,26 @@ import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
  * the actual story. The percentage is still shown, just not what sorts.
  */
 export async function orgTopMovers(
+	visibility: Visibility,
 	range: ResolvedRange,
 	prevRange: ResolvedRange,
 	dim: UsageDimension,
-	opts: {
-		filters?: UsageFilter[];
-		serviceId?: string;
-		tokenId?: string;
+	opts: ScopeOpts & {
 		limit?: number;
 		/** precomputed unlimited rankings for `range` / `prevRange`, when available */
 		current?: DimensionUsageRow[];
 		previous?: DimensionUsageRow[];
 	} = {}
 ): Promise<UsageMover[]> {
-	const byDim = { filters: opts.filters, serviceId: opts.serviceId, tokenId: opts.tokenId };
+	const byDim = {
+		teamId: opts.teamId,
+		projectId: opts.projectId,
+		tokenId: opts.tokenId,
+		filters: opts.filters
+	};
 	const [current, previous] = await Promise.all([
-		opts.current ?? orgUsageByDimension(range, dim, byDim),
-		opts.previous ?? orgUsageByDimension(prevRange, dim, byDim)
+		opts.current ?? orgUsageByDimension(visibility, range, dim, byDim),
+		opts.previous ?? orgUsageByDimension(visibility, prevRange, dim, byDim)
 	]);
 
 	const prevByKey = new Map(previous.map((r) => [r.key, r]));
