@@ -10,7 +10,11 @@
 	import { metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
 	import { BUCKET_OPTIONS } from '#lib/features/usage/range.ts';
 	import { bucketLabel } from '#lib/features/usage/chart-math.ts';
-	import type { GroupedSeriesResult, UsageTotals } from '#lib/features/usage/types.ts';
+	import type {
+		GroupedSeriesResult,
+		UsageSeriesPoint,
+		UsageTotals
+	} from '#lib/features/usage/types.ts';
 	import UsageHeadline from './usage-headline.svelte';
 	import UsageChart from './usage-chart.svelte';
 	import UsageLegend from './usage-legend.svelte';
@@ -18,6 +22,7 @@
 	let {
 		totals,
 		prevTotals,
+		trend,
 		comparison,
 		comparedWith,
 		period,
@@ -32,6 +37,7 @@
 	}: {
 		totals: UsageTotals;
 		prevTotals: UsageTotals | null;
+		trend: UsageSeriesPoint[];
 		comparison: 'pending' | 'ready' | 'failed';
 		comparedWith: string;
 		period: string;
@@ -93,6 +99,7 @@
 	<UsageHeadline
 		{totals}
 		{prevTotals}
+		{trend}
 		{comparison}
 		{comparedWith}
 		{period}

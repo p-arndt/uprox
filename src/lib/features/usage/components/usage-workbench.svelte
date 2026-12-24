@@ -92,6 +92,7 @@
 			<UsageChartSection
 				totals={analysis.totals}
 				prevTotals={prevTotals.current?.value ?? null}
+				trend={analysis.series.points}
 				{comparison}
 				{comparedWith}
 				period={view.rangeLabel}

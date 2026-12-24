@@ -292,12 +292,11 @@ export async function loadUsageAnalysis(
 	// Secondary panels: started now so they run alongside the first-paint
 	// queries, but returned un-awaited.
 	const secondary = {
-		// previous equal-length window — powers the headline deltas, which don't
-		// include latency. Filters carry over, or the comparison would be against
-		// a differently-scoped population.
+		// previous equal-length window — powers the headline deltas. Filters carry
+		// over, or the comparison would be against a differently-scoped population.
 		prevTotals: streamed(
 			cached('prevTotals', prevRange, { filters }, () =>
-				orgUsageTotals(visibility, prevRange, { ...scope, filters, latency: false })
+				orgUsageTotals(visibility, prevRange, { ...scope, filters })
 			),
 			null,
 			'prevTotals'

@@ -1,14 +1,16 @@
 <script lang="ts">
-	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
-	import { headlineFigures, type HeadlineFigure } from '#lib/features/usage/headline.ts';
+	import Sparkline from '#lib/components/data/sparkline.svelte';
+	import { headlineFigures } from '#lib/features/usage/headline.ts';
 	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
-	import type { UsageTotals } from '#lib/features/usage/types.ts';
+	import type { UsageSeriesPoint, UsageTotals } from '#lib/features/usage/types.ts';
 	import UsageChange from './usage-change.svelte';
 
-	// The large figures choose what the chart shows; the small ones are facts beside them.
+	// Every figure has the same place for its value, what it is made of and its change, so the row
+	// is read like a table. The first three also choose what the chart shows.
 	let {
 		totals,
 		prevTotals,
+		trend,
 		comparison,
 		comparedWith,
 		period,
@@ -20,6 +22,8 @@
 		totals: UsageTotals;
 		/** previous window; null while it streams in or when it failed */
 		prevTotals: UsageTotals | null;
+		/** the window over time, all groups together */
+		trend: UsageSeriesPoint[];
 		comparison: 'pending' | 'ready' | 'failed';
 		/** the previous window's exact dates */
 		comparedWith: string;
@@ -36,33 +40,24 @@
 	/** "Last 30 days" is compared with "the 30 days before"; other ranges name their dates. */
 	const before = $derived(period.replace(/^Last (?=\d)/, 'the '));
 	const baseline = $derived(before === period ? comparedWith : `${before} before`);
-	const all = $derived(headlineFigures(totals, prevTotals));
-	const facts = $derived(all.filter((figure) => !figure.metric));
-
-	function changeText({ change }: HeadlineFigure): string {
-		if (!change) return '';
-		const amount = Math.round(change.amount);
-		return `${amount < 0 ? '−' : '+'}${Math.abs(amount)}%`;
-	}
-	const figures = $derived(
-		all.flatMap((figure): Figure<UsageMetric>[] =>
-			figure.metric
-				? [
-						{
-							key: figure.metric,
-							label: figure.label,
-							value:
-								point && metrics.includes(figure.metric)
-									? formatMetric(point.values[figure.metric], figure.metric)
-									: figure.value,
-							widest: figure.value,
-							change: changeText(figure),
-							disabled: !metrics.includes(figure.metric)
-						}
-					]
-				: []
-		)
+	/** Said once above the figures instead of under each of them. */
+	const nothingBefore = $derived(prevTotals?.requests === 0);
+	const versus = $derived(
+		comparison === 'failed'
+			? 'no comparison available'
+			: nothingBefore
+				? `no requests in ${baseline} to compare with`
+				: `compared with ${baseline}`
 	);
+	const figures = $derived(headlineFigures(totals, prevTotals));
+	const trends = $derived<Record<UsageMetric, number[]>>({
+		cost: trend.map((p) => p.costUsd),
+		requests: trend.map((p) => p.requests),
+		tokens: trend.map((p) => p.inputTokens + p.outputTokens)
+	});
+
+	const CELL =
+		'relative flex min-w-0 flex-col border-l pr-3 pl-4 pb-4 text-left @max-[44rem]/figures:nth-[2n+1]:border-l-0 @max-[44rem]/figures:nth-[2n+1]:pl-0 @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:border-l-0 @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:pl-0 @min-[59rem]/figures:first:border-l-0 @min-[59rem]/figures:first:pl-0';
 </script>
 
 <div class="@container/figures">
@@ -71,29 +66,64 @@
 		<span class="shrink-0 font-medium">{point?.label ?? period}</span>
 		{#if !point}
 			<span class="truncate text-muted-foreground max-sm:hidden" title={comparedWith}>
-				{comparison === 'failed' ? 'no comparison available' : `compared with ${baseline}`}
+				{versus}
 			</span>
 		{/if}
 	</p>
-	<!-- The width decides, not the content: a figure that grows must not wrap the row. -->
 	<div
-		class="mt-6 flex flex-col gap-7 @[60rem]/figures:flex-row @[60rem]/figures:items-end @[60rem]/figures:justify-between"
+		role="group"
+		aria-label="Figures"
+		class="mt-5 grid grid-cols-2 gap-y-6 @min-[44rem]/figures:grid-cols-3 @min-[59rem]/figures:grid-cols-6"
 	>
-		<FigureSwitch selected={metric} {figures} comparable={point === null} onchange={onMetric} />
-		<dl
-			class="grid grid-cols-2 gap-x-10 gap-y-3 @[34rem]/figures:grid-cols-4 @[60rem]/figures:gap-x-8"
-		>
-			{#each facts as fact (fact.label)}
-				<div title={fact.note}>
-					<dt class="text-xs text-muted-foreground">{fact.label}</dt>
-					<dd class="mt-0.5 text-lg font-semibold tracking-tight tabular-nums">{fact.value}</dd>
-					<dd class="min-h-4 text-xs text-muted-foreground">
-						{#if comparison !== 'failed' && fact.change !== undefined}
-							<UsageChange change={fact.change} />
+		{#each figures as figure (figure.label)}
+			{const key = $derived(figure.metric)}
+			{const active = $derived(key === metric)}
+			{const pointed = $derived(
+				point && key && metrics.includes(key) ? formatMetric(point.values[key], key) : null
+			)}
+			{#snippet content()}
+				<span class="truncate font-medium {active ? '' : 'text-muted-foreground'}">
+					{figure.label}
+				</span>
+				<span class="mt-1 flex items-center justify-between gap-3">
+					<!-- The value of the window keeps its room, so that the trend stays put. -->
+					<span class="grid text-2xl font-semibold tracking-tight tabular-nums">
+						<span class="invisible col-start-1 row-start-1" aria-hidden="true">{figure.value}</span>
+						<span class="col-start-1 row-start-1">{pointed ?? figure.value}</span>
+					</span>
+					{#if key}
+						<Sparkline values={trends[key]} class="h-6 w-0 max-w-20 min-w-0 flex-1" />
+					{/if}
+				</span>
+				<!-- Both lines describe the whole window, not the point in time. -->
+				<span class="mt-1 text-xs text-muted-foreground {point && key ? 'invisible' : ''}">
+					<span class="block min-h-4 truncate">{figure.note}</span>
+					<span class="mt-0.5 block min-h-4">
+						{#if comparison !== 'failed' && !nothingBefore && figure.change !== undefined}
+							<UsageChange change={figure.change} />
 						{/if}
-					</dd>
-				</div>
-			{/each}
-		</dl>
+					</span>
+				</span>
+			{/snippet}
+			{#if key}
+				<button
+					type="button"
+					aria-pressed={active}
+					disabled={!metrics.includes(key)}
+					onclick={() => onMetric(key)}
+					class="group {CELL}"
+				>
+					{@render content()}
+					<span
+						class="absolute right-3 bottom-0 left-4 h-0.5 rounded-full transition-colors group-first:left-0 {active
+							? 'bg-foreground'
+							: 'group-enabled:group-hover:bg-edge'}"
+						aria-hidden="true"
+					></span>
+				</button>
+			{:else}
+				<div class={CELL} title={figure.hint}>{@render content()}</div>
+			{/if}
+		{/each}
 	</div>
 </div>

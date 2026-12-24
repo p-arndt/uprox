@@ -1,11 +1,19 @@
 /** The figures above the chart, built from window totals. */
-import { formatCount, formatPct, formatTokens, formatUsd } from '#lib/format.ts';
+import { formatCount, formatDuration, formatPct, formatTokens, formatUsd } from '#lib/format.ts';
 import type { UsageMetric } from './metric';
 import type { UsageTotals } from './types';
 
 export type HeadlineTotals = Pick<
 	UsageTotals,
-	'requests' | 'costUsd' | 'errors' | 'denied' | 'inputTokens' | 'outputTokens' | 'cacheReadTokens'
+	| 'requests'
+	| 'costUsd'
+	| 'errors'
+	| 'denied'
+	| 'inputTokens'
+	| 'outputTokens'
+	| 'cacheReadTokens'
+	| 'latencyP50'
+	| 'latencyP95'
 >;
 
 export interface HeadlineFigure {
@@ -13,7 +21,10 @@ export interface HeadlineFigure {
 	/** the figure is also what the chart can show */
 	metric?: UsageMetric;
 	value: string;
-	note?: string;
+	/** what the figure is made of; empty when there is nothing to add */
+	note: string;
+	/** explains a label that does not explain itself */
+	hint?: string;
 	/**
 	 * Against the previous window; null without a baseline, absent while the comparison is
 	 * loading. A share changes in percentage points, everything else in percent.
@@ -26,68 +37,71 @@ export function pctDelta(current: number, previous: number): number | null {
 	return previous > 0 ? ((current - previous) / previous) * 100 : null;
 }
 
-const cacheShare = (t: HeadlineTotals) =>
-	t.inputTokens > 0 ? t.cacheReadTokens / t.inputTokens : null;
+const ratio = (part: number, whole: number) => (whole > 0 ? part / whole : null);
+const cacheShare = (t: HeadlineTotals) => ratio(t.cacheReadTokens, t.inputTokens);
+const failedShare = (t: HeadlineTotals) => ratio(t.errors + t.denied, t.requests);
 
 export function headlineFigures(
 	totals: HeadlineTotals,
 	/** null while it loads or when it failed */
 	previous: HeadlineTotals | null
 ): HeadlineFigure[] {
-	const versus = (of: (t: HeadlineTotals) => number): Pick<HeadlineFigure, 'change'> => {
+	type Read = (t: HeadlineTotals) => number | null;
+	const change = (of: Read, unit: 'percent' | 'points'): Pick<HeadlineFigure, 'change'> => {
 		if (!previous) return {};
-		const amount = pctDelta(of(totals), of(previous));
-		return { change: amount === null ? null : { amount, unit: 'percent' } };
+		const now = of(totals);
+		const before = of(previous);
+		if (now === null || before === null) return { change: null };
+		const amount = unit === 'points' ? (now - before) * 100 : pctDelta(now, before);
+		return { change: amount === null ? null : { amount, unit } };
 	};
-	const share = cacheShare(totals);
-	const shareBefore = previous && cacheShare(previous);
+	const share = (of: Read) => {
+		const value = of(totals);
+		return value === null ? '—' : formatPct(value);
+	};
 	const tokens = (t: HeadlineTotals) => t.inputTokens + t.outputTokens;
-	const failed = (t: HeadlineTotals) => t.errors + t.denied;
+	const perRequest = ratio(totals.costUsd, totals.requests);
 	return [
 		{
 			label: 'Spend',
 			metric: 'cost',
 			value: formatUsd(totals.costUsd),
-			...versus((t) => t.costUsd)
+			note: perRequest === null ? '' : `${formatUsd(perRequest)} per request`,
+			...change((t) => t.costUsd, 'percent')
 		},
 		{
 			label: 'Requests',
 			metric: 'requests',
 			value: formatCount(totals.requests),
-			...versus((t) => t.requests)
+			note: `${formatCount(totals.requests - totals.errors - totals.denied)} succeeded`,
+			...change((t) => t.requests, 'percent')
 		},
 		{
 			label: 'Tokens',
 			metric: 'tokens',
 			value: formatTokens(tokens(totals)),
-			...versus(tokens)
+			note: `${formatTokens(totals.inputTokens)} in, ${formatTokens(totals.outputTokens)} out`,
+			...change(tokens, 'percent')
 		},
 		{
 			label: 'Failed and refused',
-			value: formatCount(failed(totals)),
+			value: share(failedShare),
 			note: `${formatCount(totals.errors)} failed, ${formatCount(totals.denied)} refused`,
-			...versus(failed)
-		},
-		{
-			label: 'Input tokens',
-			value: formatTokens(totals.inputTokens),
-			...versus((t) => t.inputTokens)
-		},
-		{
-			label: 'Output tokens',
-			value: formatTokens(totals.outputTokens),
-			...versus((t) => t.outputTokens)
+			...change(failedShare, 'points')
 		},
 		{
 			label: 'Provider cache',
-			value: share === null ? '—' : formatPct(share),
-			note: 'Share of the input tokens that came from the cache of the provider',
-			...(previous && {
-				change:
-					share === null || shareBefore === null
-						? null
-						: { amount: (share - shareBefore) * 100, unit: 'points' }
-			})
+			value: share(cacheShare),
+			note: `${formatTokens(totals.cacheReadTokens)} of ${formatTokens(totals.inputTokens)} input`,
+			hint: 'Share of the input tokens that came from the cache of the provider',
+			...change(cacheShare, 'points')
+		},
+		{
+			label: 'Response time',
+			value: formatDuration(totals.latencyP50),
+			note: totals.latencyP95 === null ? '' : `95% within ${formatDuration(totals.latencyP95)}`,
+			hint: 'Median: half of the requests were answered faster',
+			...change((t) => t.latencyP50, 'percent')
 		}
 	];
 }

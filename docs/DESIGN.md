@@ -60,16 +60,16 @@ A mark helps to find a row. It stands left of the written name and never replace
 Instrument Sans for everything, Geist Mono for what a machine reads: token prefixes, model names,
 slugs, URLs, code. Not for figures or labels. Weights 400, 500 and 600.
 
-| Size                     | Use                                                 |
-| ------------------------ | --------------------------------------------------- |
-| 48px medium              | the chosen figure of the overview, nowhere else     |
-| `text-3xl` 34px semibold | the one lead figure (`StatLine` sets it)            |
-| `text-2xl` 26px semibold | page title (`PageHeader`)                           |
-| `text-xl` 21px medium    | supporting figures                                  |
-| `text-lg` semibold       | section title (`Section`), the main figure of a row |
-| `text-base` 16px         | dialog title (semibold), names in lists (medium)    |
-| `text-sm` 13.5px         | default for all text; medium for names and labels   |
-| `text-xs` 12px           | notes under a figure, second line in a table row    |
+| Size                     | Use                                                      |
+| ------------------------ | -------------------------------------------------------- |
+| 48px medium              | the chosen figure of the overview, nowhere else          |
+| `text-3xl` 34px semibold | the one lead figure (`StatLine` sets it)                 |
+| `text-2xl` 26px semibold | page title (`PageHeader`), the figures of the usage page |
+| `text-xl` 21px medium    | supporting figures                                       |
+| `text-lg` semibold       | section title (`Section`), the main figure of a row      |
+| `text-base` 16px         | dialog title (semibold), names in lists (medium)         |
+| `text-sm` 13.5px         | default for all text; medium for names and labels        |
+| `text-xs` 12px           | notes under a figure, second line in a table row         |
 
 Sentence case everywhere, no all caps, no letterspacing. Figures: `tabular-nums`, right-aligned in
 columns, with fixed decimals (`<Money digits={2} />`).
@@ -136,6 +136,8 @@ columns, with fixed decimals (`<Money digits={2} />`).
 ## Do not
 
 - Put content in cards, or repeat a row of equal stat boxes. Use `StatLine`, `Section` and tables.
+  The usage page is the one with a row of equal figures, because there they are compared with each
+  other: columns between hairlines, no boxes.
 - Add gradients, blur, glow, emoji, sparkle icons, icons in tinted squares (marks are not icons), badges for plain facts,
   middle dots between facts, or a subtitle that repeats the title.
 - Edit `src/lib/components/ui/`. Pass classes, or change a token.

@@ -21,7 +21,7 @@ export async function orgUsageTotals(
 	opts: ScopeOpts & {
 		/**
 		 * Set false to skip the latency percentiles (returned as null) when the
-		 * caller doesn't show them, e.g. the previous-period comparison.
+		 * caller doesn't show them.
 		 */
 		latency?: boolean;
 	} = {}

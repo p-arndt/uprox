@@ -3,7 +3,7 @@ import { formatMetric, metricValue } from '#lib/features/usage/metric.ts';
 import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
 import { COMPOSITION_REST_KEY, compositionBars } from '#lib/features/usage/composition.ts';
 import { csvRow } from '#lib/features/usage/csv.ts';
-import { headlineFigures, pctDelta } from '#lib/features/usage/headline.ts';
+import { headlineFigures, pctDelta, type HeadlineTotals } from '#lib/features/usage/headline.ts';
 import { NULL_VALUE } from '#lib/features/usage/group.ts';
 import { requestsQuery } from '#lib/features/usage/requests-link.ts';
 
@@ -46,9 +46,11 @@ describe('headlineFigures', () => {
 		denied: 2,
 		inputTokens: 800,
 		outputTokens: 200,
-		cacheReadTokens: 200
+		cacheReadTokens: 200,
+		latencyP50: 900,
+		latencyP95: 4000
 	};
-	const change = (label: string, previous: Partial<typeof totals> | null) =>
+	const change = (label: string, previous: Partial<HeadlineTotals> | null) =>
 		headlineFigures(totals, previous && { ...totals, ...previous }).find((f) => f.label === label)
 			?.change;
 
@@ -67,9 +69,14 @@ describe('headlineFigures', () => {
 		expect(change('Provider cache', { inputTokens: 0 })).toBeNull();
 	});
 
-	it('keeps failed and refused apart in the note', () => {
+	it('has no response time to compare when one of the windows measured none', () => {
+		expect(change('Response time', { latencyP50: null })).toBeNull();
+		expect(change('Response time', { latencyP50: 600 })).toEqual({ amount: 50, unit: 'percent' });
+	});
+
+	it('shows failed and refused as a share and keeps them apart in the note', () => {
 		const figure = headlineFigures(totals, null).find((f) => f.label === 'Failed and refused');
-		expect(figure).toMatchObject({ value: '7', note: '5 failed, 2 refused' });
+		expect(figure).toMatchObject({ value: '7.0%', note: '5 failed, 2 refused' });
 	});
 });
 

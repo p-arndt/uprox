@@ -1,10 +1,13 @@
 <script lang="ts">
 	let {
 		value,
+		unit = '%',
 		tone = 'neutral'
 	}: {
-		/** signed percent against the previous period; null when there is none */
+		/** signed change against the previous period; null when there is none */
 		value: number | null;
+		/** points: the change of a figure that is itself a percentage */
+		unit?: '%' | ' points';
 		/** cost: a steep rise asks for attention */
 		tone?: 'cost' | 'neutral';
 	} = $props();
@@ -26,7 +29,7 @@
 			<svg viewBox="0 0 8 8" class="mr-0.5 inline size-2" aria-hidden="true">
 				<path d={value > 0 ? 'M4 1 7.5 7H.5Z' : 'M4 7 7.5 1H.5Z'} fill="currentColor" />
 			</svg><span class="sr-only">{value > 0 ? 'Up' : 'Down'}</span>
-			{Math.abs(value).toFixed(1)}%
+			{Math.abs(value).toFixed(1)}{unit}
 		{/if}
 	</span>
 {/if}
