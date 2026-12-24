@@ -16,11 +16,6 @@ export const user = pgTable('user', {
 	email: text('email').notNull().unique(),
 	emailVerified: boolean('email_verified').default(false).notNull(),
 	image: text('image'),
-	// Instance-wide role governing what the user may manage in the dashboard and
-	// REST API. There is no organization: the whole self-hosted instance is one
-	// workspace, so a single role per user is the entire access model.
-	// "owner" | "admin" | "member"; the first account to be created is the owner.
-	role: text('role').default('member').notNull(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
 		.defaultNow()
@@ -97,34 +92,9 @@ export const rateLimit = pgTable('rate_limit', {
 	lastRequest: bigint('last_request', { mode: 'number' }).notNull()
 });
 
-/**
- * Pending invitations to join the instance. There is no organization to scope
- * to — accepting an invite simply provisions (or upgrades) a user account with
- * the invited role. The row id doubles as the opaque invite token in the
- * `/invite/[id]` link.
- */
-export const invitation = pgTable(
-	'invitation',
-	{
-		id: uuid('id').primaryKey().defaultRandom(),
-		email: text('email').notNull(),
-		// invited instance role: "admin" | "member"
-		role: text('role').default('member').notNull(),
-		// "pending" | "accepted" | "canceled"
-		status: text('status').default('pending').notNull(),
-		expiresAt: timestamp('expires_at').notNull(),
-		createdAt: timestamp('created_at').defaultNow().notNull(),
-		inviterId: uuid('inviter_id')
-			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' })
-	},
-	(table) => [index('invitation_email_idx').on(table.email)]
-);
-
 export const userRelations = relations(user, ({ many }) => ({
 	sessions: many(session),
-	accounts: many(account),
-	invitations: many(invitation)
+	accounts: many(account)
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -137,13 +107,6 @@ export const sessionRelations = relations(session, ({ one }) => ({
 export const accountRelations = relations(account, ({ one }) => ({
 	user: one(user, {
 		fields: [account.userId],
-		references: [user.id]
-	})
-}));
-
-export const invitationRelations = relations(invitation, ({ one }) => ({
-	inviter: one(user, {
-		fields: [invitation.inviterId],
 		references: [user.id]
 	})
 }));

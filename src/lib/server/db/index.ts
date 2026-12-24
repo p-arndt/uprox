@@ -51,3 +51,8 @@ const client = postgres({
 import.meta.hot?.dispose(() => client.end({ timeout: 5 }));
 
 export const db = drizzle(client, { schema });
+
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The pool or an open transaction. */
+export type Executor = typeof db | Transaction;
