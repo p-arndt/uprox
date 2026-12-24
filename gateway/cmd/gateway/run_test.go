@@ -91,9 +91,46 @@ func TestShutdownLetsStreamsFinish(t *testing.T) {
 	}
 }
 
+func TestShutdownServesUntilTheLoadBalancerNoticed(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t, nil)
+	a.drainDelay = 2 * time.Second
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- a.run(ctx) }()
+	// a new connection each time, as a load balancer would open one
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+	status := func(path string) int {
+		resp, err := client.Get("http://" + a.servers[0].socket.Addr().String() + path)
+		if err != nil {
+			t.Errorf("%s: %v", path, err)
+			return 0
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := status("/healthz"); got != http.StatusOK {
+		t.Errorf("health before the shutdown: %d", got)
+	}
+	cancel()
+	for deadline := time.Now().Add(time.Second); status("/healthz") != http.StatusServiceUnavailable; {
+		if time.Now().After(deadline) {
+			t.Fatal("the health check does not fail")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if got := status("/unknown"); got != http.StatusNotFound {
+		t.Errorf("a request during the delay got %d", got)
+	}
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+}
+
 func TestDeadWorkerStopsTheProcess(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t, nil, worker{"catalog", func(context.Context) error { return nil }})
+	a.drainDelay = time.Hour // must not apply
 	if err := a.run(t.Context()); err == nil || !strings.Contains(err.Error(), "catalog stopped") {
 		t.Errorf("got %v", err)
 	}

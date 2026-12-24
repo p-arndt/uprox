@@ -30,6 +30,9 @@ type Config struct {
 	InternalAddr   string
 	InternalSecret string
 	LogLevel       slog.Level
+	// ShutdownDelay is how long the gateway keeps serving after its health check
+	// has started to fail.
+	ShutdownDelay time.Duration
 	// ShutdownTimeout bounds how long open streams may drain.
 	ShutdownTimeout time.Duration
 	// SchemaWaitTimeout bounds how long startup waits for the console's migrations.
@@ -50,6 +53,7 @@ func (c Config) LogValue() slog.Value {
 		slog.String("listen_addr", c.ListenAddr),
 		slog.String("internal_addr", c.InternalAddr),
 		slog.String("log_level", c.LogLevel.String()),
+		slog.Duration("shutdown_delay", c.ShutdownDelay),
 		slog.Duration("shutdown_timeout", c.ShutdownTimeout),
 		slog.Duration("schema_wait_timeout", c.SchemaWaitTimeout),
 		slog.Int64("max_body_bytes", c.MaxBodyBytes),

@@ -66,5 +66,6 @@ export const GATEWAY_ENV = {
 	BLOCK_PRIVATE_UPSTREAMS: 'false',
 	TRUSTED_PROXIES: '',
 	LOG_LEVEL: 'warn',
+	SHUTDOWN_DELAY: '0',
 	SHUTDOWN_TIMEOUT: '2'
 };

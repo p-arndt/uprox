@@ -22,7 +22,7 @@ dev:
 
 # Start the Go gateway with the settings from .env
 gateway:
-    cd gateway && go run ./cmd/gateway
+    cd gateway && SHUTDOWN_DELAY=0 go run ./cmd/gateway
 
 # Type check (svelte-check)
 check:

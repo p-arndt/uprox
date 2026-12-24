@@ -148,6 +148,7 @@ Sign-in is by email and password or a single OIDC provider. Accounts are invite-
 | Both    | `ENCRYPTION_KEY`                                                                      | 32 bytes, base64 (required)                                                                      |
 | Both    | `INTERNAL_SECRET`                                                                     | Shared secret of the internal API, at least 32 characters                                        |
 | Both    | `POSTGRES_POOL_MAX`                                                                   | Connections per process (10)                                                                     |
+| Gateway | `SHUTDOWN_DELAY`                                                                      | Seconds to keep serving while the health check already fails (5, `0` turns it off)               |
 | Gateway | `SHUTDOWN_TIMEOUT`                                                                    | Seconds to drain open requests (120)                                                             |
 | Console | `ADDRESS_HEADER`, `XFF_DEPTH`                                                         | Client address behind a proxy (`X-Forwarded-For`, `1` for one proxy); the sign-in limit needs it |
 | Console | `ORIGIN`, `BETTER_AUTH_SECRET`                                                        | Public URL and session secret                                                                    |
@@ -171,6 +172,16 @@ Sign-in is by email and password or a single OIDC provider. Accounts are invite-
 | Dev     | `GATEWAY_URL`                                                                         | Where the Vite dev server proxies to                                                             |
 | Dev     | `UPROX_TOKEN`, `UPROX_URL`                                                            | Used by `examples/`                                                                              |
 | Dev     | `UPROX_TEST_DSN`                                                                      | Enables the gateway's Postgres tests                                                             |
+
+## Several replicas
+
+Gateway and console can each run more than once. Rate limits, spend, sessions and configuration are shared through Postgres.
+
+To update without an interruption, replace one replica after the other:
+
+- Let the load balancer check `/healthz` more often than `SHUTDOWN_DELAY`. A stopping gateway fails that check first, still serves for that long, and then finishes its open streams.
+- Give the container more time to stop than `SHUTDOWN_DELAY` plus `SHUTDOWN_TIMEOUT` plus 8 seconds for the accounting.
+- The first new console applies the migrations while the old replicas still run.
 
 ## Upgrading to v1
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 )
 
 // run serves until ctx ends or a part fails, then shuts down in order.
@@ -35,6 +36,7 @@ func (a *app) run(ctx context.Context) error {
 	var cause error
 	select {
 	case <-ctx.Done():
+		a.leave(context.WithoutCancel(ctx))
 	case cause = <-failed:
 	}
 	err := a.shutdown(context.WithoutCancel(ctx))
@@ -47,6 +49,15 @@ func (a *app) run(ctx context.Context) error {
 }
 
 var errUnexpected = errors.New("unexpected end")
+
+// leave keeps serving while the health check fails, so that a load balancer has
+// stopped sending new connections before the socket closes. A process that broke
+// skips this and stops at once.
+func (a *app) leave(ctx context.Context) {
+	a.log.InfoContext(ctx, "leaving", "delay", a.drainDelay)
+	a.public.Drain()
+	time.Sleep(a.drainDelay)
+}
 
 // shutdown lets open streams finish, then writes what they cost.
 func (a *app) shutdown(ctx context.Context) error {

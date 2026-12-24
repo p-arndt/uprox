@@ -173,7 +173,7 @@ Both services connect to the same Postgres.
 - **Batched writes:** log rows and counters are written together in one transaction, every 250 ms or 500 rows.
 - **Several replicas:** each replica sees the others' spend after a flush, so a budget can overshoot by what is in flight. That is documented, not hidden.
 - **Database down:** the queue is bounded. When it is full, budgeted requests get `503`. Requests without a budget continue, and lost log rows are counted in a metric.
-- **Shutdown:** stop accepting, drain streams for up to 120 seconds, flush the queue.
+- **Shutdown:** fail the health check but keep serving for 5 seconds, so that a load balancer stops sending traffic first. Then stop accepting, drain streams for up to 120 seconds, flush the queue.
 
 Go helps with many concurrent streams. A single request gets barely faster, because nearly all of its time is spent at the provider. Measured on an Apple Silicon laptop with `gateway/cmd/loadtest` against a fake provider. Other work ran during the TypeScript measurement, so the factors are rough:
 

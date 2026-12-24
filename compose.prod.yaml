@@ -64,8 +64,8 @@ services:
       INTERNAL_ADDR: ':8081'
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       BLOCK_PRIVATE_UPSTREAMS: ${BLOCK_PRIVATE_UPSTREAMS:-false}
-    # Longer than SHUTDOWN_TIMEOUT, so open streams can finish.
-    stop_grace_period: 130s
+    # Longer than SHUTDOWN_DELAY plus SHUTDOWN_TIMEOUT, so open streams can finish.
+    stop_grace_period: 140s
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
@@ -79,6 +79,10 @@ services:
       traefik.http.routers.uprox-gateway.entrypoints: websecure
       traefik.http.routers.uprox-gateway.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
       traefik.http.services.uprox-gateway.loadbalancer.server.port: '8080'
+      # Must notice a stopping gateway within SHUTDOWN_DELAY.
+      traefik.http.services.uprox-gateway.loadbalancer.healthcheck.path: /healthz
+      traefik.http.services.uprox-gateway.loadbalancer.healthcheck.interval: 2s
+      traefik.http.services.uprox-gateway.loadbalancer.healthcheck.timeout: 1s
 
 volumes:
   pgdata:

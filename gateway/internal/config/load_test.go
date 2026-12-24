@@ -35,9 +35,18 @@ func TestLoadDefaults(t *testing.T) {
 	if c.Postgres.Port != 5432 || c.Postgres.SSLMode != "prefer" || c.Postgres.PoolMax != 10 {
 		t.Errorf("postgres defaults: %v", c.Postgres.LogValue())
 	}
-	if c.ListenAddr != ":8080" || c.InternalAddr != "127.0.0.1:8081" || c.ShutdownTimeout != 2*time.Minute ||
+	if c.ListenAddr != ":8080" || c.InternalAddr != "127.0.0.1:8081" || c.ShutdownDelay != 5*time.Second || c.ShutdownTimeout != 2*time.Minute ||
 		c.MaxBodyBytes != 64<<20 || c.MaxJSONBytes != 32<<20 || c.TrustedProxies != nil || c.BlockPrivateUpstreams || len(c.EncryptionKey) != 32 {
 		t.Errorf("defaults: %v", c.LogValue())
+	}
+}
+
+func TestLoadAcceptsNoShutdownDelay(t *testing.T) {
+	t.Parallel()
+	env := validEnv()
+	env["SHUTDOWN_DELAY"] = "0"
+	if c, err := load(env); err != nil || c.ShutdownDelay != 0 {
+		t.Errorf("got %v, %v", c.ShutdownDelay, err)
 	}
 }
 
@@ -51,6 +60,7 @@ func TestLoadRejects(t *testing.T) {
 		{"short key", "ENCRYPTION_KEY", "c2hvcnQ="},
 		{"short secret", "INTERNAL_SECRET", "short"},
 		{"level", "LOG_LEVEL", "loud"},
+		{"delay", "SHUTDOWN_DELAY", "-1"},
 		{"timeout", "SHUTDOWN_TIMEOUT", "-1"},
 		{"body", "MAX_BODY_BYTES", "64MB"},
 		{"json body", "MAX_JSON_BYTES", "0"},

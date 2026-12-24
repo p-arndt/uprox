@@ -41,6 +41,7 @@ func Load(getenv func(string) string) (Config, error) {
 		InternalAddr:          r.optional("INTERNAL_ADDR", "127.0.0.1:8081"),
 		InternalSecret:        r.secret("INTERNAL_SECRET", minInternalSecretLen),
 		LogLevel:              r.logLevel("LOG_LEVEL"),
+		ShutdownDelay:         r.secondsOrNone("SHUTDOWN_DELAY", 5),
 		ShutdownTimeout:       r.seconds("SHUTDOWN_TIMEOUT", 120),
 		SchemaWaitTimeout:     r.seconds("SCHEMA_WAIT_TIMEOUT", 60),
 		MaxBodyBytes:          r.integer("MAX_BODY_BYTES", 64<<20, math.MaxInt64),
@@ -103,6 +104,14 @@ func (r *reader) integer(name string, fallback, limit int64) int64 {
 
 func (r *reader) seconds(name string, fallback int64) time.Duration {
 	return time.Duration(r.integer(name, fallback, maxSeconds)) * time.Second
+}
+
+// secondsOrNone also accepts 0, which turns the wait off.
+func (r *reader) secondsOrNone(name string, fallback int64) time.Duration {
+	if r.optional(name, "") == "0" {
+		return 0
+	}
+	return r.seconds(name, fallback)
 }
 
 func (r *reader) oneOf(name, fallback string, allowed []string) string {

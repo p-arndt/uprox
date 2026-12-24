@@ -24,13 +24,14 @@ import (
 )
 
 // flushTimeout is what remains for the accounting after the streams have
-// drained. Together with SHUTDOWN_TIMEOUT it must stay below the container's
-// stop grace period.
+// drained. Together with SHUTDOWN_DELAY and SHUTDOWN_TIMEOUT it must stay below
+// the container's stop grace period.
 const flushTimeout = 8 * time.Second
 
 // app is the wired process.
 type app struct {
 	log          *slog.Logger
+	drainDelay   time.Duration
 	drainTimeout time.Duration
 
 	pool     *pgxpool.Pool
@@ -101,7 +102,7 @@ func build(ctx context.Context, cfg config.Config, log *slog.Logger) (*app, erro
 	})
 
 	a := &app{
-		log: log, drainTimeout: cfg.ShutdownTimeout,
+		log: log, drainDelay: cfg.ShutdownDelay, drainTimeout: cfg.ShutdownTimeout,
 		pool: pool, recorder: recorder, service: service, public: public,
 		workers: []worker{
 			{"configuration", store.Run},
