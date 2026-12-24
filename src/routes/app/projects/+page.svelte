@@ -1,18 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
 	import PageHeader from '$lib/components/layout/page-header.svelte';
 	import PageShell from '$lib/components/layout/page-shell.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { setParams } from '$lib/features/shell/url-params';
 	import ProjectDialog from '$lib/features/projects/project-dialog.svelte';
 	import ProjectTable from '$lib/features/projects/project-table.svelte';
-	import GroupProjectsDialog from '$lib/features/teams/group-projects-dialog.svelte';
+	import FirstTeamDialog from '$lib/features/teams/first-team-dialog.svelte';
 	import { can } from '$lib/permissions';
 
 	let { data } = $props();
 
-	let grouping = $state(false);
+	let addingTeam = $state(false);
 	const mayCreate = $derived(data.teams.length > 0);
 	const creating = $derived(mayCreate && page.url.searchParams.has('new'));
 	const onlyTeam = $derived(
@@ -26,10 +25,9 @@
 	<PageHeader title="Projects">
 		{#snippet action()}
 			{#if onlyTeam}
-				<RowMenu
-					name="projects"
-					actions={[{ label: 'Group projects…', onSelect: () => (grouping = true) }]}
-				/>
+				<Button variant="outline" class="border-edge" onclick={() => (addingTeam = true)}>
+					Add team
+				</Button>
 			{/if}
 			{#if mayCreate}<Button onclick={() => setParams({ new: '1' })}>New project</Button>{/if}
 		{/snippet}
@@ -50,4 +48,4 @@
 		onclose={() => setParams({ new: null })}
 	/>
 {/if}
-{#if onlyTeam}<GroupProjectsDialog bind:open={grouping} currentTeam={onlyTeam} />{/if}
+{#if onlyTeam}<FirstTeamDialog bind:open={addingTeam} currentTeam={onlyTeam} />{/if}

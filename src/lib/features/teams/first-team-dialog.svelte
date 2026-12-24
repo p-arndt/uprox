@@ -11,8 +11,8 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { FormState } from '$lib/features/shell/form-state.svelte';
 
-	// Creates the second team. The word itself first appears in the result, because until
-	// then nothing in the console has mentioned one.
+	// Creates the second team. The first one has existed unseen as "Default", so this is
+	// also the moment to give it a real name.
 	let {
 		open = $bindable(),
 		currentTeam
@@ -39,15 +39,15 @@
 	async function done(data: Record<string, unknown>) {
 		close();
 		await goto(resolve('/app/teams'), { invalidateAll: true });
-		toast(`${data.name} created. Groups are called teams from here on.`);
+		toast(`${data.name} created. Teams are in the navigation from here on.`);
 	}
 </script>
 
 <EntityDialog
 	{open}
 	onClose={close}
-	title="Group projects"
-	description="Groups have their own limits and members. Your current projects stay together in {currentTeam.name}."
+	title="Add a team"
+	description="Teams have their own projects, limits and members. Your current projects stay together in {currentTeam.name}."
 >
 	<form
 		method="post"
@@ -63,7 +63,7 @@
 		})}
 	>
 		<input type="hidden" name="teamId" value={currentTeam.id} />
-		<FormField label="Name of the current group" error={form.errors.currentName}>
+		<FormField label="Name of your current team" error={form.errors.currentName}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -75,7 +75,7 @@
 				/>
 			{/snippet}
 		</FormField>
-		<FormField label="Name of the new group" error={form.errors.newName}>
+		<FormField label="Name of the new team" error={form.errors.newName}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -90,7 +90,7 @@
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
 			<Button variant="outline" class="border-edge" onclick={close}>Cancel</Button>
-			<SubmitButton pending={form.pending}>Create group</SubmitButton>
+			<SubmitButton pending={form.pending}>Create team</SubmitButton>
 		</div>
 	</form>
 </EntityDialog>

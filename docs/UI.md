@@ -18,7 +18,7 @@ Flows, layout, fields and copy of the v1 console. `SPEC.md` decides behaviour, t
 
 - **showTeams false:** no team column, filter, usage dimension, role scope or limit source. Audit entries about teams are left out of the target filter. A limit left on the hidden level (set before the other teams were deleted) still applies, so it is shown as "Group {name}" and links to `/app/teams/[id]`.
 - **showProjects false:** no project column, filter, usage dimension, role scope or picker. The Projects page stays in the navigation. It is where a second project comes from.
-- **The first extra team:** Projects has a menu item "Group projects…". See 6.3. It avoids the word "team" until a second one exists.
+- **The first extra team:** Projects has the secondary button "Add team" (`teams.write`). See 6.3. It is the only mention of teams until a second one exists.
 
 ### 1.3 Permissions in the page
 
@@ -249,7 +249,7 @@ Question: how is this app doing, and who can use it? Primary action: "New token"
 
 Question: how is the organization divided? Primary action: "New team" (`teams.write`). The list exists only while `showTeams`; before that the route redirects to Projects.
 
-- **First extra team:** menu item "Group projects…" on Projects (`teams.write`). Dialog "Group projects": "Groups have their own limits and members. Your current projects stay together in {current name}." Fields "Name of the current group" (prefilled) and "Name of the new group". Button "Create group". Success opens Teams with the toast "{name} created. Groups are called teams from here on."
+- **First extra team:** button "Add team" on Projects (`teams.write`). Dialog "Add a team": "Teams have their own projects, limits and members. Your current projects stay together in {current name}." Fields "Name of your current team" (prefilled) and "Name of the new team". Button "Create team". Success opens Teams with the toast "{name} created. Teams are in the navigation from here on."
 - **Columns:** Name, Projects, Requests this month, Spend this month, Monthly budget. Default sort: name.
 - **Detail header:** name, Created. Menu: "Rename…", "Delete…". **Tabs:** "Projects" (default, table of 6.1 with "New project"), "Usage" (workbench without the team dimension), "Limits" (only when `limits` is not null), "Access".
 - **Only single projects visible:** the page shows those projects and "You see the projects you have access to." No budget, no limits.
@@ -432,7 +432,7 @@ Shared pieces. Owners create the file with these props first; users import it by
 | `tokens/token-create.svelte`              | B     | A       | `{ projects, defaults, inline?, oncreated }`; the form and the created view; posts to `/app/tokens?/create`                                                 |
 | `connect/connect-snippets.svelte`         | B     | A       | `{ baseUrl, models, aliases, token? }`; without `token` it shows `YOUR_TOKEN`                                                                               |
 | `projects/project-table.svelte`           | B     | C       | `{ projects, hideTeam? }`                                                                                                                                   |
-| `teams/group-projects-dialog.svelte`      | C     | B       | `{ open, currentTeam }`; posts to `/app/teams?/group`                                                                                                       |
+| `teams/first-team-dialog.svelte`          | C     | B       | `{ open, currentTeam }`; posts to `/app/teams?/group`                                                                                                       |
 | `limits/limits-editor.svelte`             | C     | B, C    | `{ level, limits, parents: { level, name, limits \| null }[], connections, models, spent?, unpriced?, readonly?, embedded? }`; field names of `parseLimits` |
 | `limits/limits-in-effect.svelte`          | C     | B, D    | `{ result: GatewayResult<EffectiveLimits>, connections, only?: 'budget' \| 'access' \| 'rate' }`                                                            |
 | `requests/request-list.svelte`            | D     | A, B    | `{ rows, showProjects, compact? }`; rows link to `/app/requests?request={requestId}`                                                                        |

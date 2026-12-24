@@ -227,7 +227,7 @@ Budgets are checked against recorded and reserved spend. One request may still e
 ### 4.2 Simple by default
 
 - First start creates one team and one project, both named "Default".
-- While only one team exists, the console shows no team anywhere. The same goes for projects.
+- While only one team exists, the console shows no team anywhere, except for the button "Add team" on Projects. Projects are hidden the same way.
 - "New token" needs a name and nothing else. Limits sit behind "Advanced".
 - The second project or team makes that level visible. No mode switch and no migration.
 
