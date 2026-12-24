@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Wordmark from '$lib/components/brand/wordmark.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
 	import { visibleSections, type NavAccess } from '$lib/nav';
@@ -36,13 +35,7 @@
 </script>
 
 {#snippet foot()}
-	<div class="mt-auto flex flex-col gap-1 px-3 pt-6 pb-3">
-		<p class="px-2.5 text-muted-foreground">
-			<StatusMark
-				status={gateway === 'ok' ? 'normal' : 'alarm'}
-				label={gateway === 'ok' ? 'Gateway running' : 'Gateway unreachable'}
-			/>
-		</p>
+	<div class="mt-auto px-3 pt-6 pb-3">
 		<AccountMenu {user} />
 	</div>
 {/snippet}

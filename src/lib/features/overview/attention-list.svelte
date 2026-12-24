@@ -32,7 +32,7 @@
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- built from fixed routes -->
 					<a
 						href={row.link.href}
-						class="inline-flex min-h-6 shrink-0 items-center font-medium text-primary underline-offset-4 hover:underline max-sm:pl-[1.125rem] pointer-coarse:min-h-11"
+						class="inline-flex min-h-6 shrink-0 items-center font-medium text-primary underline-offset-4 hover:underline max-sm:pl-5 pointer-coarse:min-h-11"
 					>
 						{row.link.label}
 					</a>

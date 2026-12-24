@@ -48,10 +48,10 @@
 	<h1 class="text-base font-semibold">
 		<StatusMark status={copy.status} label={title ?? copy.title} />
 	</h1>
-	<p class="mt-1 max-w-[60ch] pl-[1.125rem] text-muted-foreground">
+	<p class="mt-1 max-w-[60ch] pl-5 text-muted-foreground">
 		{description ?? copy.description}
 	</p>
 	{#if children}
-		<div class="mt-5 flex flex-wrap items-center gap-2 pl-[1.125rem]">{@render children()}</div>
+		<div class="mt-5 flex flex-wrap items-center gap-2 pl-5">{@render children()}</div>
 	{/if}
 </div>

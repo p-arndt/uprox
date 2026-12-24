@@ -26,12 +26,13 @@ Defined in `src/routes/layout.css`. Use the utility, never a hex value or a Tail
 | Ink, soft ink | `text-foreground`, `-muted-foreground`    | content; labels and secondary facts             |
 | Rule, edge    | `border`, `border-edge`                   | dividers; outline of a control (3:1)            |
 | Action        | `bg-primary`, `text-primary`              | primary button, focus, current page, usage bars |
-| Good          | `fill-good`                               | status mark only                                |
+| Good          | `text-good`                               | status mark only                                |
 | Attention     | `text-attention-ink`, `bg-attention-wash` | will become a problem                           |
 | Alarm         | `text-alarm`, `bg-alarm-wash`             | is a problem; destructive actions               |
 
 Amber and red mean attention and alarm, nowhere anything else. Every status has a shape and a word
-too (`StatusMark`): dot, triangle, square, ring, half ring.
+too (`StatusMark`): check, triangle, crossed circle, slashed circle, dashed circle, info. No coloured
+dots. The shell says nothing about a gateway that works; `GatewayNotice` appears when it does not.
 
 **Charts:** `--series-1` to `--series-8`, then `--series-other`. Assign in slot order, largest first:
 neighbours were validated for protan, deutan and tritan vision in both themes, and all have 3:1 on

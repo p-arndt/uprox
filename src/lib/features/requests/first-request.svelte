@@ -99,7 +99,7 @@
 				{@render view(entry)}
 			</p>
 			{#if entry.detail !== why.title}
-				<p class="pl-[1.125rem] break-words">{entry.detail || 'No reason was recorded.'}</p>
+				<p class="pl-5 break-words">{entry.detail || 'No reason was recorded.'}</p>
 			{/if}
 		{/if}
 		{#if stopped}

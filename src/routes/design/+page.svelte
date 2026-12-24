@@ -85,6 +85,7 @@
 					<StatusMark status="alarm" label="Over budget" />
 					<StatusMark status="off" label="Revoked" />
 					<StatusMark status="pending" label="Testing" />
+					<StatusMark status="info" label="Good to know" />
 				</div>
 			</Section>
 
