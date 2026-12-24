@@ -11,8 +11,8 @@
 
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 
 	let {

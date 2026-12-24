@@ -12,16 +12,16 @@ import {
 	isPermission,
 	ORGANIZATION,
 	type Scope
-} from '$lib/permissions';
-import { loadAccess, scopeOf, type Access, type Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { db, type Transaction } from '$lib/server/db';
-import { invitation, project, role, roleBinding, team, user } from '$lib/server/db/schema';
-import { organizationName, sendInvitationEmail } from '$lib/server/email';
-import { InputError, isId, requireId } from '$lib/server/input';
-import { lockProject } from '$lib/server/projects';
-import { EMAIL } from '$lib/server/settings';
-import { lockTeam } from '$lib/server/teams';
+} from '#lib/permissions.ts';
+import { loadAccess, scopeOf, type Access, type Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
+import { invitation, project, role, roleBinding, team, user } from '#lib/server/db/schema.ts';
+import { organizationName, sendInvitationEmail } from '#lib/server/email.ts';
+import { InputError, isId, requireId } from '#lib/server/input.ts';
+import { lockProject } from '#lib/server/projects.ts';
+import { EMAIL } from '#lib/server/settings.ts';
+import { lockTeam } from '#lib/server/teams.ts';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

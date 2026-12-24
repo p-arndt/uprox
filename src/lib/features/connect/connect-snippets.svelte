@@ -2,14 +2,14 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import CodeBlock from '$lib/components/data/code-block.svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { can } from '$lib/permissions';
+	import CodeBlock from '#lib/components/data/code-block.svelte';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { can } from '#lib/permissions.ts';
 	import { isClaudeModel, type AliasOption } from './models';
 	import { language } from './remembered-language.svelte';
 	import { CLAUDE_CODE, claudeCode, FORMATS, snippets, type ApiFormat } from './snippets';
@@ -101,8 +101,10 @@
 						variant="outline"
 						size="sm"
 						class="border-edge"
-						href={`${resolve('/app/connections')}?new=1`}>Connect a provider</Button
+						href={`${resolve('/app/connections')}?new=1`}
 					>
+						Connect a provider
+					</Button>
 				{/if}
 			{/snippet}
 		</Notice>

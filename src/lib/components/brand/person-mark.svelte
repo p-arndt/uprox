@@ -16,8 +16,10 @@
 <span
 	class="mark grid shrink-0 place-items-center rounded-full font-semibold uppercase select-none {className}"
 	style:--hue={colour.hue}
-	aria-hidden="true">{initials}</span
+	aria-hidden="true"
 >
+	{initials}
+</span>
 
 <style>
 	.mark {

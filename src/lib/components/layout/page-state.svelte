@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import StatusMark, { type Status } from '$lib/components/data/status-mark.svelte';
+	import StatusMark, { type Status } from '#lib/components/data/status-mark.svelte';
 
 	// What a page shows instead of its content when it cannot show it.
 	type Kind = 'error' | 'forbidden' | 'gateway' | 'not-found';

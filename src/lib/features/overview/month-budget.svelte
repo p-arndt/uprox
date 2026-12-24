@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { usageLevel } from '$lib/components/data/usage-level';
+	import { usageLevel } from '#lib/components/data/usage-level.ts';
 	import type { MonthSpend } from './overview.server';
 
 	let { month }: { month: MonthSpend } = $props();

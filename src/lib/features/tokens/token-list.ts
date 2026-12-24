@@ -1,6 +1,7 @@
 /** Filters and order of the token list, and how they travel in the URL. */
-import type { SelectOption } from '$lib/components/form/form-options';
-import type { Sort } from '$lib/components/data/data-table';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { SelectOption } from '#lib/components/form/form-options.ts';
+import type { Sort } from '#lib/components/data/data-table.ts';
 import type { TokenRow } from './tokens';
 
 export const STATUS_OPTIONS = [
@@ -30,7 +31,7 @@ export const NO_FILTER: Readonly<TokenFilter> = {
 	mine: false
 };
 
-export function parseTokenFilter(params: URLSearchParams): TokenFilter {
+export function parseTokenFilter(params: ReadonlyURLSearchParams): TokenFilter {
 	const status = STATUS_OPTIONS.find((o) => o.value === params.get('status'));
 	return {
 		q: params.get('q') ?? '',

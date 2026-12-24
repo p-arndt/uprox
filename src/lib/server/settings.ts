@@ -1,11 +1,11 @@
 /** The organization's limits and switches, stored in a single row. */
 import { eq } from 'drizzle-orm';
-import { ORGANIZATION } from '$lib/permissions';
-import type { Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { db, type Executor } from '$lib/server/db';
-import { settings } from '$lib/server/db/schema';
-import { InputError } from '$lib/server/input';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import type { Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { settings } from '#lib/server/db/schema.ts';
+import { InputError } from '#lib/server/input.ts';
 import {
 	changedFields,
 	limitChanges,
@@ -13,7 +13,7 @@ import {
 	NO_LIMITS,
 	type Limits,
 	type LimitsPatch
-} from '$lib/server/limits';
+} from '#lib/server/limits.ts';
 
 type SettingsRow = typeof settings.$inferSelect;
 

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import Money from '$lib/components/data/money.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { formatCount } from '$lib/format';
-	import { createTableState } from '$lib/state/table.svelte';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import Money from '#lib/components/data/money.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatCount } from '#lib/format.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
 	import { TOKENS, type SampleToken } from './sample';
 
 	let { rows = TOKENS, loading = false }: { rows?: SampleToken[]; loading?: boolean } = $props();

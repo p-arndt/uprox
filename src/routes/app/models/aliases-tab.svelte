@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { RowAction } from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import AliasForm from '$lib/features/aliases/alias-form.svelte';
-	import AliasTable from '$lib/features/aliases/alias-table.svelte';
-	import { isServed } from '$lib/features/aliases/alias-targets';
-	import { effectivePermissions } from '$lib/permissions';
-	import { requestFilterParams } from '$lib/request-view';
+	import type { RowAction } from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import AliasForm from '#lib/features/aliases/alias-form.svelte';
+	import AliasTable from '#lib/features/aliases/alias-table.svelte';
+	import { isServed } from '#lib/features/aliases/alias-targets.ts';
+	import { effectivePermissions } from '#lib/permissions.ts';
+	import { requestFilterParams } from '#lib/request-view.ts';
 	import type { PageData } from './$types';
 
 	let {
@@ -98,7 +98,7 @@
 			oncancel={close}
 			onsaved={async () => {
 				await close();
-				await invalidateAll();
+				await refreshAll();
 			}}
 		/>
 	{/key}

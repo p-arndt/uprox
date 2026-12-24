@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { ORGANIZATION } from '$lib/permissions';
-import { sweepBudgetAlerts } from '$lib/server/budget-alerts';
-import { db } from '$lib/server/db';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import { sweepBudgetAlerts } from '#lib/server/budget-alerts.ts';
+import { db } from '#lib/server/db/index.ts';
 import {
 	budgetAlertState,
 	project,
@@ -9,7 +9,7 @@ import {
 	spendCounter,
 	team,
 	token
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { person, seedHierarchy, type Hierarchy } from '../setup/console';
 
@@ -19,7 +19,7 @@ const mail = vi.hoisted(() => ({
 		(data: { to: string[]; subject: string; window: string; level: string }) => Promise<boolean>
 	>()
 }));
-vi.mock('$lib/server/email', () => ({
+vi.mock('#lib/server/email.ts', () => ({
 	organizationName: () => 'uprox',
 	smtpConfigured: () => mail.configured,
 	sendBudgetAlertEmail: mail.send

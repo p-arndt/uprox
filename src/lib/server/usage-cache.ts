@@ -15,9 +15,9 @@
  * Pending promises are cached, so concurrent requests for the same key share
  * one query; a rejected load is evicted so the next request retries.
  */
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageFilter } from '$lib/features/usage/group';
-import { visibilityKey, type Visibility } from '$lib/server/visibility';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageFilter } from '#lib/features/usage/group.ts';
+import { visibilityKey, type Visibility } from '#lib/server/visibility.ts';
 
 export const CLOSED_WINDOW_TTL_MS = 10 * 60_000;
 export const ROLLING_WINDOW_TTL_MS = 30_000;

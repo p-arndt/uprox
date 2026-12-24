@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { formatCost } from '$lib/features/requests/money';
-	import { COMPOSITION_REST_KEY, compositionBars } from '$lib/features/usage/composition';
-	import { projectColours } from '$lib/components/brand/project-colours';
-	import { dimensionLabel } from '$lib/features/usage/group';
-	import type { UsageDonutPanel } from '$lib/features/usage/types';
-	import { formatPct } from '$lib/format';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import { COMPOSITION_REST_KEY, compositionBars } from '#lib/features/usage/composition.ts';
+	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import { dimensionLabel } from '#lib/features/usage/group.ts';
+	import type { UsageDonutPanel } from '#lib/features/usage/types.ts';
+	import { formatPct } from '#lib/format.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
@@ -29,8 +29,8 @@
 {:else}
 	<div class="grid gap-x-12 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
 		{#each lists as list (list.dim)}
-			{@const marks = projectColours(
-				list.bars.filter((b) => b.key !== COMPOSITION_REST_KEY).map((b) => b.label)
+			{const marks = $derived(
+				projectColours(list.bars.filter((b) => b.key !== COMPOSITION_REST_KEY).map((b) => b.label))
 			)}
 			<section aria-labelledby="composition-{list.dim}" class="min-w-0">
 				<h3 id="composition-{list.dim}" class="mb-3 font-medium">

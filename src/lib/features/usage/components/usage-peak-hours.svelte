@@ -4,18 +4,18 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
-	import StatLine, { type Stat } from '$lib/components/data/stat-line.svelte';
-	import { formatMetric, type UsageMetric } from '$lib/features/usage/metric';
+	import { refreshAll } from '$app/navigation';
+	import StatLine, { type Stat } from '#lib/components/data/stat-line.svelte';
+	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
 	import {
 		hourSpan,
 		TIME_ZONE_COOKIE,
 		WEEKDAYS,
 		weekGrid,
 		weekPeaks
-	} from '$lib/features/usage/rhythm';
-	import type { UsageRhythm, UsageWindow } from '$lib/features/usage/types';
-	import { formatCount, formatPct } from '$lib/format';
+	} from '#lib/features/usage/rhythm.ts';
+	import type { UsageRhythm, UsageWindow } from '#lib/features/usage/types.ts';
+	import { formatCount, formatPct } from '#lib/format.ts';
 
 	let {
 		rhythm,
@@ -84,7 +84,7 @@
 		const cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(zone)}`;
 		if (!zone || zone === rhythm.timeZone || document.cookie.split('; ').includes(cookie)) return;
 		document.cookie = `${cookie}; path=/; max-age=${YEAR}; samesite=lax`;
-		void invalidateAll();
+		void refreshAll();
 	});
 </script>
 
@@ -120,9 +120,9 @@
 				<th class="w-9 sm:w-24"><span class="sr-only">Weekday</span></th>
 				{#each HOURS as hour (hour)}
 					<th scope="col" class="h-5 overflow-visible p-0 text-left font-normal whitespace-nowrap">
-						<span class={hour % 6 === 0 ? '' : 'sr-only'}
-							>{hour}<span class="max-sm:sr-only">:00</span></span
-						>
+						<span class={hour % 6 === 0 ? '' : 'sr-only'}>
+							{hour}<span class="max-sm:sr-only">:00</span>
+						</span>
 					</th>
 				{/each}
 			</tr>

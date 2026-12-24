@@ -11,10 +11,10 @@ import {
 	type Binding,
 	type Permission,
 	type Scope
-} from '$lib/permissions';
-import { db, type Executor } from '$lib/server/db';
-import { project, role, roleBinding } from '$lib/server/db/schema';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/permissions.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { project, role, roleBinding } from '#lib/server/db/schema.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 export class Access {
 	constructor(

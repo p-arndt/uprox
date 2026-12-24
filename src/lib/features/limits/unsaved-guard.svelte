@@ -6,7 +6,7 @@
 
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 
 	let { dirty }: { dirty: boolean } = $props();
 
@@ -15,6 +15,8 @@
 	let resume: (() => Promise<void> | void) | null = null;
 
 	beforeNavigate((navigation) => {
+		// only the address changes, the form stays
+		if (navigation.shallow && navigation.type === 'goto') return;
 		if (!dirty || leaving) return;
 		navigation.cancel();
 		// closing the tab shows the browser's own question
@@ -50,16 +52,17 @@
 		}}
 	>
 		<AlertDialog.Header class="place-items-start text-left">
-			<AlertDialog.Title class="text-base font-semibold">Discard unsaved changes?</AlertDialog.Title
-			>
+			<AlertDialog.Title class="text-base font-semibold">
+				Discard unsaved changes?
+			</AlertDialog.Title>
 			<AlertDialog.Description class="text-sm">
 				Your changes on this page have not been saved.
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<div class="flex flex-wrap justify-end gap-2">
-			<AlertDialog.Cancel type="button" class="border-edge" bind:ref={keep}
-				>Keep editing</AlertDialog.Cancel
-			>
+			<AlertDialog.Cancel type="button" class="border-edge" bind:ref={keep}>
+				Keep editing
+			</AlertDialog.Cancel>
 			<AlertDialog.Action onclick={discard}>Discard</AlertDialog.Action>
 		</div>
 	</AlertDialog.Content>

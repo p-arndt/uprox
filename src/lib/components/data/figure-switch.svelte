@@ -37,8 +37,8 @@
      smaller than the large size, and the page below would move up and down. -->
 <div role="group" aria-label="Figure in the chart" class="flex gap-x-6 sm:gap-x-10">
 	{#each figures as figure (figure.key)}
-		{@const active = selected === figure.key}
-		{@const [units, cents] = partsOf(figure.value)}
+		{const active = $derived(selected === figure.key)}
+		{const [units, cents] = $derived(partsOf(figure.value))}
 		<button
 			type="button"
 			aria-pressed={active}
@@ -56,8 +56,10 @@
 							? 'text-attention-ink'
 							: 'text-muted-foreground'} {active ? '' : 'max-xl:hidden'} {comparable
 							? ''
-							: 'invisible'}">{figure.change}</span
+							: 'invisible'}"
 					>
+						{figure.change}
+					</span>
 				{/if}
 			</span>
 			<span
@@ -68,8 +70,10 @@
 				<span class="invisible col-start-1 row-start-1" aria-hidden="true">{figure.widest}</span>
 				<span class="col-start-1 row-start-1">
 					{units}{#if cents}<span
-							class="transition-opacity duration-300 {active ? 'opacity-50' : ''}">.{cents}</span
-						>{/if}
+							class="transition-opacity duration-300 {active ? 'opacity-50' : ''}"
+						>
+							.{cents}
+						</span>{/if}
 				</span>
 			</span>
 			<span

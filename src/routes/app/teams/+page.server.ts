@@ -1,12 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { organizationParent, teamRows } from '$lib/features/teams/team-data.server';
-import { parseTeamSort } from '$lib/features/teams/team-list';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { actionFailure, InputError, slugFor } from '$lib/server/input';
-import { parseLimits } from '$lib/server/limits';
-import { createTeam, hierarchy, updateTeam } from '$lib/server/teams';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { organizationParent, teamRows } from '#lib/features/teams/team-data.server.ts';
+import { parseTeamSort } from '#lib/features/teams/team-list.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { actionFailure, InputError, slugFor } from '#lib/server/input.ts';
+import { parseLimits } from '#lib/server/limits.ts';
+import { createTeam, hierarchy, updateTeam } from '#lib/server/teams.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

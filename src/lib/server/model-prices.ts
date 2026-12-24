@@ -1,5 +1,5 @@
 /** The built-in price list and the arithmetic that turns token counts into a cost. */
-import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '$lib/features/pricing/pricing';
+import { LONG_CONTEXT_MIN_PROMPT_TOKENS } from '#lib/features/pricing/pricing.ts';
 
 /**
  * Built-in per-model token prices in USD per 1M tokens. These are no longer

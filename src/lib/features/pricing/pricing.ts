@@ -1,5 +1,5 @@
 /** Client-side pricing rules of the Models page. */
-import type { EffectiveModelPrice } from '$lib/server/pricing';
+import type { EffectiveModelPrice } from '#lib/server/pricing.ts';
 
 /**
  * Prompt size at which a request flips to a model's long-context rate card.

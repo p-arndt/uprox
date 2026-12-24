@@ -1,16 +1,16 @@
 <script lang="ts">
-	import QuietChoice from '$lib/components/form/quiet-choice.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { CHART_TYPES, type ChartType } from '$lib/features/usage/chart-type';
+	import QuietChoice from '#lib/components/form/quiet-choice.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { CHART_TYPES, type ChartType } from '#lib/features/usage/chart-type.ts';
 	import {
 		dimensionLabel,
 		isDerivedDimension,
 		type UsageDimension
-	} from '$lib/features/usage/group';
-	import { metricValue, type UsageMetric } from '$lib/features/usage/metric';
-	import { BUCKET_OPTIONS } from '$lib/features/usage/range';
-	import { bucketLabel } from '$lib/features/usage/chart-math';
-	import type { GroupedSeriesResult, UsageTotals } from '$lib/features/usage/types';
+	} from '#lib/features/usage/group.ts';
+	import { metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
+	import { BUCKET_OPTIONS } from '#lib/features/usage/range.ts';
+	import { bucketLabel } from '#lib/features/usage/chart-math.ts';
+	import type { GroupedSeriesResult, UsageTotals } from '#lib/features/usage/types.ts';
 	import UsageHeadline from './usage-headline.svelte';
 	import UsageChart from './usage-chart.svelte';
 	import UsageLegend from './usage-legend.svelte';

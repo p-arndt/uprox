@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseAuditView, sinceOf, typeOptions } from '$lib/features/audit/audit-filter';
-import { auditDetails, auditSentence } from '$lib/features/audit/audit-text';
+import { parseAuditView, sinceOf, typeOptions } from '#lib/features/audit/audit-filter.ts';
+import { auditDetails, auditSentence } from '#lib/features/audit/audit-text.ts';
 
 describe('audit filter', () => {
 	it('drops values it does not know', () => {

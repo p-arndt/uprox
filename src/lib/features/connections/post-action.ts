@@ -1,5 +1,4 @@
-import { deserialize } from '$app/forms';
-import type { ActionResult } from '@sveltejs/kit';
+import { deserialize, type ActionResult } from '$app/forms';
 
 /**
  * Posts to a form action without a form, for steps that follow each other, such
@@ -22,7 +21,10 @@ export async function postAction(
 		});
 		return deserialize(await response.text());
 	} catch {
-		return { type: 'error', error: { message: 'The server did not answer. Try again.' } };
+		return {
+			type: 'error',
+			error: { status: 503, message: 'The server did not answer. Try again.' }
+		};
 	}
 }
 

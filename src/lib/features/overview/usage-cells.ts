@@ -1,5 +1,5 @@
 /** The traffic of the overview, small enough to be cut by model and project in the browser. */
-import { NULL_VALUE, OTHERS_KEY } from '$lib/features/usage/group';
+import { NULL_VALUE, OTHERS_KEY } from '#lib/features/usage/group.ts';
 
 export const METRICS = ['Spend', 'Requests', 'Failed'] as const;
 export type Metric = (typeof METRICS)[number];

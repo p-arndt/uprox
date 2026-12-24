@@ -1,5 +1,5 @@
 <script lang="ts" generics="V extends string">
-	import * as ToggleGroup from '$lib/components/ui/toggle-group/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 
 	// One of a few choices, all visible. Longer lists go into a SelectField.
 	let {

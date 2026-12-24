@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let {
 		open = $bindable(),

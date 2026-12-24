@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { can } from '$lib/permissions';
+	import { can } from '#lib/permissions.ts';
 	import {
 		NULL_VALUE,
 		OTHERS_KEY,
 		valueLabel,
 		type UsageDimension
-	} from '$lib/features/usage/group';
+	} from '#lib/features/usage/group.ts';
 
 	let { dim, value, label }: { dim: UsageDimension; value: string; label: string } = $props();
 
@@ -27,9 +27,9 @@
 
 {#if href}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
-	<a {href} class="min-w-0 truncate font-medium underline-offset-4 hover:underline" title={name}
-		>{name}</a
-	>
+	<a {href} class="min-w-0 truncate font-medium underline-offset-4 hover:underline" title={name}>
+		{name}
+	</a>
 {:else}
 	<span
 		class="min-w-0 truncate font-medium {dim === 'model' && real ? 'font-mono' : ''}"

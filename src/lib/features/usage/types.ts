@@ -1,6 +1,6 @@
 /**
  * Client-facing result shapes of the cost-analysis queries. They live outside
- * `$lib/server` so components and pages can type their props without reaching
+ * `#lib/server` so components and pages can type their props without reaching
  * into server modules; the query modules import (and re-export) them from here.
  */
 import type {
@@ -8,11 +8,11 @@ import type {
 	ResolvedRangeKey,
 	SeriesBucket,
 	UsageRangeOption
-} from '$lib/features/usage/range';
-import type { UsageDimension, UsageFilter, UsageFilterOptions } from '$lib/features/usage/group';
+} from '#lib/features/usage/range.ts';
+import type { UsageDimension, UsageFilter, UsageFilterOptions } from '#lib/features/usage/group.ts';
 import type { TokenMeterBreakdown } from './meter-types';
 
-export type { UsageFilterOption, UsageFilterOptions } from '$lib/features/usage/group';
+export type { UsageFilterOption, UsageFilterOptions } from '#lib/features/usage/group.ts';
 
 export interface UsageTotals {
 	requests: number;

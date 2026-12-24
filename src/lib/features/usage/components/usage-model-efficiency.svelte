@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import { formatCost } from '$lib/features/requests/money';
-	import type { ModelEfficiency } from '$lib/features/usage/types';
-	import { formatDuration, formatPct } from '$lib/format';
-	import { createTableState } from '$lib/state/table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import type { ModelEfficiency } from '#lib/features/usage/types.ts';
+	import { formatDuration, formatPct } from '#lib/format.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
 
 	let { rows }: { rows: ModelEfficiency[] } = $props();
 

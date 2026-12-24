@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import { formatCost } from '$lib/features/requests/money';
-	import { projectColours } from '$lib/components/brand/project-colours';
-	import { dimensionLabel, type UsageDimension } from '$lib/features/usage/group';
-	import type { UsageMover } from '$lib/features/usage/types';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import { dimensionLabel, type UsageDimension } from '#lib/features/usage/group.ts';
+	import type { UsageMover } from '#lib/features/usage/types.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
@@ -48,7 +48,7 @@
 {/snippet}
 <!-- Direction is the side of the middle line, not a colour: a rise is not an error. -->
 {#snippet bar(m: UsageMover)}
-	{@const width = largest > 0 ? (Math.abs(m.deltaUsd) / largest) * 50 : 0}
+	{const width = $derived(largest > 0 ? (Math.abs(m.deltaUsd) / largest) * 50 : 0)}
 	<span class="relative block h-4" aria-hidden="true">
 		<span class="absolute inset-y-0 left-1/2 w-px bg-edge"></span>
 		<span

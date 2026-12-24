@@ -1,27 +1,28 @@
 <script lang="ts">
+	import type { ReadonlyURL } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
-	import LoadMore from '$lib/components/data/load-more.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import * as Sheet from '$lib/components/ui/sheet/index.js';
-	import { Switch } from '$lib/components/ui/switch/index.js';
-	import { appendPage, countNew, mergeFresh } from '$lib/features/requests/feed';
-	import { fetchRequestPage } from '$lib/features/requests/fetch-page';
-	import { startPolling } from '$lib/features/requests/poller';
-	import RequestDetail from '$lib/features/requests/request-detail.svelte';
-	import RequestFilters from '$lib/features/requests/request-filters.svelte';
-	import RequestList from '$lib/features/requests/request-list.svelte';
-	import type { RequestEntry, RequestPage } from '$lib/features/requests/types';
-	import { latest } from '$lib/features/usage/view.svelte';
-	import { can } from '$lib/permissions';
-	import { requestFilterParams, type RequestFilter } from '$lib/request-view';
+	import LoadMore from '#lib/components/data/load-more.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import { appendPage, countNew, mergeFresh } from '#lib/features/requests/feed.ts';
+	import { fetchRequestPage } from '#lib/features/requests/fetch-page.ts';
+	import { startPolling } from '#lib/features/requests/poller.ts';
+	import RequestDetail from '#lib/features/requests/request-detail.svelte';
+	import RequestFilters from '#lib/features/requests/request-filters.svelte';
+	import RequestList from '#lib/features/requests/request-list.svelte';
+	import type { RequestEntry, RequestPage } from '#lib/features/requests/types.ts';
+	import { latest } from '#lib/features/usage/view.svelte.ts';
+	import { can } from '#lib/permissions.ts';
+	import { requestFilterParams, type RequestFilter } from '#lib/request-view.ts';
 	import X from '@lucide/svelte/icons/x';
 
 	let { data } = $props();
@@ -57,7 +58,7 @@
 			listParams(navigating.to.url) !== listParams(page.url)
 	);
 
-	function listParams(url: URL): string {
+	function listParams(url: Pick<ReadonlyURL, 'searchParams'>): string {
 		return [...url.searchParams]
 			.filter(([key]) => key !== 'request' && key !== 'live')
 			.sort()
@@ -74,9 +75,9 @@
 		return `${resolve('/app/requests')}${params.size ? `?${params}` : ''}`;
 	}
 
-	function go(change: Parameters<typeof href>[0], replaceState = true) {
+	function go(change: Parameters<typeof href>[0], replace = true) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- href() resolves the path
-		return goto(href(change), { replaceState, keepFocus: true, noScroll: true });
+		return goto(href(change), { replace, reset: false });
 	}
 
 	/* ---------- list ---------- */

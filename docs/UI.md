@@ -430,7 +430,7 @@ Shared pieces. Owners create the file with these props first; users import it by
 
 | Piece (path below `src/lib/features/`)    | Owner | Used by | Props and contract                                                                                                                                          |
 | ----------------------------------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout data (`R/app/+layout.server.ts`)   | A     | all     | `{ version, user, bindings, showTeams, showProjects, gatewayUrl }`; pages test with `can()` from `$lib/permissions`                                         |
+| Layout data (`R/app/+layout.server.ts`)   | A     | all     | `{ version, user, bindings, showTeams, showProjects, gatewayUrl }`; pages test with `can()` from `#lib/permissions.ts`                                      |
 | `members/access-list.svelte`              | A     | B, C    | `{ scope, members, invitations, roles }`; posts to `/app/members?/setBinding`, `?/removeBinding`, `?/invite`                                                |
 | `tokens/token-create.svelte`              | B     | A       | `{ projects, defaults, inline?, oncreated }`; the form and the created view; posts to `/app/tokens?/create`                                                 |
 | `connect/connect-snippets.svelte`         | B     | A       | `{ baseUrl, models, aliases, token? }`; without `token` it shows `YOUR_TOKEN`                                                                               |

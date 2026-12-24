@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import * as Command from '$lib/components/ui/command/index.js';
-	import type { NavItem, NavSection } from '$lib/nav';
+	import * as Command from '#lib/components/ui/command/index.js';
+	import type { NavItem, NavSection } from '#lib/nav.ts';
 
 	let { open = $bindable(false), sections }: { open?: boolean; sections: NavSection[] } = $props();
 
@@ -28,8 +28,8 @@
 			<Command.Group heading={section.label}>
 				{#each section.items as item (item.href)}
 					<Command.Item value={item.label} onSelect={() => go(item)}>
-						<item.icon class="text-muted-foreground" aria-hidden="true" />{item.label}</Command.Item
-					>
+						<item.icon class="text-muted-foreground" aria-hidden="true" />{item.label}
+					</Command.Item>
 				{/each}
 			</Command.Group>
 		{/each}

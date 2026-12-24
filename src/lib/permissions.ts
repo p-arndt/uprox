@@ -2,7 +2,7 @@
  * The permission model: what exists, which roles hold it, and the one function
  * that decides. Pure and client-safe, so a page can hide a control with the same
  * rule the server enforces. Hiding is cosmetic: every server function checks
- * again (see $lib/server/access).
+ * again (see #lib/server/access).
  */
 
 export const PERMISSIONS = [

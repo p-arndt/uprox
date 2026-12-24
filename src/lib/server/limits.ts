@@ -1,15 +1,15 @@
 /**
  * The limit fields organization, team, project and token share: parsing,
  * validation and the permission to change them. How the levels combine is decided
- * by the gateway alone (see $lib/server/gateway-client).
+ * by the gateway alone (see #lib/server/gateway-client).
  */
 import { inArray } from 'drizzle-orm';
-import { modelPatternsError } from '$lib/model-patterns';
-import type { Scope } from '$lib/permissions';
-import type { Actor } from '$lib/server/access';
-import type { Transaction } from '$lib/server/db';
-import { providerConnection, type settings } from '$lib/server/db/schema';
-import { InputError, isId } from '$lib/server/input';
+import { modelPatternsError } from '#lib/model-patterns.ts';
+import type { Scope } from '#lib/permissions.ts';
+import type { Actor } from '#lib/server/access.ts';
+import type { Transaction } from '#lib/server/db/index.ts';
+import { providerConnection, type settings } from '#lib/server/db/schema.ts';
+import { InputError, isId } from '#lib/server/input.ts';
 
 export interface Limits {
 	/** connection ids; null = unrestricted, empty = none */

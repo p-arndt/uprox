@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import AttentionList from './attention-list.svelte';
 	import LatestRequests from './latest-requests.svelte';
 	import type { loadOverview } from './overview.server';
@@ -34,14 +34,15 @@
 						href={rangeHref(range)}
 						aria-current={overview.range === range.key ? 'true' : undefined}
 						aria-label={range.label}
-						data-sveltekit-noscroll
-						data-sveltekit-keepfocus
+						data-sveltekit-reset={false}
 						data-sveltekit-replacestate
 						class="flex h-8 min-w-10 items-center justify-center rounded-lg px-2 font-medium tabular-nums pointer-coarse:h-11 {overview.range ===
 						range.key
 							? 'bg-muted text-foreground'
-							: 'text-muted-foreground hover:text-foreground'}">{range.key}</a
+							: 'text-muted-foreground hover:text-foreground'}"
 					>
+						{range.key}
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/each}
 			</nav>
@@ -66,8 +67,9 @@
 			<a
 				href={resolve('/app/requests')}
 				class="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
-				>All requests</a
 			>
+				All requests
+			</a>
 		</div>
 		<Panel name="the latest requests" source={overview.latest}>
 			{#snippet loading()}<div class="min-h-[28rem]"><SkeletonLines lines={7} /></div>{/snippet}

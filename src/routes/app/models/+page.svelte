@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { actionProblem, postAction } from '$lib/features/connections/post-action';
-	import PriceForm from '$lib/features/pricing/price-form.svelte';
-	import { can } from '$lib/permissions';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { actionProblem, postAction } from '#lib/features/connections/post-action.ts';
+	import PriceForm from '#lib/features/pricing/price-form.svelte';
+	import { can } from '#lib/permissions.ts';
 	import AliasesTab from './aliases-tab.svelte';
 	import ModelsTab from './models-tab.svelte';
 	import { ALL_CLEARED, withParams } from './url';
@@ -37,7 +37,7 @@
 
 	function set(changes: Record<string, string | null>) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefWith resolves the path
-		return goto(hrefWith(changes), { replaceState: true, keepFocus: true, noScroll: true });
+		return goto(hrefWith(changes), { replace: true, reset: false });
 	}
 
 	function editPrice(model: string) {
@@ -56,9 +56,9 @@
 		panelModel = null;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefWith resolves the path
 		await goto(hrefWith({ price: null, model: back }), {
-			replaceState: true,
-			noScroll: true,
-			invalidateAll: true
+			replace: true,
+			reset: false,
+			refreshAll: true
 		});
 		if (!back) toast(`Price of ${model} saved`);
 	}
@@ -74,7 +74,7 @@
 			return;
 		}
 		const count = Number(result.data?.count ?? 0);
-		await invalidateAll();
+		await refreshAll();
 		toast(`Prices updated, ${count.toLocaleString('en-US')} models.`);
 	}
 </script>

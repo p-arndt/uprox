@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCount, formatCountCompact } from '$lib/format';
+	import { formatCount, formatCountCompact } from '#lib/format.ts';
 
 	let {
 		value,
@@ -16,13 +16,13 @@
 </script>
 
 {#if value == null}
-	<span class="text-muted-foreground"
-		><span aria-hidden="true">–</span><span class="sr-only">Not available</span></span
-	>
+	<span class="text-muted-foreground">
+		<span aria-hidden="true">–</span><span class="sr-only">Not available</span>
+	</span>
 {:else}
-	<span class="tabular-nums" title={compact ? formatCount(value) : undefined}
-		>{compact ? formatCountCompact(value) : formatCount(value)}{unit
+	<span class="tabular-nums" title={compact ? formatCount(value) : undefined}>
+		{compact ? formatCountCompact(value) : formatCount(value)}{unit
 			? ` ${unit[value === 1 ? 0 : 1]}`
-			: ''}</span
-	>
+			: ''}
+	</span>
 {/if}

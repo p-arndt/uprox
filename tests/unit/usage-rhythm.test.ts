@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hourSpan, weekGrid, weekPeaks } from '$lib/features/usage/rhythm';
-import { parseTimeZone } from '$lib/server/time-zone';
+import { hourSpan, weekGrid, weekPeaks } from '#lib/features/usage/rhythm.ts';
+import { parseTimeZone } from '#lib/server/time-zone.ts';
 
 const cell = (weekday: number, hour: number, requests: number) => ({
 	weekday,

@@ -167,7 +167,7 @@ export const modelAlias = pgTable(
 	(t) => [check('model_alias_targets_check', sql`cardinality(${t.targets}) > 0`)]
 );
 
-/** A named set of permissions; see $lib/permissions for the catalogue. */
+/** A named set of permissions; see #lib/permissions for the catalogue. */
 export const role = pgTable('role', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	/** stable identifier: owner, admin, developer, viewer */

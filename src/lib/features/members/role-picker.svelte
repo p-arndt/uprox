@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as RadioGroup from '$lib/components/ui/radio-group/index.js';
-	import type { RoleView } from '$lib/server/members';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import type { RoleView } from '#lib/server/members.ts';
 
 	let {
 		value = $bindable(''),

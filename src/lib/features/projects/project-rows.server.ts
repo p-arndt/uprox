@@ -1,9 +1,9 @@
 /** Projects with this month's traffic and budget, for the project table. */
-import { resolveUsageRange } from '$lib/features/usage/range';
-import type { Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { listProjects } from '$lib/server/projects';
-import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
+import { resolveUsageRange } from '#lib/features/usage/range.ts';
+import type { Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { orgUsageByDimension } from '#lib/server/usage-queries/by-dimension.ts';
 import type { ProjectRow } from './projects';
 
 export async function projectRows(

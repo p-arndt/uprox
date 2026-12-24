@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import X from '@lucide/svelte/icons/x';
-	import { BRAND_LABELS, brandOf } from '$lib/components/brand/model-brand';
-	import { byBrand, modelColours } from '$lib/components/brand/model-colours';
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import { projectColours, projectFill } from '$lib/components/brand/project-colours';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import QuietChoice from '$lib/components/form/quiet-choice.svelte';
-	import { OTHERS_COLOR } from '$lib/features/usage/colors';
-	import { formatCount } from '$lib/format';
+	import { BRAND_LABELS, brandOf } from '#lib/components/brand/model-brand.ts';
+	import { byBrand, modelColours } from '#lib/components/brand/model-colours.ts';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import { projectColours, projectFill } from '#lib/components/brand/project-colours.ts';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import QuietChoice from '#lib/components/form/quiet-choice.svelte';
+	import { OTHERS_COLOR } from '#lib/features/usage/colors.ts';
+	import { formatCount } from '#lib/format.ts';
 	import MonthBudget from './month-budget.svelte';
 	import type { OverviewFigures } from './overview.server';
 	import Ranking from './ranking.svelte';
@@ -166,7 +166,7 @@
 	{:else if isRest(key)}
 		<ModelMark model={null} class={size} />
 	{:else}
-		{@const label = labels.second.get(key) ?? key}
+		{const label = $derived(labels.second.get(key) ?? key)}
 		<ProjectMark name={label} colour={ofSeconds.get(label)} class={size} />
 	{/if}
 {/snippet}
@@ -181,8 +181,9 @@
 					<a
 						href={detailHref(s)}
 						class="truncate font-medium text-primary underline-offset-4 hover:underline"
-						>{nameOf(s)}</a
 					>
+						{nameOf(s)}
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{:else}
 					<span class="truncate">{nameOf(s)}</span>
@@ -227,10 +228,10 @@
 					onclick={() => (selection = null)}
 					class="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 font-medium hover:bg-muted pointer-coarse:h-11"
 				>
-					<span class="truncate"
-						><span class="text-muted-foreground max-sm:hidden">Showing only</span>
-						{nameOf(selection)}</span
-					>
+					<span class="truncate">
+						<span class="text-muted-foreground max-sm:hidden">Showing only</span>
+						{nameOf(selection)}
+					</span>
 					<X class="size-4 shrink-0" aria-label="Show everything" />
 				</button>
 			{/if}

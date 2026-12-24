@@ -1,9 +1,9 @@
 <script lang="ts">
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { rangePhrase, USAGE_RANGES, widerRanges } from '$lib/features/usage/range';
-	import type { UsageAnalysis } from '$lib/features/usage/types';
-	import type { UsageView } from '$lib/features/usage/view.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { rangePhrase, USAGE_RANGES, widerRanges } from '#lib/features/usage/range.ts';
+	import type { UsageAnalysis } from '#lib/features/usage/types.ts';
+	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 
 	let { analysis, view }: { analysis: UsageAnalysis; view: UsageView } = $props();
 
@@ -36,7 +36,7 @@
 						href={view.hrefWith({ range: range.key })}
 						variant="outline"
 						class="border-edge"
-						data-sveltekit-noscroll
+						data-sveltekit-reset={false}
 						data-sveltekit-replacestate
 					>
 						Show {range.label}

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { BudgetStatus } from '$lib/features/budget/budget';
-	import UsageWorkbench from '$lib/features/usage/components/usage-workbench.svelte';
-	import type { Streamed, UsageAnalysis } from '$lib/features/usage/types';
-	import { createUsageView } from '$lib/features/usage/view.svelte';
+	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
+	import type { Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
+	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
 
 	let {
 		teamId,

@@ -1,25 +1,25 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		defaultDir,
 		parseModelView,
 		SORT_KEYS,
 		visibleModels,
 		type ModelRow
-	} from '$lib/features/pricing/catalog';
-	import ModelFilters from '$lib/features/pricing/model-filters.svelte';
-	import ModelPanel from '$lib/features/pricing/model-panel.svelte';
-	import ModelTable from '$lib/features/pricing/model-table.svelte';
-	import { formatRate, priceAfterReset } from '$lib/features/pricing/pricing';
-	import UnpricedNotice from '$lib/features/pricing/unpriced-notice.svelte';
+	} from '#lib/features/pricing/catalog.ts';
+	import ModelFilters from '#lib/features/pricing/model-filters.svelte';
+	import ModelPanel from '#lib/features/pricing/model-panel.svelte';
+	import ModelTable from '#lib/features/pricing/model-table.svelte';
+	import { formatRate, priceAfterReset } from '#lib/features/pricing/pricing.ts';
+	import UnpricedNotice from '#lib/features/pricing/unpriced-notice.svelte';
 	import type { PageData } from './$types';
 
 	let {
@@ -135,12 +135,7 @@
 		<Notice title="The gateway is not answering, so it is unknown which models are available.">
 			{data.gatewayProblem}
 			{#snippet action()}
-				<Button
-					variant="outline"
-					size="sm"
-					class="border-edge"
-					onclick={() => void invalidateAll()}
-				>
+				<Button variant="outline" size="sm" class="border-edge" onclick={() => void refreshAll()}>
 					Try again
 				</Button>
 			{/snippet}

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { nextSort, parseSort, sortParams } from '$lib/features/projects/list-url';
-import { filterProjects, sortProjects, type ProjectRow } from '$lib/features/projects/projects';
+import { nextSort, parseSort, sortParams } from '#lib/features/projects/list-url.ts';
+import { filterProjects, sortProjects, type ProjectRow } from '#lib/features/projects/projects.ts';
 import {
 	filterTokens,
 	NO_FILTER,
 	parseTokenFilter,
 	sortTokens,
 	tokenFilterParams
-} from '$lib/features/tokens/token-list';
-import { expiresSoon, nameList, type TokenRow } from '$lib/features/tokens/tokens';
+} from '#lib/features/tokens/token-list.ts';
+import { expiresSoon, nameList, type TokenRow } from '#lib/features/tokens/tokens.ts';
 
 const token = (name: string, over: Partial<TokenRow> = {}): TokenRow => ({
 	id: name,

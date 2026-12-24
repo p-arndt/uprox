@@ -2,14 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const env = vi.hoisted(() => ({}) as Record<string, string | undefined>);
 const publicEnv = vi.hoisted(() => ({}) as Record<string, string | undefined>);
-vi.mock('$env/dynamic/private', () => ({ env }));
-vi.mock('$env/dynamic/public', () => ({ env: publicEnv }));
+vi.mock('$app/env/private', () => ({
+	get ORIGIN() {
+		return env.ORIGIN;
+	},
+	get INTERNAL_SECRET() {
+		return env.INTERNAL_SECRET;
+	},
+	get GATEWAY_INTERNAL_URL() {
+		return env.GATEWAY_INTERNAL_URL;
+	}
+}));
+vi.mock('$app/env/public', () => ({
+	get PUBLIC_GATEWAY_URL() {
+		return publicEnv.PUBLIC_GATEWAY_URL;
+	}
+}));
 
 import {
 	publicGatewayUrl,
 	testGatewayConnection,
 	tokenEffectiveLimits
-} from '$lib/server/gateway-client';
+} from '#lib/server/gateway-client.ts';
 
 const fetchMock = vi.fn<typeof fetch>();
 

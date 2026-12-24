@@ -1,7 +1,7 @@
 /** What on the overview needs someone to act, worst first. */
-import type { BudgetWarning } from '$lib/features/budget/budget';
-import { teamNoun } from '$lib/features/members/places';
-import { formatCount, formatUsd } from '$lib/format';
+import type { BudgetWarning } from '#lib/features/budget/budget.ts';
+import { teamNoun } from '#lib/features/members/places.ts';
+import { formatCount, formatUsd } from '#lib/format.ts';
 import { resetLabel } from './month';
 
 export interface AttentionRow {

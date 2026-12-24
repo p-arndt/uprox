@@ -1,5 +1,5 @@
 import type { User, Session } from 'better-auth/minimal';
-import type { Access } from '$lib/server/access';
+import type { Access } from '#lib/server/access.ts';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces

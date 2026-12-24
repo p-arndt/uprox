@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import UsageExportMenu from '$lib/features/usage/components/usage-export-menu.svelte';
-	import UsageWorkbench from '$lib/features/usage/components/usage-workbench.svelte';
-	import { createUsageView } from '$lib/features/usage/view.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import UsageExportMenu from '#lib/features/usage/components/usage-export-menu.svelte';
+	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
+	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
 
 	let { data } = $props();
 

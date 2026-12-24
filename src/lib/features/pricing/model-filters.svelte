@@ -1,7 +1,7 @@
 <script lang="ts">
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ModelView } from './catalog';
 
 	let {

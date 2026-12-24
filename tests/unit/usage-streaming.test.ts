@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { streamed } from '$lib/server/usage-analysis';
+import { streamed } from '#lib/server/usage-analysis.ts';
 
 describe('streamed', () => {
 	it('wraps a resolved value', async () => {

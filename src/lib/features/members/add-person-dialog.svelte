@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import CopyField from '$lib/components/data/copy-field.svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { accountErrors } from '$lib/features/auth/account-form';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import type { Scope } from '$lib/permissions';
-	import type { MemberView, RoleView } from '$lib/server/members';
+	import CopyField from '#lib/components/data/copy-field.svelte';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { accountErrors } from '#lib/features/auth/account-form.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import type { Scope } from '#lib/permissions.ts';
+	import type { MemberView, RoleView } from '#lib/server/members.ts';
 	import { placeValue } from './places';
 	import { preferredRole, roleHint } from './role-choice';
 	import RolePicker from './role-picker.svelte';
@@ -59,7 +59,7 @@
 	}
 
 	async function done(data: Record<string, unknown>) {
-		await invalidateAll();
+		await refreshAll();
 		if (member || !('emailed' in data)) return close();
 		if (data.emailed) {
 			toast(`Invitation sent to ${person}`);

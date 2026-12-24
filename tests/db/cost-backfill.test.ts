@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog, spendCounter } from '$lib/server/db/schema';
-import { createOrgModelPrice, invalidatePriceCache } from '$lib/server/pricing';
-import { backfillMissingCosts, unpricedSummary } from '$lib/server/cost-backfill';
-import type { Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog, spendCounter } from '#lib/server/db/schema.ts';
+import { createOrgModelPrice, invalidatePriceCache } from '#lib/server/pricing.ts';
+import { backfillMissingCosts, unpricedSummary } from '#lib/server/cost-backfill.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 import { createActor, createOwner, request, type Owner } from '../fixtures/traffic';
 
 const ALL: Visibility = { all: true };

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { setParams } from '$lib/features/shell/url-params';
-	import ProjectDialog from '$lib/features/projects/project-dialog.svelte';
-	import ProjectTable from '$lib/features/projects/project-table.svelte';
-	import FirstTeamDialog from '$lib/features/teams/first-team-dialog.svelte';
-	import { can } from '$lib/permissions';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { setParams } from '#lib/features/shell/url-params.ts';
+	import ProjectDialog from '#lib/features/projects/project-dialog.svelte';
+	import ProjectTable from '#lib/features/projects/project-table.svelte';
+	import FirstTeamDialog from '#lib/features/teams/first-team-dialog.svelte';
+	import { can } from '#lib/permissions.ts';
 
 	let { data } = $props();
 

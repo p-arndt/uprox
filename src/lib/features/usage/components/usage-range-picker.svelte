@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { parseDate, type DateValue } from '@internationalized/date';
 	import type { ResolvedPathname } from '$app/types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import { RangeCalendar } from '$lib/components/ui/range-calendar/index.js';
-	import { formatDayRange } from '$lib/features/usage/date-range';
-	import type { UsageUrlOverrides } from '$lib/features/usage/url';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
+	import { formatDayRange } from '#lib/features/usage/date-range.ts';
+	import type { UsageUrlOverrides } from '#lib/features/usage/url.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
@@ -82,13 +82,12 @@
 		{:else}
 			<ul class="w-56 p-1">
 				{#each ranges as r (r.key)}
-					{@const current = r.key === range}
+					{const current = $derived(r.key === range)}
 					<li>
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefWith returns resolved paths -->
 						<a
 							href={hrefWith({ range: r.key })}
-							data-sveltekit-noscroll
-							data-sveltekit-keepfocus
+							data-sveltekit-reset={false}
 							data-sveltekit-replacestate
 							aria-current={current ? 'true' : undefined}
 							onclick={() => (open = false)}

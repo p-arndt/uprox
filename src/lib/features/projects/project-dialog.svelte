@@ -2,25 +2,25 @@
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Textarea } from '$lib/components/ui/textarea/index.js';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import type { ParentLimits } from '$lib/features/limits/limit-text';
-	import type { LimitsEditorData } from '$lib/features/limits/limits-editor.server';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import { FORM_DIALOG } from '$lib/features/tokens/dialog-frame';
-	import { can } from '$lib/permissions';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
+	import type { LimitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { FORM_DIALOG } from '#lib/features/tokens/dialog-frame.ts';
+	import { can } from '#lib/permissions.ts';
 	import { NEW_TEAM } from './new-team';
 
 	export interface TeamChoice {
@@ -99,13 +99,13 @@
 
 	async function onSuccess(data: Record<string, unknown>) {
 		if (editing) {
-			await invalidateAll();
+			await refreshAll();
 			onclose();
 			return;
 		}
 		const created = data.project as { id: string; name: string };
 		const first = !page.data.showProjects;
-		await goto(resolve('/app/projects/[id]', { id: created.id }), { invalidateAll: true });
+		await goto(resolve('/app/projects/[id]', { id: created.id }), { refreshAll: true });
 		if (first) toast(`${created.name} created. Tokens now show their project.`);
 	}
 </script>

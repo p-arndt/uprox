@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { parsePlace } from '$lib/features/members/places';
-import { placeOptions } from '$lib/features/members/place-options.server';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { actionFailure, InputError } from '$lib/server/input';
+import { parsePlace } from '#lib/features/members/places.ts';
+import { placeOptions } from '#lib/features/members/place-options.server.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { actionFailure, InputError } from '#lib/server/input.ts';
 import {
 	createInvitation,
 	listInvitations,
@@ -12,8 +12,8 @@ import {
 	removeBinding,
 	revokeInvitation,
 	setBinding
-} from '$lib/server/members';
-import { hierarchy } from '$lib/server/teams';
+} from '#lib/server/members.ts';
+import { hierarchy } from '#lib/server/teams.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

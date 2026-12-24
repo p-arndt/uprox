@@ -1,11 +1,11 @@
 <script lang="ts">
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import StatLine, { type Stat } from '$lib/components/data/stat-line.svelte';
-	import type { ChartType } from '$lib/features/usage/chart-type';
-	import { valueLabel } from '$lib/features/usage/group';
-	import type { UsagePerformance, UsageTotals } from '$lib/features/usage/types';
-	import { formatCount, formatDuration, formatPct, formatUsd } from '$lib/format';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import StatLine, { type Stat } from '#lib/components/data/stat-line.svelte';
+	import type { ChartType } from '#lib/features/usage/chart-type.ts';
+	import { valueLabel } from '#lib/features/usage/group.ts';
+	import type { UsagePerformance, UsageTotals } from '#lib/features/usage/types.ts';
+	import { formatCount, formatDuration, formatPct, formatUsd } from '#lib/format.ts';
 	import TimeChart from './time-chart.svelte';
 
 	let { performance, totals }: { performance: UsagePerformance; totals: UsageTotals } = $props();

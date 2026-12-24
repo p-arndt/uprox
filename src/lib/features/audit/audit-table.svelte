@@ -1,8 +1,8 @@
 <script lang="ts">
-	import PersonMark from '$lib/components/brand/person-mark.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
+	import PersonMark from '#lib/components/brand/person-mark.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
 	import type { AuditItem } from './audit-page.server';
 
 	let { items, loading }: { items: AuditItem[]; loading: boolean } = $props();

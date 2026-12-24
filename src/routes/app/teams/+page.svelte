@@ -1,24 +1,24 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import { projectColours, projectFill } from '$lib/components/brand/project-colours';
-	import TeamMark from '$lib/components/brand/team-mark.svelte';
-	import Count from '$lib/components/data/count.svelte';
-	import Money from '$lib/components/data/money.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { setParams } from '$lib/features/shell/url-params';
-	import NewTeamDialog from '$lib/features/teams/new-team-dialog.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import { projectColours, projectFill } from '#lib/components/brand/project-colours.ts';
+	import TeamMark from '#lib/components/brand/team-mark.svelte';
+	import Count from '#lib/components/data/count.svelte';
+	import Money from '#lib/components/data/money.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { setParams } from '#lib/features/shell/url-params.ts';
+	import NewTeamDialog from '#lib/features/teams/new-team-dialog.svelte';
 	import {
 		DEFAULT_TEAM_SORT,
 		firstDir,
 		sortTeams,
 		type TeamRow
-	} from '$lib/features/teams/team-list';
-	import { can } from '$lib/permissions';
+	} from '#lib/features/teams/team-list.ts';
+	import { can } from '#lib/permissions.ts';
 
 	let { data } = $props();
 
@@ -66,8 +66,10 @@
 		<div class="min-w-0">
 			<a
 				href={resolve('/app/teams/[id]', { id: t.id })}
-				class="text-base font-medium break-words after:absolute after:inset-0">{t.name}</a
+				class="text-base font-medium break-words after:absolute after:inset-0"
 			>
+				{t.name}
+			</a>
 			<span class="line-clamp-1 text-muted-foreground">
 				{t.split.map((project) => project.name).join(', ') || 'No projects yet'}
 			</span>

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import type { FirstRunData } from '$lib/features/overview/first-run.server';
-	import FirstRun from '$lib/features/overview/first-run.svelte';
-	import Overview from '$lib/features/overview/overview.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import type { FirstRunData } from '#lib/features/overview/first-run.server.ts';
+	import FirstRun from '#lib/features/overview/first-run.svelte';
+	import Overview from '#lib/features/overview/overview.svelte';
 
 	let { data } = $props();
 
@@ -15,7 +15,9 @@
 	$effect.pre(() => {
 		if (data.setup) setup = data.setup;
 	});
-	afterNavigate(() => (setup = data.setup ?? null));
+	afterNavigate(({ shallow }) => {
+		if (!shallow) setup = data.setup ?? null;
+	});
 </script>
 
 <svelte:head>

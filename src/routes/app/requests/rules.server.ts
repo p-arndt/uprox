@@ -1,13 +1,13 @@
 import { resolve } from '$app/paths';
-import { budgetRules, type RequestRules } from '$lib/features/requests/rules';
-import { explain } from '$lib/features/requests/outcome';
-import type { RequestEntry } from '$lib/features/requests/types';
-import type { Scope } from '$lib/permissions';
-import type { Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { listConnections } from '$lib/server/connections';
-import { tokenEffectiveLimits, type LimitSource } from '$lib/server/gateway-client';
-import { getToken } from '$lib/server/tokens';
+import { budgetRules, type RequestRules } from '#lib/features/requests/rules.ts';
+import { explain } from '#lib/features/requests/outcome.ts';
+import type { RequestEntry } from '#lib/features/requests/types.ts';
+import type { Scope } from '#lib/permissions.ts';
+import type { Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { tokenEffectiveLimits, type LimitSource } from '#lib/server/gateway-client.ts';
+import { getToken } from '#lib/server/tokens.ts';
 
 /** The rules that apply now to the token of a refused request; null when none explain it. */
 export async function requestRules(

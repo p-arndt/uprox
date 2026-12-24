@@ -1,7 +1,7 @@
 /** Reads the token form. */
-import { InputError } from '$lib/server/input';
-import { parseExpiry } from '$lib/server/tokens';
-import { ENDPOINT_BUNDLES, endpointSelectionError } from '$lib/scopes';
+import { InputError } from '#lib/server/input.ts';
+import { parseExpiry } from '#lib/server/tokens.ts';
+import { ENDPOINT_BUNDLES, endpointSelectionError } from '#lib/scopes.ts';
 
 /** undefined keeps the current expiry. A chosen day counts until it ends, in UTC. */
 export function expiryFrom(data: FormData, now = Date.now()): Date | null | undefined {

@@ -1,10 +1,10 @@
 /** Period-over-period spend movers. */
-import type { ResolvedRange } from '$lib/features/usage/range';
-import type { UsageDimension } from '$lib/features/usage/group';
-import type { DimensionUsageRow, UsageMover } from '$lib/features/usage/types';
-import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
-import type { ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import type { UsageDimension } from '#lib/features/usage/group.ts';
+import type { DimensionUsageRow, UsageMover } from '#lib/features/usage/types.ts';
+import { orgUsageByDimension } from '#lib/server/usage-queries/by-dimension.ts';
+import type { ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 /**
  * The series whose spend moved most between the selected window and the

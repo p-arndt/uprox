@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { formatDuration } from '$lib/format';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatDuration } from '#lib/format.ts';
 	import { fetchRequestPage } from './fetch-page';
 	import { formatCost } from './money';
 	import { costKind, explain, statusMark } from './outcome';

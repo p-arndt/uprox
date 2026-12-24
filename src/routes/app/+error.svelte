@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ErrorView from '$lib/features/shell/error-view.svelte';
+	import ErrorView from '#lib/features/shell/error-view.svelte';
 </script>
 
 <svelte:head>

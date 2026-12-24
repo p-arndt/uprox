@@ -1,14 +1,14 @@
 /** Current spend standing against the budgets of every level of the hierarchy. */
 import { and, asc, eq, gt, inArray, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { project, settings, spendCounter, team, token } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { project, settings, spendCounter, team, token } from '#lib/server/db/schema.ts';
 import {
 	startOfUtcDay,
 	startOfUtcMonth,
 	type BudgetScope,
 	type BudgetStatus
-} from '$lib/features/budget/budget';
-import { isEmptyVisibility, visibilityPredicate, type Visibility } from '$lib/server/visibility';
+} from '#lib/features/budget/budget.ts';
+import { isEmptyVisibility, visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 export interface BudgetStatusOptions {
 	/** restrict to the budget of one team, project or token, for the detail pages */

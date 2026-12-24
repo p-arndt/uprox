@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
-	import type { MemberBinding, RoleView } from '$lib/server/members';
+	import type { MemberBinding, RoleView } from '#lib/server/members.ts';
 	import { abilityRows, type AbilityRow } from './abilities';
 	import { placeName } from './places';
 

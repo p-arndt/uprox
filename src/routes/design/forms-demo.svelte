@@ -1,18 +1,18 @@
 <script lang="ts">
-	import CheckboxGroup from '$lib/components/form/checkbox-group.svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import ConfirmAction from '$lib/components/form/confirm-action.svelte';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import MultiSelect from '$lib/components/form/multi-select.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { Textarea } from '$lib/components/ui/textarea/index.js';
+	import CheckboxGroup from '#lib/components/form/checkbox-group.svelte';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import ConfirmAction from '#lib/components/form/confirm-action.svelte';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import MultiSelect from '#lib/components/form/multi-select.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { MODELS } from './sample';
 
 	let name = $state('');

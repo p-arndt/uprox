@@ -1,5 +1,5 @@
 /** What the permissions mean in words, and which of them a set of roles adds up to. */
-import { can, type Binding, type Permission } from '$lib/permissions';
+import { can, type Binding, type Permission } from '#lib/permissions.ts';
 
 export interface Ability {
 	permission: Permission;

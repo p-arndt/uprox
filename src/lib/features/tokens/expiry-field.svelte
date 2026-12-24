@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import type { SelectOption } from '$lib/components/form/form-options';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Calendar } from '$lib/components/ui/calendar/index.js';
-	import * as Popover from '$lib/components/ui/popover/index.js';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import type { SelectOption } from '#lib/components/form/form-options.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import { EXPIRY_OPTIONS, formatDay } from './token-form';
 

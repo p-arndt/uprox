@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import {
 		actionProblem,
 		focusFirstError,
 		postAction
-	} from '$lib/features/connections/post-action';
+	} from '#lib/features/connections/post-action.ts';
 	import { isServed, targetErrors, targetOptions, type TargetContext } from './alias-targets';
 	import TargetList from './target-list.svelte';
 

@@ -1,9 +1,9 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import type { Streamed } from '$lib/features/usage/types';
+	import { refreshAll } from '$app/navigation';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { Streamed } from '#lib/features/usage/types.ts';
 
 	// A panel whose data arrives after the page. The rest of the page works without it.
 	let {
@@ -24,7 +24,7 @@
 	let retrying = $state(false);
 	async function retry() {
 		retrying = true;
-		await invalidateAll();
+		await refreshAll();
 		retrying = false;
 	}
 </script>

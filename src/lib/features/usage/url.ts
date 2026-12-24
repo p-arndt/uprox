@@ -13,10 +13,10 @@ import {
 	serializeFilters,
 	type UsageDimension,
 	type UsageFilter
-} from '$lib/features/usage/group';
-import { DEFAULT_CHART_TYPE, type ChartType } from '$lib/features/usage/chart-type';
-import { DEFAULT_METRIC, type UsageMetric } from '$lib/features/usage/metric';
-import { DEFAULT_USAGE_VIEW, type UsageViewKey } from '$lib/features/usage/views';
+} from '#lib/features/usage/group.ts';
+import { DEFAULT_CHART_TYPE, type ChartType } from '#lib/features/usage/chart-type.ts';
+import { DEFAULT_METRIC, type UsageMetric } from '#lib/features/usage/metric.ts';
+import { DEFAULT_USAGE_VIEW, type UsageViewKey } from '#lib/features/usage/views.ts';
 
 /** The window params a usage page round-trips through the query string. */
 export interface UsageUrlState {

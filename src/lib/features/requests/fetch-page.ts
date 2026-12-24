@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths';
-import { requestFilterParams, type RequestFilter } from '$lib/request-view';
+import { requestFilterParams, type RequestFilter } from '#lib/request-view.ts';
 import type { RequestPage } from './types';
 
 /** Reads one page of the log in the browser. */

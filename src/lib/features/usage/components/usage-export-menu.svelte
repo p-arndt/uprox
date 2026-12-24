@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import type { UsageView } from '$lib/features/usage/view.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	// The file holds what is on screen: same range, grouping and filters.

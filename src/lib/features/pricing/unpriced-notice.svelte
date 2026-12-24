@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import type { UnpricedSummary } from '$lib/server/cost-backfill';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { UnpricedSummary } from '#lib/server/cost-backfill.ts';
 	import { requestCount, unpricedTotal } from './unpriced';
 
 	let {
@@ -33,7 +33,7 @@
 		? 'It is'
 		: 'They are'} missing in costs and budgets."
 >
-	<ul class="mt-2 max-w-xl" data-sveltekit-noscroll>
+	<ul class="mt-2 max-w-xl" data-sveltekit-reset={false}>
 		{#each shown as m (m.model)}
 			<li class="flex min-h-8 items-center gap-4 pointer-coarse:min-h-11">
 				<span class="min-w-0 flex-1 font-mono break-all">{m.model}</span>

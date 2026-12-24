@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import type { ProjectColour } from '$lib/components/brand/project-colours';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '$lib/features/usage/group';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import type { ProjectColour } from '#lib/components/brand/project-colours.ts';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '#lib/features/usage/group.ts';
 
 	// The sign of a row, left of its name. The name itself is UsageRowName's job.
 	let {

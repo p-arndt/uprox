@@ -1,17 +1,21 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import InvitationTable from '$lib/features/members/invitation-table.svelte';
-	import InviteDialog from '$lib/features/members/invite-dialog.svelte';
-	import { isFiltered, parseMemberFilter, visibleMembers } from '$lib/features/members/member-list';
-	import MemberTable from '$lib/features/members/member-table.svelte';
-	import RoleLegend from '$lib/features/members/role-legend.svelte';
-	import { setParams } from '$lib/features/shell/url-params';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import InvitationTable from '#lib/features/members/invitation-table.svelte';
+	import InviteDialog from '#lib/features/members/invite-dialog.svelte';
+	import {
+		isFiltered,
+		parseMemberFilter,
+		visibleMembers
+	} from '#lib/features/members/member-list.ts';
+	import MemberTable from '#lib/features/members/member-table.svelte';
+	import RoleLegend from '#lib/features/members/role-legend.svelte';
+	import { setParams } from '#lib/features/shell/url-params.ts';
 
 	let { data } = $props();
 

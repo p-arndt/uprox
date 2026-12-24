@@ -1,8 +1,8 @@
 <script lang="ts">
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import { formatUsd } from '$lib/format';
-	import { levelName } from '$lib/features/limits/limit-text';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import { formatUsd } from '#lib/format.ts';
+	import { levelName } from '#lib/features/limits/limit-text.ts';
 	import type { BudgetRule } from './rules';
 
 	let { rules, showTeams }: { rules: BudgetRule[]; showTeams: boolean } = $props();

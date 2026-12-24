@@ -1,11 +1,15 @@
 /** Per-model unit economics. */
 import { desc, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { REACHED_UPSTREAM, usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
-import type { ModelEfficiency } from '$lib/features/usage/types';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import {
+	REACHED_UPSTREAM,
+	usageWhere,
+	type ScopeOpts
+} from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
+import type { ModelEfficiency } from '#lib/features/usage/types.ts';
 
 /**
  * Per-model unit economics — the table behind "should we switch models".

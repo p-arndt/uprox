@@ -1,10 +1,10 @@
 /** The levels above a project's tokens or above a project, for the limits editor. */
-import { onlyLimits } from '$lib/features/limits/limit-draft';
-import type { ParentLimits } from '$lib/features/limits/limit-text';
-import type { Access } from '$lib/server/access';
-import type { ProjectView } from '$lib/server/projects';
-import { getSettings } from '$lib/server/settings';
-import { listTeams } from '$lib/server/teams';
+import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
+import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
+import type { Access } from '#lib/server/access.ts';
+import type { ProjectView } from '#lib/server/projects.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTeams } from '#lib/server/teams.ts';
 
 export interface ParentLookup {
 	ofProject(project: ProjectView): ParentLimits[];

@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import SortableHeader from '$lib/components/form/sortable-header.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import SortableHeader from '#lib/components/form/sortable-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import type { Column, Sort } from './data-table';

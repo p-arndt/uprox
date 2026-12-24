@@ -112,7 +112,7 @@ A role is bound to a user on the organization, one team or one project, and appl
 
 Managing provider connections, prices, teams and settings needs an organization-wide binding.
 
-Sign-in is by email and password or a single OIDC provider. Accounts are invite-only, except that OIDC sign-in creates unknown users unless you switch that off in the settings. Register `{ORIGIN}/api/auth/oauth2/callback/oidc` as the redirect URL.
+Sign-in is by email and password or a single OIDC provider. Accounts are invite-only, except that OIDC sign-in creates unknown users unless you switch that off in the settings. Register `{ORIGIN}/api/auth/callback/oidc` as the redirect URL.
 
 ## Security
 
@@ -175,6 +175,8 @@ Sign-in is by email and password or a single OIDC provider. Accounts are invite-
 ## Upgrading to v1
 
 **v1 needs a new, empty database.** There is no data migration, and the console refuses to start on a 0.x database. Point `POSTGRES_DB` at a new database, run setup again, add the provider keys and issue new tokens. The old database stays untouched.
+
+The SSO redirect URL is now `{ORIGIN}/api/auth/callback/oidc`; update it at your OIDC provider.
 
 Clients may also need changes: the routes under `/openai`, `/model/info` without `/v1`, `/v1/realtime/sessions`, `/v1/realtime/transcription_sessions` and the admin REST API no longer exist.
 

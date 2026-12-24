@@ -1,5 +1,5 @@
 /** Audit entries in words. */
-import { LIMIT_FIELDS } from '$lib/features/limits/limit-draft';
+import { LIMIT_FIELDS } from '#lib/features/limits/limit-draft.ts';
 
 /** Around the name of the target: "removed a role from {name}". */
 const SENTENCES: Record<string, [before: string, after?: string]> = {

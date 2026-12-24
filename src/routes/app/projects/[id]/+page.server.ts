@@ -1,19 +1,19 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { appliedBudgets } from '$lib/features/projects/applied-budgets.server';
-import { parentLookup } from '$lib/features/projects/limit-parents.server';
-import { projectActions } from '$lib/features/projects/project-actions.server';
-import { tokenCreateOptions } from '$lib/features/tokens/create-options.server';
-import { tokenRows } from '$lib/features/tokens/token-rows.server';
-import type { UsageDimension } from '$lib/features/usage/group';
-import { requireAccess, type Access } from '$lib/server/access';
-import { projectEffectiveLimits } from '$lib/server/gateway-client';
-import { grantableRoles, listInvitations, listMembers } from '$lib/server/members';
-import { getProject, type ProjectView } from '$lib/server/projects';
-import { getSettings } from '$lib/server/settings';
-import { listTeams } from '$lib/server/teams';
-import { loadUsageAnalysis, streamed } from '$lib/server/usage-analysis';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { appliedBudgets } from '#lib/features/projects/applied-budgets.server.ts';
+import { parentLookup } from '#lib/features/projects/limit-parents.server.ts';
+import { projectActions } from '#lib/features/projects/project-actions.server.ts';
+import { tokenCreateOptions } from '#lib/features/tokens/create-options.server.ts';
+import { tokenRows } from '#lib/features/tokens/token-rows.server.ts';
+import type { UsageDimension } from '#lib/features/usage/group.ts';
+import { requireAccess, type Access } from '#lib/server/access.ts';
+import { projectEffectiveLimits } from '#lib/server/gateway-client.ts';
+import { grantableRoles, listInvitations, listMembers } from '#lib/server/members.ts';
+import { getProject, type ProjectView } from '#lib/server/projects.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import { loadUsageAnalysis, streamed } from '#lib/server/usage-analysis.ts';
 
 const DIMENSIONS: readonly UsageDimension[] = [
 	'model',

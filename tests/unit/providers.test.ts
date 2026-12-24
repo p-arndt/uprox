@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { providerForModel } from '$lib/server/providers';
+import { providerForModel } from '#lib/server/providers.ts';
 
 describe('providerForModel', () => {
 	it('routes by prefix, case-insensitively', () => {

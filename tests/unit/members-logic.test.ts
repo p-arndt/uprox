@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { abilityRows, gainedAbilities } from '$lib/features/members/abilities';
-import { accessRows, candidates } from '$lib/features/members/access-rows';
-import { lastOwnerId, parseMemberFilter, visibleMembers } from '$lib/features/members/member-list';
-import { parsePlace, placeValue } from '$lib/features/members/places';
-import { preferredRole, roleHint } from '$lib/features/members/role-choice';
-import { rolePermissions, type Scope } from '$lib/permissions';
-import type { MemberView } from '$lib/server/members';
+import { abilityRows, gainedAbilities } from '#lib/features/members/abilities.ts';
+import { accessRows, candidates } from '#lib/features/members/access-rows.ts';
+import {
+	lastOwnerId,
+	parseMemberFilter,
+	visibleMembers
+} from '#lib/features/members/member-list.ts';
+import { parsePlace, placeValue } from '#lib/features/members/places.ts';
+import { preferredRole, roleHint } from '#lib/features/members/role-choice.ts';
+import { rolePermissions, type Scope } from '#lib/permissions.ts';
+import type { MemberView } from '#lib/server/members.ts';
 
 const ORG: Scope = { type: 'organization' };
 const TEAM: Scope = { type: 'team', teamId: 't1' };

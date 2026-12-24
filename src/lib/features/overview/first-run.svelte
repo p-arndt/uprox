@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import ConnectDialog from '$lib/features/connections/connect-dialog.svelte';
-	import ProviderList from '$lib/features/connections/provider-list.svelte';
-	import { fetchRequestPage } from '$lib/features/requests/fetch-page';
-	import { startPolling } from '$lib/features/requests/poller';
-	import TokenCreated from '$lib/features/tokens/token-created.svelte';
-	import type { TokenSecret } from '$lib/features/tokens/token-form';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import ConnectDialog from '#lib/features/connections/connect-dialog.svelte';
+	import ProviderList from '#lib/features/connections/provider-list.svelte';
+	import { fetchRequestPage } from '#lib/features/requests/fetch-page.ts';
+	import { startPolling } from '#lib/features/requests/poller.ts';
+	import TokenCreated from '#lib/features/tokens/token-created.svelte';
+	import type { TokenSecret } from '#lib/features/tokens/token-form.ts';
 	import { connectedText, currentStep } from './first-run';
 	import type { FirstRunData } from './first-run.server';
 	import FirstTokenForm from './first-token-form.svelte';
@@ -40,7 +40,7 @@
 
 	async function created(token: TokenSecret) {
 		secret = { ...token, rotated: false };
-		await invalidateAll();
+		await refreshAll();
 	}
 
 	onMount(() => {

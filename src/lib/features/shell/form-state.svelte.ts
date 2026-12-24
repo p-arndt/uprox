@@ -2,8 +2,7 @@
  * What a form shows while it is checked, sent and refused: errors under their
  * fields, one message for everything else, and the pending button.
  */
-import { applyAction } from '$app/forms';
-import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
+import { applyAction, type ActionResult, type SubmitFunction } from '$app/forms';
 
 type Errors = Record<string, string | undefined>;
 
@@ -73,7 +72,7 @@ export class FormState {
 	async #finish(
 		result: ActionResult,
 		form: HTMLFormElement,
-		update: (options?: { reset?: boolean }) => Promise<void>,
+		update: (options?: { navigate?: boolean }) => Promise<void>,
 		onSuccess: SubmitOptions['onSuccess']
 	): Promise<void> {
 		if (result.type === 'failure') {
@@ -93,7 +92,8 @@ export class FormState {
 		} else if (result.type === 'redirect') {
 			await applyAction(result);
 		} else {
-			await update();
+			// navigating to the action would drop the query, such as the open tab
+			await update({ navigate: false });
 		}
 	}
 }

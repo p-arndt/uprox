@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import type { MemberBinding, RoleView } from '$lib/server/members';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import type { MemberBinding, RoleView } from '#lib/server/members.ts';
 	import { gainedAbilities } from './abilities';
 	import { capitalize, placeName, placeValue } from './places';
 

@@ -23,7 +23,9 @@
 			onclick={() => onchange(option.value)}
 			class="h-8 rounded-lg px-2.5 font-medium pointer-coarse:h-11 {value === option.value
 				? 'bg-muted text-foreground'
-				: 'text-muted-foreground hover:text-foreground'}">{option.label}</button
+				: 'text-muted-foreground hover:text-foreground'}"
 		>
+			{option.label}
+		</button>
 	{/each}
 </div>

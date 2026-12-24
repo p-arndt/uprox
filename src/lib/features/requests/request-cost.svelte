@@ -14,7 +14,7 @@
 {:else if kind === 'unpriced'}
 	<span class="text-muted-foreground">No price</span>
 {:else}
-	<span class="text-muted-foreground"
-		><span aria-hidden="true">—</span><span class="sr-only">No cost</span></span
-	>
+	<span class="text-muted-foreground">
+		<span aria-hidden="true">—</span><span class="sr-only">No cost</span>
+	</span>
 {/if}

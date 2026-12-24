@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import CopyButton from '$lib/components/data/copy-button.svelte';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import { requestLabel } from '$lib/request-view';
+	import CopyButton from '#lib/components/data/copy-button.svelte';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import { requestLabel } from '#lib/request-view.ts';
 	import { statusMark } from './outcome';
 	import RequestFacts from './request-facts.svelte';
 	import RequestReason from './request-reason.svelte';

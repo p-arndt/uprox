@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { advancedSummary } from '$lib/features/tokens/token-form';
-import { endpointsFrom, expiryFrom } from '$lib/features/tokens/token-input.server';
+import { advancedSummary } from '#lib/features/tokens/token-form.ts';
+import { endpointsFrom, expiryFrom } from '#lib/features/tokens/token-input.server.ts';
 
 const formData = (...entries: [string, string][]) => {
 	const data = new FormData();

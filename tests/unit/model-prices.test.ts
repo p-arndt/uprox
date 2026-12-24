@@ -5,7 +5,7 @@ import {
 	resolvePrice,
 	DEFAULT_MODEL_PRICES,
 	LONG_CONTEXT_MIN_PROMPT_TOKENS
-} from '$lib/server/model-prices';
+} from '#lib/server/model-prices.ts';
 
 describe('costFromPrice', () => {
 	const price = { in: 2.5, out: 10 }; // gpt-4o, USD per 1M tokens

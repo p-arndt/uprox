@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ORGANIZATION } from '$lib/permissions';
-import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import { listAudit } from '$lib/server/audit';
-import { listProjects } from '$lib/server/projects';
-import { hierarchy, listTeams } from '$lib/server/teams';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import { listAudit } from '#lib/server/audit.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { hierarchy, listTeams } from '#lib/server/teams.ts';
 import { person, seedHierarchy, type Hierarchy } from '../setup/console';
 
 let h: Hierarchy;

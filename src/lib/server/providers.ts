@@ -8,7 +8,7 @@ export {
 	tierForPromptTokens,
 	type ContextTier,
 	type ModelPrice
-} from '$lib/server/model-prices';
+} from '#lib/server/model-prices.ts';
 
 export interface ProviderDef {
 	id: string;

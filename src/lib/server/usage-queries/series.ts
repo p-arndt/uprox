@@ -1,16 +1,16 @@
 /** Flat usage time series behind the headline sparklines and trend charts. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
-import { bucketOfRequest, bucketSeries } from '$lib/server/usage-queries/buckets';
-import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { UsageSeries } from '$lib/features/usage/types';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/features/usage/range.ts';
+import { bucketOfRequest, bucketSeries } from '#lib/server/usage-queries/buckets.ts';
+import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import type { UsageSeries } from '#lib/features/usage/types.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 /**
  * Time-series of gateway traffic across the resolved window, bucketed hourly,

@@ -3,7 +3,7 @@ import {
 	latencyPercentiles,
 	percentileCont,
 	type LatencyBucket
-} from '$lib/server/usage-queries/latency';
+} from '#lib/server/usage-queries/latency.ts';
 
 /** Expand a histogram back into its raw sample, for a reference computation. */
 const expand = (buckets: LatencyBucket[]) =>

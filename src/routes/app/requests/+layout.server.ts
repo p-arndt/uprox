@@ -1,10 +1,10 @@
-import { parseRequestFilter } from '$lib/request-view';
-import { forbidden, requireAccess } from '$lib/server/access';
-import { listConnections } from '$lib/server/connections';
-import { listProjects } from '$lib/server/projects';
-import { listRequestPage } from '$lib/server/request-queries';
-import { listTeams } from '$lib/server/teams';
-import { listTokens } from '$lib/server/tokens';
+import { parseRequestFilter } from '#lib/request-view.ts';
+import { forbidden, requireAccess } from '#lib/server/access.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import { listTokens } from '#lib/server/tokens.ts';
 import type { LayoutServerLoad } from './$types';
 
 /**

@@ -3,9 +3,9 @@ import {
 	attentionRows,
 	expiringTokens,
 	type AttentionInput
-} from '$lib/features/overview/attention';
-import { connectedText, currentStep } from '$lib/features/overview/first-run';
-import { resetLabel } from '$lib/features/overview/month';
+} from '#lib/features/overview/attention.ts';
+import { connectedText, currentStep } from '#lib/features/overview/first-run.ts';
+import { resetLabel } from '#lib/features/overview/month.ts';
 
 const NOW = new Date('2026-12-23T12:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);

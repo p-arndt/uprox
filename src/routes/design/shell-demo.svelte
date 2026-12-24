@@ -1,15 +1,15 @@
 <script lang="ts">
-	import LoadMore from '$lib/components/data/load-more.svelte';
-	import StatLine from '$lib/components/data/stat-line.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import AppShell from '$lib/components/shell/app-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { formatUsd } from '$lib/format';
-	import TrendChart from '$lib/components/data/trend-chart.svelte';
+	import LoadMore from '#lib/components/data/load-more.svelte';
+	import StatLine from '#lib/components/data/stat-line.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import AppShell from '#lib/components/shell/app-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatUsd } from '#lib/format.ts';
+	import TrendChart from '#lib/components/data/trend-chart.svelte';
 	import { ALL_PERMISSIONS, SPEND } from './sample';
 	import TokenTable from './token-table.svelte';
 

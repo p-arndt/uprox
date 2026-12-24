@@ -1,6 +1,6 @@
 /** Token rows and the decisions the token pages make about them. */
-import { endpointBadges } from '$lib/scopes';
-import type { TokenView } from '$lib/server/tokens';
+import { endpointBadges } from '#lib/scopes.ts';
+import type { TokenView } from '#lib/server/tokens.ts';
 
 /** Limits stay behind on the server: only the token's own Limits tab needs them. */
 export type TokenRow = Omit<TokenView, 'limits'>;

@@ -1,12 +1,12 @@
 /** What the connect snippets offer a user: models, aliases and a model to start with. */
-import type { Access } from '$lib/server/access';
-import { logError } from '$lib/server/log';
-import { listAliases } from '$lib/server/aliases';
-import { listConnections } from '$lib/server/connections';
-import { gatewayModels } from '$lib/server/gateway-client';
-import { getEffectivePriceMap } from '$lib/server/pricing';
-import { resolvePrice } from '$lib/server/providers';
-import { listRequestPage } from '$lib/server/request-queries';
+import type { Access } from '#lib/server/access.ts';
+import { logError } from '#lib/server/log.ts';
+import { listAliases } from '#lib/server/aliases.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
+import { getEffectivePriceMap } from '#lib/server/pricing.ts';
+import { resolvePrice } from '#lib/server/providers.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
 import { bareName, cheapest, textModels, type AliasOption } from './models';
 
 export interface ConnectOptions {

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { can, ORGANIZATION, type Scope } from '$lib/permissions';
-	import type { EffectiveLimits, GatewayResult, LimitSource } from '$lib/server/gateway-client';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { can, ORGANIZATION, type Scope } from '#lib/permissions.ts';
+	import type { EffectiveLimits, GatewayResult, LimitSource } from '#lib/server/gateway-client.ts';
 	import {
 		effectiveRows,
 		levelName,
@@ -68,7 +68,7 @@
 
 	async function retry() {
 		retrying = true;
-		await invalidateAll();
+		await refreshAll();
 		retrying = false;
 	}
 
@@ -86,13 +86,15 @@
 			? 'text-alarm'
 			: row.source
 				? ''
-				: 'text-muted-foreground'}">{row.value}</span
+				: 'text-muted-foreground'}"
 	>
+		{row.value}
+	</span>
 {/snippet}
 {#snippet source(row: EffectiveRow)}
 	{#if row.source}
-		{@const href = hrefOf(row.source)}
-		{@const name = levelName(row.source.scope, row.source.name, showTeams)}
+		{const href = $derived(hrefOf(row.source))}
+		{const name = $derived(levelName(row.source.scope, row.source.name, showTeams))}
 		{#if href}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in hrefOf -->
 			<a {href} class="text-primary underline-offset-2 hover:underline">{name}</a>

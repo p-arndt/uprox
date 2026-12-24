@@ -1,7 +1,7 @@
 /** The budgets that stand over one project or token, from the organization down. */
-import type { BudgetStatus } from '$lib/features/budget/budget';
-import type { Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
+import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+import type { Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
 
 export async function appliedBudgets(
 	access: Access,

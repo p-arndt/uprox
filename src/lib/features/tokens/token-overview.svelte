@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Section from '$lib/components/layout/section.svelte';
-	import type { BudgetStatus } from '$lib/features/budget/budget';
-	import RequestList from '$lib/features/requests/request-list.svelte';
-	import type { RequestEntry } from '$lib/features/requests/types';
-	import UsagePanel from '$lib/features/projects/usage-panel.svelte';
-	import type { Streamed, UsageAnalysis } from '$lib/features/usage/types';
+	import Section from '#lib/components/layout/section.svelte';
+	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+	import RequestList from '#lib/features/requests/request-list.svelte';
+	import type { RequestEntry } from '#lib/features/requests/types.ts';
+	import UsagePanel from '#lib/features/projects/usage-panel.svelte';
+	import type { Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
 
 	let {
 		tokenId,

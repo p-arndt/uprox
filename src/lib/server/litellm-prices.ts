@@ -8,7 +8,7 @@
  * The input is untrusted: anything that isn't a plain object with finite
  * numeric costs is skipped rather than thrown on.
  */
-import { PROVIDERS, type ModelPrice } from '$lib/server/providers';
+import { PROVIDERS, type ModelPrice } from '#lib/server/providers.ts';
 
 /**
  * A mapped price. `longMinPromptTokens` is the INCLUSIVE minimum prompt size at

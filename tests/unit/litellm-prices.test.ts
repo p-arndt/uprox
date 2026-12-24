@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLiteLLMPrices, diffAgainst } from '$lib/server/litellm-prices';
+import { parseLiteLLMPrices, diffAgainst } from '#lib/server/litellm-prices.ts';
 import fixture from '../fixtures/litellm-prices.sample.json';
 
 const prices = parseLiteLLMPrices(fixture);

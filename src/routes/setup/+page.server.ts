@@ -1,11 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { accountErrors } from '$lib/features/auth/account-form';
-import { ssoErrorMessage } from '$lib/features/auth/sso-error';
-import { auth } from '$lib/server/auth';
-import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '$lib/server/auth-config';
-import { logError } from '$lib/server/log';
-import { isSetupComplete } from '$lib/server/setup';
+import { accountErrors } from '#lib/features/auth/account-form.ts';
+import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
+import { auth } from '#lib/server/auth.ts';
+import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import { logError } from '#lib/server/log.ts';
+import { isSetupComplete } from '#lib/server/setup.ts';
 
 // hooks.server.ts closes this page as soon as the organization has an owner
 export const load: PageServerLoad = (event) => ({
@@ -46,15 +46,16 @@ export const actions: Actions = {
 	// databaseHooks.user.create in auth.ts.
 	oidc: async (event) => {
 		if (!getEnabledProviders().oidc) return fail(400, { message: 'SSO is not configured.' });
-		let res;
+		let url: string | undefined;
 		try {
-			res = await auth.api.signInWithOAuth2({
-				body: { providerId: 'oidc', callbackURL: '/app', errorCallbackURL: '/setup' },
+			({ url } = await auth.api.signInSocial({
+				body: { provider: 'oidc', callbackURL: '/app', errorCallbackURL: '/setup' },
 				headers: event.request.headers
-			});
+			}));
 		} catch {
-			return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+			// answered below, like a missing URL
 		}
-		redirect(303, res.url);
+		if (!url) return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+		redirect(303, url, { external: true });
 	}
 };

@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import type { ParentLimits } from '$lib/features/limits/limit-text';
-	import type { LimitsEditorData } from '$lib/features/limits/limits-editor.server';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import { NOTHING_SET } from '$lib/features/limits/limit-draft';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
+	import type { LimitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { NOTHING_SET } from '#lib/features/limits/limit-draft.ts';
 
 	let {
 		open = $bindable(),

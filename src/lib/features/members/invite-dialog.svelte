@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import CopyField from '$lib/components/data/copy-field.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { accountErrors } from '$lib/features/auth/account-form';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import type { RoleView } from '$lib/server/members';
+	import CopyField from '#lib/components/data/copy-field.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { accountErrors } from '#lib/features/auth/account-form.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import type { RoleView } from '#lib/server/members.ts';
 	import PlaceField from './place-field.svelte';
 	import type { PlaceOption } from './places';
 	import RolePicker from './role-picker.svelte';
@@ -46,7 +46,7 @@
 	const validate = () => ({ ...accountErrors({ email }) });
 
 	async function sent(data: Record<string, unknown>) {
-		await invalidateAll();
+		await refreshAll();
 		if (data.emailed) {
 			toast(`Invitation sent to ${email.trim()}`);
 			close();

@@ -1,10 +1,10 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { ProjectLimitsAnswer } from '$lib/features/projects/projects';
-import { requireActor } from '$lib/server/access';
-import { listConnections } from '$lib/server/connections';
-import { projectEffectiveLimits } from '$lib/server/gateway-client';
-import { getProject } from '$lib/server/projects';
+import type { ProjectLimitsAnswer } from '#lib/features/projects/projects.ts';
+import { requireActor } from '#lib/server/access.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { projectEffectiveLimits } from '#lib/server/gateway-client.ts';
+import { getProject } from '#lib/server/projects.ts';
 
 /** What the gateway applies to a new token of the project. */
 export const GET: RequestHandler = async (event) => {
@@ -19,5 +19,5 @@ export const GET: RequestHandler = async (event) => {
 		result,
 		connections: connections.map(({ id, label }) => ({ id, label }))
 	};
-	return json(answer, { headers: { 'cache-control': 'no-store' } });
+	return Response.json(answer, { headers: { 'cache-control': 'no-store' } });
 };

@@ -1,20 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { projectColours } from '$lib/components/brand/project-colours';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import { formatCost } from '$lib/features/requests/money';
-	import { OTHERS_COLOR } from '$lib/features/usage/colors';
+	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import { OTHERS_COLOR } from '#lib/features/usage/colors.ts';
 	import {
 		dimensionLabel,
 		isDerivedDimension,
 		valueLabel,
 		type UsageDimension
-	} from '$lib/features/usage/group';
-	import type { DimensionUsageRow } from '$lib/features/usage/types';
-	import { formatCount, formatPct, formatTokens, formatUsdRate } from '$lib/format';
-	import { createTableState } from '$lib/state/table.svelte';
+	} from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
+	import { formatCount, formatPct, formatTokens, formatUsdRate } from '#lib/format.ts';
+	import { createTableState } from '#lib/state/table.svelte.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
@@ -130,7 +130,7 @@
 	</span>
 {/snippet}
 {#snippet menu(row: DimensionUsageRow)}
-	{@const href = requestsHref?.(row)}
+	{const href = $derived(requestsHref?.(row))}
 	{#if href}
 		<RowMenu
 			name={valueLabel(dim, row.key, row.label)}

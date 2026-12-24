@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isEmbeddingModel } from '$lib/models';
+import { isEmbeddingModel } from '#lib/models.ts';
 
 describe('isEmbeddingModel', () => {
 	it('matches OpenAI text-embedding models', () => {

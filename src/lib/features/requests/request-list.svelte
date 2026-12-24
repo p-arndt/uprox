@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import { formatCount, formatDuration } from '$lib/format';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import { formatCount, formatDuration } from '#lib/format.ts';
 	import { resolvedModel, statusMark } from './outcome';
 	import RequestCost from './request-cost.svelte';
 	import type { RequestEntry } from './types';
@@ -105,10 +105,10 @@
 			</tr>
 		</thead>
 		{#each rows as entry (entry.id)}
-			{@const mark = statusMark(entry)}
-			{@const sentAs = resolvedModel(entry)}
-			{@const why = reason(entry)}
-			{@const open = entry.requestId === selected}
+			{const mark = $derived(statusMark(entry))}
+			{const sentAs = $derived(resolvedModel(entry))}
+			{const why = $derived(reason(entry))}
+			{const open = $derived(entry.requestId === selected)}
 			<!-- Each request is a row group, so its second line shares the hover and the link. -->
 			<tbody role="rowgroup" class="group/row relative z-0 border-b rows:block rows:py-2.5">
 				<tr
@@ -123,9 +123,8 @@
 						<a
 							href={hrefFor(entry)}
 							data-request={entry.requestId}
-							data-sveltekit-noscroll
-							data-sveltekit-keepfocus
-							data-sveltekit-preload-data="off"
+							data-sveltekit-reset={false}
+							data-sveltekit-preload-data={false}
 							aria-current={open ? 'true' : undefined}
 							onclick={(event) => onclick(event, entry)}
 							class="after:absolute after:inset-0 rows:text-muted-foreground"
@@ -175,9 +174,9 @@
 					{#if !compact}
 						<td role="cell" class="{CELL} text-right whitespace-nowrap tabular-nums rows:hidden">
 							{#if entry.inputTokens === null && entry.outputTokens === null}
-								<span class="text-muted-foreground"
-									><span aria-hidden="true">—</span><span class="sr-only">No tokens</span></span
-								>
+								<span class="text-muted-foreground">
+									<span aria-hidden="true">—</span><span class="sr-only">No tokens</span>
+								</span>
 							{:else}
 								{formatCount(entry.inputTokens)}
 								<span class="text-muted-foreground">→</span>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { requirementText, type ProviderInfo } from './connections';
 

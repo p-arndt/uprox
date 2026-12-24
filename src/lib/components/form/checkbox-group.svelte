@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
-	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import type { SelectOption } from './form-options';
 
 	let {

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import { refreshAll } from '$app/navigation';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 
 	let { open = $bindable(), name }: { open: boolean; name: string } = $props();
 
@@ -33,7 +33,7 @@
 				name: data.get('name')?.toString().trim() ? undefined : 'Enter a name'
 			}),
 			onSuccess: async () => {
-				await invalidateAll();
+				await refreshAll();
 				close();
 			}
 		})}

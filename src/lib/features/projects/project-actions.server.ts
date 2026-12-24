@@ -1,11 +1,11 @@
 /** The form actions of /app/projects; the project page posts here too. */
 import { redirect, type RequestEvent } from '@sveltejs/kit';
-import { NEW_TEAM } from '$lib/features/projects/new-team';
-import { requireActor, type Actor } from '$lib/server/access';
-import { actionFailure, InputError } from '$lib/server/input';
-import { parseLimits } from '$lib/server/limits';
-import { createProject, deleteProject, updateProject } from '$lib/server/projects';
-import { hierarchy, listTeams } from '$lib/server/teams';
+import { NEW_TEAM } from '#lib/features/projects/new-team.ts';
+import { requireActor, type Actor } from '#lib/server/access.ts';
+import { actionFailure, InputError } from '#lib/server/input.ts';
+import { parseLimits } from '#lib/server/limits.ts';
+import { createProject, deleteProject, updateProject } from '#lib/server/projects.ts';
+import { hierarchy, listTeams } from '#lib/server/teams.ts';
 
 const text = (data: FormData, name: string) => data.get(name)?.toString() ?? '';
 

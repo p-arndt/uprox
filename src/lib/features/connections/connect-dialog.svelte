@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import ConnectForm from './connect-form.svelte';
 	import type {
 		ConnectedResult,
@@ -72,7 +72,7 @@
 		const result = outcome;
 		reset();
 		if (!kept) return;
-		await invalidateAll();
+		await refreshAll();
 		onconnected?.({
 			...kept,
 			tested: result?.status === 'ok',
@@ -91,7 +91,7 @@
 			return;
 		}
 		reset();
-		await invalidateAll();
+		await refreshAll();
 	}
 </script>
 

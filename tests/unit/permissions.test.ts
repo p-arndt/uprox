@@ -10,7 +10,7 @@ import {
 	type Binding,
 	type Permission,
 	type Scope
-} from '$lib/permissions';
+} from '#lib/permissions.ts';
 
 const teamA: Scope = { type: 'team', teamId: 'a' };
 const a1: Scope = { type: 'project', projectId: 'a1', teamId: 'a' };

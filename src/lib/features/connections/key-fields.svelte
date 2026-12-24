@@ -1,7 +1,7 @@
 <script lang="ts">
-	import FormField from '$lib/components/form/form-field.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import type { ProviderInfo } from './connections';
 
 	// Submits `key`, or `user` and `password` for a provider behind basic auth.

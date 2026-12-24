@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { accountErrors } from '$lib/features/auth/account-form';
-import { localPath } from '$lib/features/auth/local-path';
-import { ssoErrorMessage } from '$lib/features/auth/sso-error';
+import { accountErrors } from '#lib/features/auth/account-form.ts';
+import { localPath } from '#lib/features/auth/local-path.ts';
+import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
 
 describe('localPath', () => {
 	it('keeps a path of this site', () => {

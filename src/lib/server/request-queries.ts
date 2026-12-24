@@ -1,9 +1,9 @@
 /** Read side of the request log for the console. */
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog, project, team, token, providerConnection } from '$lib/server/db/schema';
-import { REQUEST_PAGE_SIZE, REQUEST_RANGES, type RequestFilter } from '$lib/request-view';
-import { visibilityPredicate, type Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog, project, team, token, providerConnection } from '#lib/server/db/schema.ts';
+import { REQUEST_PAGE_SIZE, REQUEST_RANGES, type RequestFilter } from '#lib/request-view.ts';
+import { visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 const STATUS_VALUES = { ok: 'ok', denied: 'deny', error: 'error' } as const;
 

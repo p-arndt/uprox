@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatUsd } from '$lib/format';
+	import { formatUsd } from '#lib/format.ts';
 	import { usageLevel } from './usage-level';
 
 	let {

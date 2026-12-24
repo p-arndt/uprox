@@ -2,7 +2,7 @@
  * How a logged request ended, in words. The gateway logs three states: "ok", "deny" when
  * uprox said no, and "error" for everything else, including its own 400, 404, 502 and 503.
  */
-import type { Status } from '$lib/components/data/status-mark.svelte';
+import type { Status } from '#lib/components/data/status-mark.svelte';
 import type { RequestEntry } from './types';
 
 type Ended = Pick<RequestEntry, 'status' | 'statusCode'>;

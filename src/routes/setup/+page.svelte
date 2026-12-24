@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
-	import PasswordField from '$lib/features/auth/components/password-field.svelte';
-	import SsoSignIn from '$lib/features/auth/components/sso-sign-in.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
+	import PasswordField from '#lib/features/auth/components/password-field.svelte';
+	import SsoSignIn from '#lib/features/auth/components/sso-sign-in.svelte';
 	import {
 		accountErrors,
 		MIN_PASSWORD_LENGTH,
 		type AccountField
-	} from '$lib/features/auth/account-form';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	} from '#lib/features/auth/account-form.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 
 	let { data, form } = $props();
 

@@ -1,13 +1,13 @@
 /** Rate-card billing lines (model x tier x meter). */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
-import { NULL_VALUE, OTHERS_KEY, encodeBillingLineKey } from '$lib/features/usage/group';
+} from '#lib/features/usage/range.ts';
+import { NULL_VALUE, OTHERS_KEY, encodeBillingLineKey } from '#lib/features/usage/group.ts';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -17,17 +17,17 @@ import {
 	effectiveRatePerMtok,
 	type MeterKey,
 	type MeterTokenSums
-} from '$lib/features/usage/meters';
-import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/features/usage/meters.ts';
+import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 import type {
 	DimensionUsageRow,
 	GroupedSeries,
 	GroupedSeriesResult
-} from '$lib/features/usage/types';
-import { METER_SUM_SELECT, meterShortLabel } from '$lib/server/usage-queries/meter-sql';
-import { bucketedMeterCells } from '$lib/server/usage-queries/meter-cells';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
+} from '#lib/features/usage/types.ts';
+import { METER_SUM_SELECT, meterShortLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 
 /**
  * The window's spend as a list of rate-card lines: one row per

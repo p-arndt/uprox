@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import ProjectField from '$lib/features/tokens/project-field.svelte';
-	import type { TokenSecret } from '$lib/features/tokens/token-form';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import ProjectField from '#lib/features/tokens/project-field.svelte';
+	import type { TokenSecret } from '#lib/features/tokens/token-form.ts';
 
 	let {
 		projects,

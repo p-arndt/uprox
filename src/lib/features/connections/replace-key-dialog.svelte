@@ -1,6 +1,6 @@
 <script lang="ts">
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ProviderInfo, TestOutcome } from './connections';
 	import { focusOnMount } from './focus';
 	import ReplaceKeyForm from './replace-key-form.svelte';

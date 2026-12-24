@@ -1,8 +1,8 @@
 <script lang="ts">
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Command from '$lib/components/ui/command/index.js';
-	import * as Popover from '$lib/components/ui/popover/index.js';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import {
 		addFilterValue,
 		dimensionLabel,
@@ -11,7 +11,7 @@
 		type UsageDimension,
 		type UsageFilter,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
+	} from '#lib/features/usage/group.ts';
 
 	let {
 		filters,
@@ -41,9 +41,9 @@
 <Popover.Root>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" class="border-edge font-normal pointer-coarse:min-h-11"
-				>Add filter</Button
-			>
+			<Button {...props} variant="outline" class="border-edge font-normal pointer-coarse:min-h-11">
+				Add filter
+			</Button>
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content align="start" class="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
@@ -61,7 +61,7 @@
 				<Command.List aria-multiselectable="true">
 					<Command.Empty>{options ? `No ${noun} found` : 'Loading…'}</Command.Empty>
 					{#each options?.[dim] ?? [] as option (option.value)}
-						{@const label = valueLabel(dim, option.value, option.label)}
+						{const label = $derived(valueLabel(dim, option.value, option.label))}
 						<Command.Item
 							value={option.value}
 							keywords={[label, option.hint ?? '']}

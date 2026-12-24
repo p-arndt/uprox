@@ -1,12 +1,15 @@
 /** Everything the "New token" form needs, for any page that shows it. */
-import { streamedConnectOptions } from '$lib/features/connect/connect-options.server';
-import { limitsEditorData, type LimitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { parentLookup } from '$lib/features/projects/limit-parents.server';
-import type { Access } from '$lib/server/access';
-import { logError } from '$lib/server/log';
-import { listProjects } from '$lib/server/projects';
-import { getSettings } from '$lib/server/settings';
-import { listTokens } from '$lib/server/tokens';
+import { streamedConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+import {
+	limitsEditorData,
+	type LimitsEditorData
+} from '#lib/features/limits/limits-editor.server.ts';
+import { parentLookup } from '#lib/features/projects/limit-parents.server.ts';
+import type { Access } from '#lib/server/access.ts';
+import { logError } from '#lib/server/log.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTokens } from '#lib/server/tokens.ts';
 import { DEFAULT_ENVIRONMENT, type TokenDefaults, type TokenProject } from './token-form';
 
 /** Never rejects: without it the form still creates a token, just without limits. */

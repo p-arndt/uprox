@@ -1,9 +1,9 @@
 /** The shared usage predicate and the dimension to column mapping. */
 import { eq, sql, type SQL } from 'drizzle-orm';
-import { requestLog, project, team, token, providerConnection } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { NULL_VALUE, type UsageDimension, type UsageFilter } from '$lib/features/usage/group';
-import { visibilityPredicate, type Visibility } from '$lib/server/visibility';
+import { requestLog, project, team, token, providerConnection } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import { NULL_VALUE, type UsageDimension, type UsageFilter } from '#lib/features/usage/group.ts';
+import { visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 /** Narrows a query to one level of the hierarchy, for the detail pages. */
 export interface UsageScope {

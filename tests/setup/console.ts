@@ -1,10 +1,10 @@
 /** People, roles and projects for the db tests of the console's modules. */
 import { eq } from 'drizzle-orm';
-import type { RoleKey, Scope } from '$lib/permissions';
-import { loadAccess, type Actor } from '$lib/server/access';
-import { seedConfiguration } from '$lib/server/bootstrap';
-import { db } from '$lib/server/db';
-import { auditLog, project, role, roleBinding, team, user } from '$lib/server/db/schema';
+import type { RoleKey, Scope } from '#lib/permissions.ts';
+import { loadAccess, type Actor } from '#lib/server/access.ts';
+import { seedConfiguration } from '#lib/server/bootstrap.ts';
+import { db } from '#lib/server/db/index.ts';
+import { auditLog, project, role, roleBinding, team, user } from '#lib/server/db/schema.ts';
 
 let counter = 0;
 

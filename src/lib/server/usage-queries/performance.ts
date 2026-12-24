@@ -1,16 +1,20 @@
 /** Speed, errors and cache hits. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
-import type { UsagePerformance } from '$lib/features/usage/types';
-import { bucketOfRequest, bucketSeries } from '$lib/server/usage-queries/buckets';
-import { REACHED_UPSTREAM, usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/features/usage/range.ts';
+import type { UsagePerformance } from '#lib/features/usage/types.ts';
+import { bucketOfRequest, bucketSeries } from '#lib/server/usage-queries/buckets.ts';
+import {
+	REACHED_UPSTREAM,
+	usageWhere,
+	type ScopeOpts
+} from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 const PROBLEM_LIMIT = 10;
 

@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { localPath } from '$lib/features/auth/local-path';
-import { auth } from '$lib/server/auth';
+import { localPath } from '#lib/features/auth/local-path.ts';
+import { auth } from '#lib/server/auth.ts';
 
 /** `redirectTo` is optional; an invitation returns to itself this way. */
 export const POST: RequestHandler = async (event) => {

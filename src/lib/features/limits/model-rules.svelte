@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import { modelPatternError, unknownModelPatterns } from '$lib/model-patterns';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import { modelPatternError, unknownModelPatterns } from '#lib/model-patterns.ts';
 	import X from '@lucide/svelte/icons/x';
 	import { addModels } from './limit-draft';
 
@@ -54,9 +54,9 @@
 		{#each values as value (value)}
 			<li class="flex min-h-9 items-center gap-3">
 				<div class="min-w-0 flex-1 py-1.5">
-					<span class="font-mono break-all {modelPatternError(value) ? 'text-alarm' : ''}"
-						>{value}</span
-					>
+					<span class="font-mono break-all {modelPatternError(value) ? 'text-alarm' : ''}">
+						{value}
+					</span>
 					{#if unknown.includes(value)}
 						<span class="block text-xs text-muted-foreground">
 							No connected model matches this name.

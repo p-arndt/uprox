@@ -13,11 +13,15 @@
  * model-efficiency table keeps the plain aggregate.
  */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { REACHED_UPSTREAM, usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import {
+	REACHED_UPSTREAM,
+	usageWhere,
+	type ScopeOpts
+} from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 /** One histogram bucket: a latency value and how many requests measured it. */
 export interface LatencyBucket {

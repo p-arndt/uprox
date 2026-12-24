@@ -3,6 +3,7 @@
  * so the URL parsing and the label rules are unit-testable and the client can
  * import them.
  */
+import type { ReadonlyURLSearchParams } from '$app/state';
 
 export const REQUEST_STATUSES = ['ok', 'denied', 'error'] as const;
 export type RequestStatusFilter = (typeof REQUEST_STATUSES)[number];
@@ -50,7 +51,7 @@ const oneOf = <T extends string>(options: readonly T[], value: string | null): T
  * Read the filter from URL search params. Unknown values are dropped rather
  * than rejected: a stale bookmark should still open the log, just unfiltered.
  */
-export function parseRequestFilter(params: URLSearchParams): RequestFilter {
+export function parseRequestFilter(params: ReadonlyURLSearchParams): RequestFilter {
 	const filter: RequestFilter = {
 		q: params.get(PARAMS.q)?.trim() || undefined,
 		status: oneOf(REQUEST_STATUSES, params.get(PARAMS.status)),

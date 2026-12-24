@@ -6,9 +6,9 @@ import {
 	movesHost,
 	slugFromLabel,
 	testOutcome
-} from '$lib/features/connections/connections';
-import { slugify } from '$lib/server/input';
-import { PROVIDERS } from '$lib/server/providers';
+} from '#lib/features/connections/connections.ts';
+import { slugify } from '#lib/server/input.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 describe('slugFromLabel', () => {
 	it('previews the slug the server derives', () => {

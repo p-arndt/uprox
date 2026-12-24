@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import LinkTabs from '$lib/features/teams/link-tabs.svelte';
-	import { can, effectivePermissions } from '$lib/permissions';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import LinkTabs from '#lib/features/teams/link-tabs.svelte';
+	import { can, effectivePermissions } from '#lib/permissions.ts';
 
 	let { data, children } = $props();
 

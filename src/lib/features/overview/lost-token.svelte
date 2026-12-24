@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import type { ConnectOptions } from '$lib/features/connect/connect-options.server';
-	import ConnectSnippets from '$lib/features/connect/connect-snippets.svelte';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import FirstRequest from '$lib/features/requests/first-request.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import type { TokenSecret } from '$lib/features/tokens/token-form';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import type { ConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+	import ConnectSnippets from '#lib/features/connect/connect-snippets.svelte';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import FirstRequest from '#lib/features/requests/first-request.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import type { TokenSecret } from '#lib/features/tokens/token-form.ts';
 
 	// The third step after a reload, when the secret is no longer in the browser.
 	let {
@@ -49,8 +49,9 @@
 		<input type="hidden" name="id" value={token.id} />
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 [&_button]:border-edge">
 			<p>Lost the token? Rotate it to get a new one.</p>
-			<SubmitButton variant="outline" pending={submission.pending}>Rotate {token.name}</SubmitButton
-			>
+			<SubmitButton variant="outline" pending={submission.pending}>
+				Rotate {token.name}
+			</SubmitButton>
 		</div>
 		<FormError message={submission.message} />
 	</form>

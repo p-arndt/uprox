@@ -1,6 +1,6 @@
 <script lang="ts">
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
 	import { modelCountText, type TestOutcome } from './connections';
 
 	let { label, outcome }: { label: string; outcome: TestOutcome } = $props();

@@ -1,9 +1,9 @@
 /** The token form: its choices, and what the closed "Advanced" line says about them. */
-import type { SelectOption } from '$lib/components/form/form-options';
-import type { LimitsEditorData } from '$lib/features/limits/limits-editor.server';
-import type { ParentLimits } from '$lib/features/limits/limit-text';
-import type { ConnectOptions } from '$lib/features/connect/connect-options.server';
-import { ENDPOINT_BUNDLES, endpointLabel, type EndpointBundleId } from '$lib/scopes';
+import type { SelectOption } from '#lib/components/form/form-options.ts';
+import type { LimitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
+import type { ConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+import { ENDPOINT_BUNDLES, endpointLabel, type EndpointBundleId } from '#lib/scopes.ts';
 
 /** A project the user can create tokens in. */
 export interface TokenProject {

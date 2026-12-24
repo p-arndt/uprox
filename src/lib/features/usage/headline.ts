@@ -1,5 +1,5 @@
 /** The figures above the chart, built from window totals. */
-import { formatCount, formatPct, formatTokens, formatUsd } from '$lib/format';
+import { formatCount, formatPct, formatTokens, formatUsd } from '#lib/format.ts';
 import type { UsageMetric } from './metric';
 import type { UsageTotals } from './types';
 

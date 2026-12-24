@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import FormError from './form-error.svelte';
 	import FormField from './form-field.svelte';
 	import SubmitButton from './submit-button.svelte';
@@ -76,7 +76,7 @@
 					} else if (result.type === 'error') {
 						error = 'The server did not answer. Try again.';
 					} else {
-						await update();
+						await update({ navigate: false });
 						open = false;
 						onDone?.();
 					}

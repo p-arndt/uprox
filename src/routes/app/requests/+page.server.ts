@@ -1,9 +1,9 @@
-import type { RequestEntry } from '$lib/features/requests/types';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { testConnection } from '$lib/server/connections';
-import { actionFailure } from '$lib/server/input';
-import { logError } from '$lib/server/log';
-import { listRequestPage } from '$lib/server/request-queries';
+import type { RequestEntry } from '#lib/features/requests/types.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { testConnection } from '#lib/server/connections.ts';
+import { actionFailure } from '#lib/server/input.ts';
+import { logError } from '#lib/server/log.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
 import { requestRules } from './rules.server';
 import type { Actions, PageServerLoad } from './$types';
 

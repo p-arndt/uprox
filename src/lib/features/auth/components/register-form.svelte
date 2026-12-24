@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { accountErrors, MIN_PASSWORD_LENGTH } from '$lib/features/auth/account-form';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { accountErrors, MIN_PASSWORD_LENGTH } from '#lib/features/auth/account-form.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 	import PasswordField from './password-field.svelte';
 
 	let {

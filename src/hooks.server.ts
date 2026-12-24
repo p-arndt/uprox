@@ -1,16 +1,25 @@
-import { building } from '$app/environment';
-import { loadAccess } from '$lib/server/access';
-import { auth } from '$lib/server/auth';
-import { isPublicAuthRoute } from '$lib/server/auth-config';
-import { MIGRATIONS_FOLDER, refuseLegacyDatabase, seedConfiguration } from '$lib/server/bootstrap';
-import { startBudgetAlerts } from '$lib/server/budget-alerts';
-import { connectionOptions, db } from '$lib/server/db';
-import { logError, safeText } from '$lib/server/log';
-import { seedDefaultModelPrices } from '$lib/server/pricing';
-import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '$lib/server/price-sync';
-import { isSetupComplete } from '$lib/server/setup';
-import { redirect, type Handle, type HandleServerError, type ServerInit } from '@sveltejs/kit';
-import { sequence } from '@sveltejs/kit/hooks';
+import { building } from '$app/env';
+import { loadAccess } from '#lib/server/access.ts';
+import { auth } from '#lib/server/auth.ts';
+import { isPublicAuthRoute } from '#lib/server/auth-config.ts';
+import {
+	MIGRATIONS_FOLDER,
+	refuseLegacyDatabase,
+	seedConfiguration
+} from '#lib/server/bootstrap.ts';
+import { startBudgetAlerts } from '#lib/server/budget-alerts.ts';
+import { connectionOptions, db } from '#lib/server/db/index.ts';
+import { logError, safeText } from '#lib/server/log.ts';
+import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
+import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '#lib/server/price-sync.ts';
+import { isSetupComplete } from '#lib/server/setup.ts';
+import { redirect } from '@sveltejs/kit';
+import {
+	sequence,
+	type Handle,
+	type HandleServerError,
+	type ServerInit
+} from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -156,9 +165,11 @@ export const handle: Handle = sequence(
 
 /**
  * SvelteKit's default would print the error with its query parameters and the
- * address, which can be an invitation link. Unknown pages are in the access log.
+ * address, which can be an invitation link. Only unexpected errors are logged:
+ * refusals and unknown pages are in the access log.
  */
-export const handleError: HandleServerError = ({ error, event, status, message }) => {
-	if (status !== 404) logError(`[error] ${event.request.method} ${event.route.id}`, error);
-	return { message };
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	if (kind !== 'unknown') return { message: error.message };
+	logError(`[error] ${event.request.method} ${event.route.id}`, error);
+	return { message: 'Internal Error' };
 };

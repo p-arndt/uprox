@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml } from '$lib/server/email';
+import { escapeHtml } from '#lib/server/email.ts';
 
 /**
  * Regression for the email HTML-injection fix: values interpolated into the

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { SettingsSwitches } from '$lib/server/settings';
+	import type { SettingsSwitches } from '#lib/server/settings.ts';
 	import SettingsForm from './settings-form.svelte';
 	import SwitchRow from './switch-row.svelte';
 

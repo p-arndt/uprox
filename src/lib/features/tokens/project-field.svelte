@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
 
 	let {
 		value = $bindable(),

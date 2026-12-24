@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { setMode, userPrefersMode } from 'mode-watcher';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 
 	let { user }: { user: { name: string; email: string } } = $props();

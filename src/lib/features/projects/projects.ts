@@ -1,6 +1,6 @@
 /** Project rows as the browser gets them, and how they are ordered. */
-import type { Sort } from '$lib/components/data/data-table';
-import type { EffectiveLimits, GatewayResult } from '$lib/server/gateway-client';
+import type { Sort } from '#lib/components/data/data-table.ts';
+import type { EffectiveLimits, GatewayResult } from '#lib/server/gateway-client.ts';
 
 export interface ProjectRow {
 	id: string;

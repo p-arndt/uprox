@@ -1,8 +1,8 @@
 import type { Actions, PageServerLoad } from './$types';
-import { projectActions } from '$lib/features/projects/project-actions.server';
-import { projectRows } from '$lib/features/projects/project-rows.server';
-import { teamChoices } from '$lib/features/projects/team-choices.server';
-import { forbidden, requireAccess } from '$lib/server/access';
+import { projectActions } from '#lib/features/projects/project-actions.server.ts';
+import { projectRows } from '#lib/features/projects/project-rows.server.ts';
+import { teamChoices } from '#lib/features/projects/team-choices.server.ts';
+import { forbidden, requireAccess } from '#lib/server/access.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

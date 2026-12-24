@@ -4,8 +4,8 @@
  * Nothing here checks permissions: load the token or project through its own
  * module first.
  */
-import { env } from '$env/dynamic/private';
-import { env as publicEnv } from '$env/dynamic/public';
+import { ORIGIN, INTERNAL_SECRET, GATEWAY_INTERNAL_URL } from '$app/env/private';
+import { PUBLIC_GATEWAY_URL } from '$app/env/public';
 
 const DEFAULT_URL = 'http://127.0.0.1:8081';
 /** A page waits for these answers. */
@@ -70,7 +70,7 @@ export async function gatewayModels(): Promise<GatewayResult<GatewayModels>> {
  * the console's own, for a setup where neither variable is set.
  */
 export function publicGatewayUrl(origin: string): string {
-	const url = publicEnv.PUBLIC_GATEWAY_URL?.trim() || env.ORIGIN?.trim() || origin;
+	const url = PUBLIC_GATEWAY_URL?.trim() || ORIGIN?.trim() || origin;
 	return url.replace(/\/+$/, '').replace(/\/v1$/, '');
 }
 
@@ -115,9 +115,9 @@ async function call<T>(
 		timeoutMs = READ_TIMEOUT_MS
 	}: { method?: 'GET' | 'POST'; timeoutMs?: number } = {}
 ): Promise<GatewayResult<T>> {
-	const secret = env.INTERNAL_SECRET?.trim();
+	const secret = INTERNAL_SECRET?.trim();
 	if (!secret) return unavailable('INTERNAL_SECRET is not set');
-	const base = (env.GATEWAY_INTERNAL_URL?.trim() || DEFAULT_URL).replace(/\/+$/, '');
+	const base = (GATEWAY_INTERNAL_URL?.trim() || DEFAULT_URL).replace(/\/+$/, '');
 	try {
 		const res = await fetch(base + path, {
 			method,

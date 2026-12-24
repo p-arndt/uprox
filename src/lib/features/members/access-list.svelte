@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import PersonMark from '$lib/components/brand/person-mark.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { can, type Binding, type Scope } from '$lib/permissions';
-	import type { InvitationView, MemberView, RoleView } from '$lib/server/members';
+	import PersonMark from '#lib/components/brand/person-mark.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { can, type Binding, type Scope } from '#lib/permissions.ts';
+	import type { InvitationView, MemberView, RoleView } from '#lib/server/members.ts';
 	import { accessRows, candidates, invitationsFor, type AccessRow } from './access-rows';
 	import AddPersonDialog from './add-person-dialog.svelte';
 	import InvitationTable from './invitation-table.svelte';
@@ -65,8 +65,9 @@
 			<a
 				href={resolve('/app/members/[id]', { id: member.userId })}
 				class="text-base font-medium break-words underline-offset-4 hover:underline"
-				>{member.name}{member.userId === userId ? ' (you)' : ''}</a
 			>
+				{member.name}{member.userId === userId ? ' (you)' : ''}
+			</a>
 			<span class="block break-all text-muted-foreground">{member.email}</span>
 		</div>
 	</div>

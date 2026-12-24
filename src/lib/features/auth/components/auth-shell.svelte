@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Wordmark from '$lib/components/brand/wordmark.svelte';
+	import Wordmark from '#lib/components/brand/wordmark.svelte';
 
 	// The frame and the sheet of the console, without its navigation, so signing in
 	// fills in the frame instead of switching to another layout.

@@ -11,7 +11,7 @@ import {
 	DEFAULT_USAGE_RANGE,
 	rangePhrase,
 	widerRanges
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 
 // Pin "now" to a mid-month, mid-day UTC instant so calendar buckets are
 // unambiguous. June has 30 days; the surrounding months let us check rollover.

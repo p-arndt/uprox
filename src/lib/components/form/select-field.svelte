@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Select from '$lib/components/ui/select/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import type { SelectOption } from './form-options';
 
 	// The control only. Put it in a FormField for a label, or pass aria-label.

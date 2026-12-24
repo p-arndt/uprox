@@ -9,10 +9,10 @@
  * every request; writes invalidate the cache immediately.
  */
 import { and, eq, notInArray, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { modelPrice } from '$lib/server/db/schema';
-import { writeAudit } from '$lib/server/audit';
-import type { Actor } from '$lib/server/access';
+import { db } from '#lib/server/db/index.ts';
+import { modelPrice } from '#lib/server/db/schema.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import type { Actor } from '#lib/server/access.ts';
 import {
 	DEFAULT_MODEL_PRICES,
 	providerForModel,
@@ -20,8 +20,8 @@ import {
 	costFromPrice,
 	contextTierForPromptTokens,
 	type ContextTier
-} from '$lib/server/providers';
-import type { LiteLLMPrice } from '$lib/server/litellm-prices';
+} from '#lib/server/providers.ts';
+import type { LiteLLMPrice } from '#lib/server/litellm-prices.ts';
 
 type PriceMap = Record<string, LiteLLMPrice>;
 

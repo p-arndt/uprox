@@ -1,14 +1,14 @@
 <script lang="ts">
-	import SelectField from '$lib/components/form/select-field.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
 	import {
 		FILTERABLE_DIMENSIONS,
 		isDerivedDimension,
 		USAGE_DIMENSIONS,
 		type UsageDimension,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
-	import type { UsageAnalysis } from '$lib/features/usage/types';
-	import type { UsageView } from '$lib/features/usage/view.svelte';
+	} from '#lib/features/usage/group.ts';
+	import type { UsageAnalysis } from '#lib/features/usage/types.ts';
+	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 	import UsageFilterPicker from './usage-filter-picker.svelte';
 	import UsageRangePicker from './usage-range-picker.svelte';
 

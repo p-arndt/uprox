@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
 
 	let {
 		tone = 'info',

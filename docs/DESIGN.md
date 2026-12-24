@@ -102,9 +102,9 @@ columns, with fixed decimals (`<Money digits={2} />`).
 		rowHref={(t) => resolve(`/app/tokens/${t.id}`)}
 	>
 		{#snippet actions(t)}<RowMenu name={t.name} actions={actionsFor(t)} />{/snippet}
-		{#snippet empty()}<EmptyState title="No tokens yet" description="…"
-				><Button>New token</Button></EmptyState
-			>{/snippet}
+		{#snippet empty()}<EmptyState title="No tokens yet" description="…">
+				<Button>New token</Button>
+			</EmptyState>{/snippet}
 	</DataTable>
 </PageShell>
 ```

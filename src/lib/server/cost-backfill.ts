@@ -10,11 +10,11 @@
  * the spend counters of the windows the requests fell into.
  */
 import { and, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog, spendCounter } from '$lib/server/db/schema';
-import { getEffectivePriceMap } from '$lib/server/pricing';
-import { contextTierForPromptTokens, costFromPrice, resolvePrice } from '$lib/server/providers';
-import { visibilityPredicate, type Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog, spendCounter } from '#lib/server/db/schema.ts';
+import { getEffectivePriceMap } from '#lib/server/pricing.ts';
+import { contextTierForPromptTokens, costFromPrice, resolvePrice } from '#lib/server/providers.ts';
+import { visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 const BATCH_SIZE = 1000;
 

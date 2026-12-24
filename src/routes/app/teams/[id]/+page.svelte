@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import TeamMark from '$lib/components/brand/team-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu, { type RowAction } from '$lib/components/data/row-menu.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import AccessList from '$lib/features/members/access-list.svelte';
-	import ProjectDialog from '$lib/features/projects/project-dialog.svelte';
-	import ProjectTable from '$lib/features/projects/project-table.svelte';
-	import DeleteTeamDialog from '$lib/features/teams/delete-team-dialog.svelte';
-	import LinkTabs from '$lib/features/teams/link-tabs.svelte';
-	import RenameTeamDialog from '$lib/features/teams/rename-team-dialog.svelte';
-	import TeamUsage from '$lib/features/teams/team-usage.svelte';
-	import type { TeamTab } from '$lib/features/teams/team-tabs';
-	import { can, type Scope } from '$lib/permissions';
+	import TeamMark from '#lib/components/brand/team-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu, { type RowAction } from '#lib/components/data/row-menu.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import AccessList from '#lib/features/members/access-list.svelte';
+	import ProjectDialog from '#lib/features/projects/project-dialog.svelte';
+	import ProjectTable from '#lib/features/projects/project-table.svelte';
+	import DeleteTeamDialog from '#lib/features/teams/delete-team-dialog.svelte';
+	import LinkTabs from '#lib/features/teams/link-tabs.svelte';
+	import RenameTeamDialog from '#lib/features/teams/rename-team-dialog.svelte';
+	import TeamUsage from '#lib/features/teams/team-usage.svelte';
+	import type { TeamTab } from '#lib/features/teams/team-tabs.ts';
+	import { can, type Scope } from '#lib/permissions.ts';
 
 	let { data } = $props();
 
@@ -44,9 +44,9 @@
 	]);
 </script>
 
-<svelte:head
-	><title>{team.name} · {data.showTeams ? 'Teams' : 'Projects'} · uprox</title></svelte:head
->
+<svelte:head>
+	<title>{team.name} · {data.showTeams ? 'Teams' : 'Projects'} · uprox</title>
+</svelte:head>
 
 <PageShell>
 	<PageHeader

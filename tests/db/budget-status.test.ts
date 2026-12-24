@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { project, settings, spendCounter, team, token } from '$lib/server/db/schema';
-import { budgetStatuses } from '$lib/server/budget-status';
-import type { Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { project, settings, spendCounter, team, token } from '#lib/server/db/schema.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 import { createOwner, type Owner } from '../fixtures/traffic';
 
 const ALL: Visibility = { all: true };

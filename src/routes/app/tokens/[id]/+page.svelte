@@ -1,26 +1,26 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import ConnectSnippets from '$lib/features/connect/connect-snippets.svelte';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import LimitsInEffect from '$lib/features/limits/limits-in-effect.svelte';
-	import LinkTabs from '$lib/features/teams/link-tabs.svelte';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import ConnectSnippets from '#lib/features/connect/connect-snippets.svelte';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import LimitsInEffect from '#lib/features/limits/limits-in-effect.svelte';
+	import LinkTabs from '#lib/features/teams/link-tabs.svelte';
 	import TokenDialogs, {
 		tokenMenu,
 		type TokenTask
-	} from '$lib/features/tokens/token-dialogs.svelte';
-	import TokenOverview from '$lib/features/tokens/token-overview.svelte';
-	import { endpointsText, expiresSoon } from '$lib/features/tokens/tokens';
+	} from '#lib/features/tokens/token-dialogs.svelte';
+	import TokenOverview from '#lib/features/tokens/token-overview.svelte';
+	import { endpointsText, expiresSoon } from '#lib/features/tokens/tokens.ts';
 
 	let { data } = $props();
 
@@ -58,8 +58,9 @@
 					<a
 						href={resolve('/app/projects/[id]', { id: token.projectId })}
 						class="min-w-0 text-foreground underline-offset-4 hover:underline"
-						>{token.projectName}</a
 					>
+						{token.projectName}
+					</a>
 				</div>
 			{/if}
 			<span>{token.environment}</span>

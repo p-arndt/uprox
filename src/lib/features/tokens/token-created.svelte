@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import type { ConnectOptions } from '$lib/features/connect/connect-options.server';
-	import ConnectSnippets from '$lib/features/connect/connect-snippets.svelte';
-	import CopyTextButton from '$lib/features/connect/copy-text-button.svelte';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import FirstRequest from '$lib/features/requests/first-request.svelte';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import type { ConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+	import ConnectSnippets from '#lib/features/connect/connect-snippets.svelte';
+	import CopyTextButton from '#lib/features/connect/copy-text-button.svelte';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import FirstRequest from '#lib/features/requests/first-request.svelte';
 	import type { TokenSecret } from './token-form';
 
 	// The one moment the secret exists in the browser. It lives in this component's props and

@@ -1,6 +1,6 @@
-import { modelColours } from '$lib/components/brand/model-colours';
-import { projectColours, projectFill } from '$lib/components/brand/project-colours';
-import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '$lib/features/usage/group';
+import { modelColours } from '#lib/components/brand/model-colours.ts';
+import { projectColours, projectFill } from '#lib/components/brand/project-colours.ts';
+import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '#lib/features/usage/group.ts';
 
 /**
  * Series colours for the grouped charts. The chart, its legend, its tooltip and its detail table

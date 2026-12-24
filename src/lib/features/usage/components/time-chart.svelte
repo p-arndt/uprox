@@ -24,9 +24,9 @@
 		stackEdges,
 		tickEvery,
 		type ChartFigure
-	} from '$lib/features/usage/chart-math';
-	import type { ChartType } from '$lib/features/usage/chart-type';
-	import type { SeriesBucket } from '$lib/features/usage/range';
+	} from '#lib/features/usage/chart-math.ts';
+	import type { ChartType } from '#lib/features/usage/chart-type.ts';
+	import type { SeriesBucket } from '#lib/features/usage/range.ts';
 
 	// Series over time. All numbers come from chart-math; this only lays them out.
 	let {
@@ -165,7 +165,7 @@
 						onpointerup={(event) => onpointerup(event, b)}
 					>
 						{#each type === 'bars' ? series : [] as s, i (s.key)}
-							{@const height = heights[i]?.[b] ?? 0}
+							{const height = $derived(heights[i]?.[b] ?? 0)}
 							{#if height > 0}
 								<!-- The gap to the next segment is taken from the segment, so heights stay true. -->
 								<div
@@ -192,7 +192,7 @@
 					aria-hidden="true"
 				>
 					{#each series as s, i (s.key)}
-						{@const edge = edges[i]}
+						{const edge = $derived(edges[i])}
 						{#if type === 'area' && edge}
 							<path d={areaPath(edge)} fill={s.color} opacity={opacity(s.key) * 0.35} />
 						{/if}
@@ -211,8 +211,8 @@
 			{/if}
 
 			{#if active !== null}
-				{@const center = bucketCenterPct(active, buckets.length)}
-				{@const left = active < buckets.length / 2}
+				{const center = $derived(bucketCenterPct(active, buckets.length))}
+				{const left = $derived(active < buckets.length / 2)}
 				<div
 					class="pointer-events-none absolute top-1 z-20 w-72 max-w-[calc(100%-1rem)] rounded-xl bg-popover p-3 shadow-lg ring-1 ring-foreground/10 max-sm:right-2! max-sm:left-2! max-sm:w-auto"
 					style:left={left ? `calc(${center}% + 1.25rem)` : undefined}
@@ -276,7 +276,7 @@
 				<tr>
 					<th scope="row">{at(b)}</th>
 					{#each series as s (s.key)}
-						{@const value = s.values[b] ?? null}
+						{const value = $derived(s.values[b] ?? null)}
 						<td>{value === null ? 'No data' : format(value)}</td>
 					{/each}
 					{#if additive}<td>{format(totals[b] ?? 0)}</td>{/if}

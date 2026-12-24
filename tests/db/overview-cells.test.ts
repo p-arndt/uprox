@@ -1,9 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
-import { before, only, overviewRange, perBucket, total } from '$lib/features/overview/usage-cells';
-import { OTHERS_KEY } from '$lib/features/usage/group';
-import { overviewUsage } from '$lib/server/usage-queries/overview-cells';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
+import {
+	before,
+	only,
+	overviewRange,
+	perBucket,
+	total
+} from '#lib/features/overview/usage-cells.ts';
+import { OTHERS_KEY } from '#lib/features/usage/group.ts';
+import { overviewUsage } from '#lib/server/usage-queries/overview-cells.ts';
 import { createOwner, request, type Owner } from '../fixtures/traffic';
 
 const NOW = new Date('2026-06-30T12:00:00Z');

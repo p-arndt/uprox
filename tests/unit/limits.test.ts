@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLimits, validateLimits } from '$lib/server/limits';
+import { parseLimits, validateLimits } from '#lib/server/limits.ts';
 
 const form = (fields: [string, string][]) => {
 	const data = new FormData();

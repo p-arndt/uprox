@@ -1,12 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { lastOwnerId } from '$lib/features/members/member-list';
-import { placeOptions } from '$lib/features/members/place-options.server';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { actionFailure } from '$lib/server/input';
-import { listMembers, listRoles, removeMember } from '$lib/server/members';
-import { hierarchy } from '$lib/server/teams';
-import { listTokens } from '$lib/server/tokens';
+import { lastOwnerId } from '#lib/features/members/member-list.ts';
+import { placeOptions } from '#lib/features/members/place-options.server.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { actionFailure } from '#lib/server/input.ts';
+import { listMembers, listRoles, removeMember } from '#lib/server/members.ts';
+import { hierarchy } from '#lib/server/teams.ts';
+import { listTokens } from '#lib/server/tokens.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

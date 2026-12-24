@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { OTHERS_COLOR, seriesColours } from '$lib/features/usage/colors';
-	import { valueLabel, type UsageDimension } from '$lib/features/usage/group';
-	import { metricValue, type UsageMetric } from '$lib/features/usage/metric';
-	import type { GroupedSeries } from '$lib/features/usage/types';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { OTHERS_COLOR, seriesColours } from '#lib/features/usage/colors.ts';
+	import { valueLabel, type UsageDimension } from '#lib/features/usage/group.ts';
+	import { metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { GroupedSeries } from '#lib/features/usage/types.ts';
 
 	// Pointing at an entry brings its bars forward; choosing it takes them out, which rescales
 	// the axis and makes small series readable.
@@ -40,8 +40,8 @@
 <div class="mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5">
 	<ul class="-ml-2 flex flex-wrap gap-x-1 gap-y-0.5" aria-label="Series in the chart">
 		{#each series as s (s.key)}
-			{@const off = hidden.includes(s.key)}
-			{@const color = colours.get(s.key) ?? OTHERS_COLOR}
+			{const off = $derived(hidden.includes(s.key))}
+			{const color = $derived(colours.get(s.key) ?? OTHERS_COLOR)}
 			<li class="min-w-0">
 				<button
 					type="button"

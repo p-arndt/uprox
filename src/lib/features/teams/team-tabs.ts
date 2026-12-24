@@ -1,4 +1,6 @@
 /** The views of one team's page. */
+import type { ReadonlyURLSearchParams } from '$app/state';
+
 export type TeamTab = 'projects' | 'usage' | 'limits' | 'access';
 
 /**
@@ -6,7 +8,7 @@ export type TeamTab = 'projects' | 'usage' | 'limits' | 'access';
  * always with `range`, so a range alone means usage. A view the reader may not
  * open falls back to the first one.
  */
-export function openTab(params: URLSearchParams, allowed: readonly TeamTab[]): TeamTab {
+export function openTab(params: ReadonlyURLSearchParams, allowed: readonly TeamTab[]): TeamTab {
 	const wanted = params.get('tab') ?? (params.has('range') ? 'usage' : 'projects');
 	return allowed.find((t) => t === wanted) ?? 'projects';
 }

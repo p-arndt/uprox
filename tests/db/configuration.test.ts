@@ -1,22 +1,22 @@
 import { eq, isNull } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILT_IN_ROLES, ORGANIZATION } from '$lib/permissions';
-import type { Actor } from '$lib/server/access';
-import { createAlias, listAliases, updateAlias } from '$lib/server/aliases';
-import { refuseLegacyDatabase, seedConfiguration } from '$lib/server/bootstrap';
+import { BUILT_IN_ROLES, ORGANIZATION } from '#lib/permissions.ts';
+import type { Actor } from '#lib/server/access.ts';
+import { createAlias, listAliases, updateAlias } from '#lib/server/aliases.ts';
+import { refuseLegacyDatabase, seedConfiguration } from '#lib/server/bootstrap.ts';
 import {
 	createConnection,
 	deleteConnection,
 	listConnections,
 	rotateConnectionKey,
 	updateConnection
-} from '$lib/server/connections';
-import { decrypt } from '$lib/server/crypto';
-import { db } from '$lib/server/db';
-import { project, providerConnection, role, team } from '$lib/server/db/schema';
-import { createProject, deleteProject, getProject, updateProject } from '$lib/server/projects';
-import { getSettings, updateSettings } from '$lib/server/settings';
-import { createTeam, deleteTeam, updateTeam } from '$lib/server/teams';
+} from '#lib/server/connections.ts';
+import { decrypt } from '#lib/server/crypto.ts';
+import { db } from '#lib/server/db/index.ts';
+import { project, providerConnection, role, team } from '#lib/server/db/schema.ts';
+import { createProject, deleteProject, getProject, updateProject } from '#lib/server/projects.ts';
+import { getSettings, updateSettings } from '#lib/server/settings.ts';
+import { createTeam, deleteTeam, updateTeam } from '#lib/server/teams.ts';
 import { sql } from 'drizzle-orm';
 import { auditOf, FORBIDDEN, person, seedHierarchy, type Hierarchy } from '../setup/console';
 

@@ -2,25 +2,25 @@
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import LimitsInEffect from '$lib/features/limits/limits-in-effect.svelte';
-	import AccessList from '$lib/features/members/access-list.svelte';
-	import { setParams } from '$lib/features/shell/url-params';
-	import MoveProjectDialog from '$lib/features/projects/move-project-dialog.svelte';
-	import ProjectDialog from '$lib/features/projects/project-dialog.svelte';
-	import UsagePanel from '$lib/features/projects/usage-panel.svelte';
-	import LinkTabs from '$lib/features/teams/link-tabs.svelte';
-	import TokenCreateDialog from '$lib/features/tokens/token-create-dialog.svelte';
-	import TokenTable from '$lib/features/tokens/token-table.svelte';
-	import { can } from '$lib/permissions';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import LimitsInEffect from '#lib/features/limits/limits-in-effect.svelte';
+	import AccessList from '#lib/features/members/access-list.svelte';
+	import { setParams } from '#lib/features/shell/url-params.ts';
+	import MoveProjectDialog from '#lib/features/projects/move-project-dialog.svelte';
+	import ProjectDialog from '#lib/features/projects/project-dialog.svelte';
+	import UsagePanel from '#lib/features/projects/usage-panel.svelte';
+	import LinkTabs from '#lib/features/teams/link-tabs.svelte';
+	import TokenCreateDialog from '#lib/features/tokens/token-create-dialog.svelte';
+	import TokenTable from '#lib/features/tokens/token-table.svelte';
+	import { can } from '#lib/permissions.ts';
 
 	let { data } = $props();
 
@@ -79,8 +79,10 @@
 			{#if data.showTeams}
 				<a
 					href={resolve('/app/teams/[id]', { id: project.teamId })}
-					class="text-foreground underline-offset-4 hover:underline">Team {project.teamName}</a
+					class="text-foreground underline-offset-4 hover:underline"
 				>
+					Team {project.teamName}
+				</a>
 			{/if}
 			<span>Created <RelativeTime value={project.createdAt} /></span>
 		{/snippet}

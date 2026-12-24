@@ -1,13 +1,16 @@
-import { csvRow } from '$lib/features/usage/csv';
+import { csvRow } from '#lib/features/usage/csv.ts';
 import {
 	dimensionLabel,
 	normalizeGroupBy,
 	parseFilters,
 	valueLabel
-} from '$lib/features/usage/group';
-import { normalizeBucket, resolveUsageRange } from '$lib/features/usage/range';
-import { forbidden, requireActor } from '$lib/server/access';
-import { orgUsageByDimension, orgUsageSeriesGrouped } from '$lib/server/usage-queries/by-dimension';
+} from '#lib/features/usage/group.ts';
+import { normalizeBucket, resolveUsageRange } from '#lib/features/usage/range.ts';
+import { forbidden, requireActor } from '#lib/server/access.ts';
+import {
+	orgUsageByDimension,
+	orgUsageSeriesGrouped
+} from '#lib/server/usage-queries/by-dimension.ts';
 import type { RequestHandler } from './$types';
 
 /** Without a byte order mark Excel reads the file in the local code page. */

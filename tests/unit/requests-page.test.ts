@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BudgetStatus } from '$lib/features/budget/budget';
-import { appendPage, countNew, mergeFresh } from '$lib/features/requests/feed';
-import { formatCost } from '$lib/features/requests/money';
-import { costKind, explain } from '$lib/features/requests/outcome';
-import { startPolling } from '$lib/features/requests/poller';
-import { blockedUntil, budgetRules } from '$lib/features/requests/rules';
-import type { RequestEntry, RequestPage } from '$lib/features/requests/types';
-import type { EffectiveLimits } from '$lib/server/gateway-client';
+import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+import { appendPage, countNew, mergeFresh } from '#lib/features/requests/feed.ts';
+import { formatCost } from '#lib/features/requests/money.ts';
+import { costKind, explain } from '#lib/features/requests/outcome.ts';
+import { startPolling } from '#lib/features/requests/poller.ts';
+import { blockedUntil, budgetRules } from '#lib/features/requests/rules.ts';
+import type { RequestEntry, RequestPage } from '#lib/features/requests/types.ts';
+import type { EffectiveLimits } from '#lib/server/gateway-client.ts';
 
 describe('explain', () => {
 	const ended = (status: string, statusCode: number, detail: string | null = null) =>

@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { parseAuditView } from '$lib/features/audit/audit-filter';
-import { auditPage } from '$lib/features/audit/audit-page.server';
-import { requireAccess } from '$lib/server/access';
+import { parseAuditView } from '#lib/features/audit/audit-filter.ts';
+import { auditPage } from '#lib/features/audit/audit-page.server.ts';
+import { requireAccess } from '#lib/server/access.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

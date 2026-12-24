@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGatewayProbe, type GatewayState } from '$lib/features/shell/gateway-state.server';
-import { visibleSections } from '$lib/nav';
+import { createGatewayProbe, type GatewayState } from '#lib/features/shell/gateway-state.server.ts';
+import { visibleSections } from '#lib/nav.ts';
 
-vi.mock('$lib/server/gateway-client', () => ({ gatewayModels: vi.fn() }));
+vi.mock('#lib/server/gateway-client.ts', () => ({ gatewayModels: vi.fn() }));
 
 afterEach(() => vi.useRealTimers());
 

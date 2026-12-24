@@ -1,12 +1,12 @@
 /** One page of the audit log, in the shape the page shows. */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { Access } from '$lib/server/access';
-import { listAudit, type AuditRow } from '$lib/server/audit';
-import { db } from '$lib/server/db';
-import { project, providerConnection, team, token, user } from '$lib/server/db/schema';
-import { isId } from '$lib/server/input';
-import { getProvider } from '$lib/server/providers';
-import { hierarchy } from '$lib/server/teams';
+import type { Access } from '#lib/server/access.ts';
+import { listAudit, type AuditRow } from '#lib/server/audit.ts';
+import { db } from '#lib/server/db/index.ts';
+import { project, providerConnection, team, token, user } from '#lib/server/db/schema.ts';
+import { isId } from '#lib/server/input.ts';
+import { getProvider } from '#lib/server/providers.ts';
+import { hierarchy } from '#lib/server/teams.ts';
 import { sinceOf, type AuditView } from './audit-filter';
 import { auditDetails, auditSentence, type AuditSentence } from './audit-text';
 

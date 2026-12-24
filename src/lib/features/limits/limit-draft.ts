@@ -2,8 +2,8 @@
  * The limits editor's form state: how stored limits become text fields and back,
  * and what can be said about them before the server has seen them.
  */
-import { modelPatternsError } from '$lib/model-patterns';
-import type { Limits } from '$lib/server/limits';
+import { modelPatternsError } from '#lib/model-patterns.ts';
+import type { Limits } from '#lib/server/limits.ts';
 
 export type LimitKey = keyof Limits;
 
@@ -114,7 +114,7 @@ function integerError(raw: string, empty: string): string | null {
 	return Number(text) > 2_147_483_647 ? 'This number is too large.' : null;
 }
 
-/** The rules of $lib/server/limits, worded for someone who is still typing. */
+/** The rules of #lib/server/limits, worded for someone who is still typing. */
 export function draftErrors(draft: LimitsDraft): Partial<Record<LimitKey, string>> {
 	const found: Record<LimitKey, string | null> = {
 		dailyBudgetUsd: budgetError(draft.dailyBudgetUsd),

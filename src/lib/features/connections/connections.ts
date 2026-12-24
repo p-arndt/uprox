@@ -1,5 +1,5 @@
 /** Client-safe types and rules of the connection forms and the connection table. */
-import type { ConnectionTest, GatewayResult } from '$lib/server/gateway-client';
+import type { ConnectionTest, GatewayResult } from '#lib/server/gateway-client.ts';
 
 /** What a form needs to know about a provider; `PROVIDERS` entries fit as they are. */
 export interface ProviderInfo {

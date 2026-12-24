@@ -3,7 +3,7 @@
  * one-time /setup page and owns the organization, everyone else is invited or
  * signs in through SSO. Setup is complete once there is an owner.
  */
-import { hasOwner } from '$lib/server/members';
+import { hasOwner } from '#lib/server/members.ts';
 
 /** Latched, because the last owner cannot be removed and every request asks. */
 let complete = false;

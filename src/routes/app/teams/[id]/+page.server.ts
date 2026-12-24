@@ -1,21 +1,21 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { projectRows } from '$lib/features/projects/project-rows.server';
-import { teamChoices } from '$lib/features/projects/team-choices.server';
-import { organizationParent } from '$lib/features/teams/team-data.server';
-import { openTab, type TeamTab } from '$lib/features/teams/team-tabs';
-import { USAGE_DIMENSIONS } from '$lib/features/usage/group';
-import type { Scope } from '$lib/permissions';
-import { requireAccess, requireActor, type Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { actionFailure } from '$lib/server/input';
-import { parseLimits } from '$lib/server/limits';
-import { listProjects } from '$lib/server/projects';
-import { grantableRoles, listInvitations, listMembers } from '$lib/server/members';
-import { getSettings } from '$lib/server/settings';
-import { deleteTeam, hierarchy, listTeams, updateTeam } from '$lib/server/teams';
-import { loadUsageAnalysis, streamed } from '$lib/server/usage-analysis';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { projectRows } from '#lib/features/projects/project-rows.server.ts';
+import { teamChoices } from '#lib/features/projects/team-choices.server.ts';
+import { organizationParent } from '#lib/features/teams/team-data.server.ts';
+import { openTab, type TeamTab } from '#lib/features/teams/team-tabs.ts';
+import { USAGE_DIMENSIONS } from '#lib/features/usage/group.ts';
+import type { Scope } from '#lib/permissions.ts';
+import { requireAccess, requireActor, type Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { actionFailure } from '#lib/server/input.ts';
+import { parseLimits } from '#lib/server/limits.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { grantableRoles, listInvitations, listMembers } from '#lib/server/members.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { deleteTeam, hierarchy, listTeams, updateTeam } from '#lib/server/teams.ts';
+import { loadUsageAnalysis, streamed } from '#lib/server/usage-analysis.ts';
 
 async function projectsView(access: Access, teamId: string, mayCreate: boolean) {
 	const [projects, choices] = await Promise.all([

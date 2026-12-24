@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import type { ConnectOptions } from '$lib/features/connect/connect-options.server';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import { refreshAll } from '$app/navigation';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import type { ConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 	import { SECRET_DIALOG } from './dialog-frame';
 	import { SecretGuard } from './secret-guard.svelte';
 	import TokenCreated from './token-created.svelte';
@@ -31,7 +31,7 @@
 	async function onSuccess(data: Record<string, unknown>) {
 		issued = data.token as TokenSecret;
 		guard.hold(token.recopyable);
-		await invalidateAll();
+		await refreshAll();
 	}
 </script>
 

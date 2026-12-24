@@ -10,7 +10,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { METRICS, total, type Metric } from './usage-cells';
-	import FigureSwitch, { type Figure } from '$lib/components/data/figure-switch.svelte';
+	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
 
 	// The figures and the bars they are made of. Pointing at a bar turns them into that day's.
 	let {
@@ -142,10 +142,9 @@
 		{#if about}
 			{@render about()}
 		{:else if active === null}
-			<span class="truncate text-muted-foreground"
-				>{day(dates[0]!)} to {day(dates[last]!)} UTC<span class="max-sm:hidden">, {comparison}</span
-				></span
-			>
+			<span class="truncate text-muted-foreground">
+				{day(dates[0]!)} to {day(dates[last]!)} UTC<span class="max-sm:hidden">, {comparison}</span>
+			</span>
 		{/if}
 		{#if active !== null}
 			<span class="sr-only">{metric} {figures.find((f) => f.key === metric)?.value}</span>
@@ -185,9 +184,9 @@
 				style:bottom="{level * 100}%"
 				aria-hidden="true"
 			>
-				<span class="absolute -top-2 -right-11 text-xs text-muted-foreground tabular-nums"
-					>{scale(top * level)}</span
-				>
+				<span class="absolute -top-2 -right-11 text-xs text-muted-foreground tabular-nums">
+					{scale(top * level)}
+				</span>
 			</div>
 		{/each}
 
@@ -250,18 +249,20 @@
 	</div>
 	<div class="relative mr-11 h-7 text-xs text-muted-foreground" aria-hidden="true">
 		{#each [0.1, 0.3, 0.5, 0.7, 0.9] as at, i (at)}
-			{@const index = Math.round(at * last)}
+			{const index = $derived(Math.round(at * last))}
 			<span
 				class="absolute top-2 -translate-x-1/2 whitespace-nowrap {i % 2 ? 'max-sm:hidden' : ''}"
-				style:left="{((index + 0.5) / dates.length) * 100}%">{day(dates[index]!)}</span
+				style:left="{((index + 0.5) / dates.length) * 100}%"
 			>
+				{day(dates[index]!)}
+			</span>
 		{/each}
 	</div>
 
 	<div class="-mx-2 mt-3 grid">
 		<ul aria-label="Legend" class="col-start-1 row-start-1 flex flex-wrap content-start gap-y-0.5">
 			{#each parts as part (part.key)}
-				{@const share = total(part.values) / whole}
+				{const share = $derived(total(part.values) / whole)}
 				<li>
 					<button
 						type="button"

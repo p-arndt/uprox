@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import type { Streamed } from '$lib/features/usage/types';
+	import { refreshAll } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { Streamed } from '#lib/features/usage/types.ts';
 
 	// A part of the page that arrives after the rest. A reload keeps what is shown and
 	// dims it, so nothing blinks or jumps.
@@ -43,7 +43,7 @@
 {:else if result.failed}
 	<div role="alert" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
 		<p>Could not load {name}.</p>
-		<Button variant="outline" size="sm" class="border-edge" onclick={() => invalidateAll()}>
+		<Button variant="outline" size="sm" class="border-edge" onclick={() => refreshAll()}>
 			Try again
 		</Button>
 	</div>

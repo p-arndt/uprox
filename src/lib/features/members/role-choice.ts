@@ -1,5 +1,5 @@
 /** Defaults and warnings for a form that hands out a role. */
-import type { Scope } from '$lib/permissions';
+import type { Scope } from '#lib/permissions.ts';
 import { teamNoun } from './places';
 
 /** The chosen role while it is offered, else Developer, else the weakest one. */

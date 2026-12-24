@@ -4,7 +4,7 @@ import {
 	mapOrgStats,
 	mapTotalsRow,
 	num
-} from '$lib/server/usage-queries/row-mapping';
+} from '#lib/server/usage-queries/row-mapping.ts';
 
 describe('num', () => {
 	it('turns driver aggregates into numbers, NULL into zero', () => {

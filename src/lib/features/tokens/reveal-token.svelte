@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { deserialize } from '$app/forms';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import CopyTextButton from '$lib/features/connect/copy-text-button.svelte';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import CopyTextButton from '#lib/features/connect/copy-text-button.svelte';
 	import type { TokenSecret } from './token-form';
 	import type { TokenRow } from './tokens';
 

@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { ActionResult } from '@sveltejs/kit';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { formatCount, formatUsd } from '$lib/format';
-	import { can } from '$lib/permissions';
-	import type { LimitLevel } from '$lib/server/gateway-client';
-	import type { Limits } from '$lib/server/limits';
+	import type { ActionResult } from '$app/forms';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatCount, formatUsd } from '#lib/format.ts';
+	import { can } from '#lib/permissions.ts';
+	import type { LimitLevel } from '#lib/server/gateway-client.ts';
+	import type { Limits } from '#lib/server/limits.ts';
 	import ConnectionRules from './connection-rules.svelte';
 	import {
 		alreadySpent,
@@ -51,7 +51,6 @@
 		name,
 		action = '?/limits',
 		error = null,
-		// eslint-disable-next-line no-useless-assignment -- written for the parent, which binds it
 		summary = $bindable(),
 		onInvalid,
 		onSaved
@@ -193,14 +192,18 @@
 		failure = null;
 	}
 
-	async function finish(result: ActionResult, update: (o: { reset: boolean }) => Promise<void>) {
+	async function finish(
+		result: ActionResult,
+		update: (o: { reset: boolean; navigate: boolean }) => Promise<void>
+	) {
 		if (result.type === 'success') {
-			await update({ reset: false });
+			// navigating to the action would close the tab and ask about unsaved changes
+			await update({ reset: false, navigate: false });
 			discard();
 			justSaved = true;
 			onSaved?.();
 			// the gateway picks the change up a moment later, and "In effect" comes from it
-			if (level !== 'organization') reload = setTimeout(invalidateAll, 1000);
+			if (level !== 'organization') reload = setTimeout(refreshAll, 1000);
 		} else if (result.type === 'failure') {
 			const { message, field } = (result.data ?? {}) as { message?: string; field?: string };
 			failure = {
@@ -219,13 +222,13 @@
 				draft: JSON.stringify(draft)
 			};
 		} else {
-			await update({ reset: false });
+			await update({ reset: false, navigate: false });
 		}
 	}
 </script>
 
 {#snippet context(key: LimitKey, used?: number, cap?: number | null)}
-	{@const above = parentLines(parents, key, connections, showTeams)}
+	{const above = $derived(parentLines(parents, key, connections, showTeams))}
 	{#if used !== undefined && cap}
 		<div class="max-w-sm">
 			<UsageBar label={titleOf(key, 'Budget')} {used} limit={cap} compact />
@@ -241,8 +244,10 @@
 				{#if line.teamId}
 					<a
 						href={resolve('/app/teams/[id]', { id: line.teamId })}
-						class="underline underline-offset-2 hover:text-foreground">{line.name}</a
-					>:
+						class="underline underline-offset-2 hover:text-foreground"
+					>
+						{line.name}
+					</a>:
 				{:else}
 					{line.name}:
 				{/if}
@@ -276,7 +281,7 @@
 {/snippet}
 
 {#snippet modelList()}
-	{@const id = idOf('allowedModels')}
+	{const id = $derived(idOf('allowedModels'))}
 	<input type="hidden" name="modelAccess" value={draft.modelAccess} />
 	{#if draft.modelAccess === 'selected'}
 		{#each draft.allowedModels as value (value)}
@@ -303,7 +308,7 @@
 {/snippet}
 
 {#snippet connectionList()}
-	{@const id = idOf('allowedConnections')}
+	{const id = $derived(idOf('allowedConnections'))}
 	<input type="hidden" name="connectionAccess" value={draft.connectionAccess} />
 	{#if draft.connectionAccess === 'selected'}
 		{#each draft.allowedConnections as value (value)}
@@ -331,7 +336,7 @@
 {/snippet}
 
 {#snippet cache()}
-	{@const id = idOf('cacheTtlSeconds')}
+	{const id = $derived(idOf('cacheTtlSeconds'))}
 	<input type="hidden" name="cacheTtlSeconds" value={cacheValue(draft)} />
 	<RadioOptions
 		bind:value={draft.cacheMode}
@@ -378,7 +383,7 @@
 {/snippet}
 
 {#snippet storedValue(key: LimitKey)}
-	{@const text = limitText(limits, key, connections)}
+	{const text = $derived(limitText(limits, key, connections))}
 	{#if text === 'nothing'}
 		<p class="text-alarm">{EMPTY}</p>
 	{:else if text}
@@ -389,14 +394,16 @@
 {#snippet rows()}
 	<div class="@container/limits" {@attach guardOuterForm}>
 		{#each LIMIT_FIELDS as { key, label } (key)}
-			{@const used =
+			{const used = $derived(
 				key === 'dailyBudgetUsd'
 					? spent?.daily
 					: key === 'monthlyBudgetUsd'
 						? spent?.monthly
-						: undefined}
-			{@const cap =
-				key === 'dailyBudgetUsd' || key === 'monthlyBudgetUsd' ? limits[key] : undefined}
+						: undefined
+			)}
+			{const cap = $derived(
+				key === 'dailyBudgetUsd' || key === 'monthlyBudgetUsd' ? limits[key] : undefined
+			)}
 			<LimitRow
 				id={idOf(key)}
 				title={titleOf(key, label)}
@@ -416,9 +423,9 @@
 								? 'request this month has no price and is not counted.'
 								: 'requests this month have no price and are not counted.'}
 							{#if maySetPrices}
-								<a href={resolve('/app/models')} class="text-primary underline underline-offset-2"
-									>Set prices</a
-								>
+								<a href={resolve('/app/models')} class="text-primary underline underline-offset-2">
+									Set prices
+								</a>
 							{/if}
 						{/if}
 					</p>
@@ -489,9 +496,9 @@
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<div class="flex flex-wrap justify-end gap-2">
-				<AlertDialog.Cancel type="button" class="border-edge" bind:ref={cancel}
-					>Cancel</AlertDialog.Cancel
-				>
+				<AlertDialog.Cancel type="button" class="border-edge" bind:ref={cancel}>
+					Cancel
+				</AlertDialog.Cancel>
 				<AlertDialog.Action
 					class="bg-destructive text-destructive-foreground hover:bg-destructive/85"
 					onclick={() => {

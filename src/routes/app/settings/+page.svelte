@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Section from '$lib/components/layout/section.svelte';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import BudgetAlertsForm from '$lib/features/settings/budget-alerts-form.svelte';
-	import SecurityForm from '$lib/features/settings/security-form.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import BudgetAlertsForm from '#lib/features/settings/budget-alerts-form.svelte';
+	import SecurityForm from '#lib/features/settings/security-form.svelte';
 
 	let { data } = $props();
 </script>

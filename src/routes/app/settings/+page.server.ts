@@ -1,14 +1,14 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { onlyLimits } from '$lib/features/limits/limit-draft';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { getOidcConfig } from '$lib/server/auth-config';
-import { smtpConfigured } from '$lib/server/email';
-import { isOn } from '$lib/server/form';
-import { actionFailure } from '$lib/server/input';
-import { parseLimits } from '$lib/server/limits';
-import { getSettings, updateSettings } from '$lib/server/settings';
+import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { getOidcConfig } from '#lib/server/auth-config.ts';
+import { smtpConfigured } from '#lib/server/email.ts';
+import { isOn } from '#lib/server/form.ts';
+import { actionFailure } from '#lib/server/input.ts';
+import { parseLimits } from '#lib/server/limits.ts';
+import { getSettings, updateSettings } from '#lib/server/settings.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

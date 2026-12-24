@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import LimitsInEffect from '$lib/features/limits/limits-in-effect.svelte';
-	import type { ProjectLimitsAnswer } from '$lib/features/projects/projects';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import LimitsInEffect from '#lib/features/limits/limits-in-effect.svelte';
+	import type { ProjectLimitsAnswer } from '#lib/features/projects/projects.ts';
 
 	// What a new token would get, for people who may create one but not limit it.
 	let { projectId, teamId }: { projectId: string; teamId: string } = $props();

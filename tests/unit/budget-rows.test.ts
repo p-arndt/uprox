@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { budgetRows, type BudgetStatus } from '$lib/features/budget/budget';
+import { budgetRows, type BudgetStatus } from '#lib/features/budget/budget.ts';
 
 const status = (over: Partial<BudgetStatus>): BudgetStatus => ({
 	scope: 'project',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayRange, formatWindow } from '$lib/features/usage/date-range';
+import { formatDayRange, formatWindow } from '#lib/features/usage/date-range.ts';
 
 // ICU separates range parts with thin/narrow spaces; compare on plain spaces.
 const plain = (s: string) => s.replace(/\s/g, ' ');

@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ORGANIZATION } from '$lib/permissions';
-import { loadAccess, type Actor } from '$lib/server/access';
-import { db } from '$lib/server/db';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import { loadAccess, type Actor } from '#lib/server/access.ts';
+import { db } from '#lib/server/db/index.ts';
 import {
 	auditLog,
 	invitation,
@@ -11,7 +11,7 @@ import {
 	roleBinding,
 	team,
 	user
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import {
 	acceptInvitation,
 	claimOwnership,
@@ -25,7 +25,7 @@ import {
 	removeMember,
 	revokeInvitation,
 	setBinding
-} from '$lib/server/members';
+} from '#lib/server/members.ts';
 import { auditOf, bind, FORBIDDEN, person, seedHierarchy, type Hierarchy } from '../setup/console';
 
 const ORG = { type: 'organization' } as const;

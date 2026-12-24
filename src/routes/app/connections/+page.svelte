@@ -1,27 +1,27 @@
 <script lang="ts">
 	import { SvelteMap } from 'svelte/reactivity';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import type { RowAction } from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import ConnectDialog from '$lib/features/connections/connect-dialog.svelte';
+	import type { RowAction } from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import ConnectDialog from '#lib/features/connections/connect-dialog.svelte';
 	import ConnectionTable, {
 		type ConnectionRow
-	} from '$lib/features/connections/connection-table.svelte';
-	import { type ConnectedResult, type TestOutcome } from '$lib/features/connections/connections';
-	import EditForm from '$lib/features/connections/edit-form.svelte';
-	import ProviderList from '$lib/features/connections/provider-list.svelte';
-	import ReplaceKeyDialog from '$lib/features/connections/replace-key-dialog.svelte';
-	import { testConnection } from '$lib/features/connections/test-connection';
-	import { requestFilterParams } from '$lib/request-view';
+	} from '#lib/features/connections/connection-table.svelte';
+	import { type ConnectedResult, type TestOutcome } from '#lib/features/connections/connections.ts';
+	import EditForm from '#lib/features/connections/edit-form.svelte';
+	import ProviderList from '#lib/features/connections/provider-list.svelte';
+	import ReplaceKeyDialog from '#lib/features/connections/replace-key-dialog.svelte';
+	import { testConnection } from '#lib/features/connections/test-connection.ts';
+	import { requestFilterParams } from '#lib/request-view.ts';
 
 	let { data } = $props();
 
@@ -50,7 +50,7 @@
 	function setConnecting(open: boolean) {
 		connecting = open;
 		// a reload must not open the dialog again
-		if (!open && isNew) goto(resolve('/app/connections'), { replaceState: true, noScroll: true });
+		if (!open && isNew) goto(resolve('/app/connections'), { replace: true, reset: false });
 	}
 
 	async function test(connection: Pick<ConnectionRow, 'id' | 'label'>) {
@@ -73,7 +73,7 @@
 
 	async function onedited(connection: ConnectionRow, moved: boolean) {
 		close();
-		await invalidateAll();
+		await refreshAll();
 		if (moved) await test(connection);
 	}
 
@@ -126,7 +126,7 @@
 							variant="outline"
 							size="sm"
 							class="border-edge"
-							onclick={() => void invalidateAll()}
+							onclick={() => void refreshAll()}
 						>
 							Try again
 						</Button>
@@ -159,7 +159,7 @@
 	title="Edit {selected?.label ?? ''}"
 	class="sm:max-w-lg"
 >
-	{@const connection = selected}
+	{const connection = $derived(selected)}
 	{#if connection && selectedProvider}
 		<EditForm
 			{connection}
@@ -177,7 +177,7 @@
 	provider={selectedProvider}
 	onclose={() => {
 		close();
-		void invalidateAll();
+		void refreshAll();
 	}}
 	onreplaced={(id, outcome) => tests.set(id, outcome)}
 />

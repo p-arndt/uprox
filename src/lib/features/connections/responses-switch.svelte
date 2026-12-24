@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Switch } from '$lib/components/ui/switch/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 
 	let { initial = false }: { initial?: boolean } = $props();
 

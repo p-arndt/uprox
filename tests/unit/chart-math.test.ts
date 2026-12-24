@@ -13,7 +13,7 @@ import {
 	stackEdges,
 	tickEvery,
 	valueMatrix
-} from '$lib/features/usage/chart-math';
+} from '#lib/features/usage/chart-math.ts';
 
 const pt = (costUsd: number, requests = 0, tokens = 0) => ({ costUsd, requests, tokens });
 

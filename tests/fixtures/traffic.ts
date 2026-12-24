@@ -1,7 +1,7 @@
 /** Rows for the db tests of the modules that read the request log. */
-import { db } from '$lib/server/db';
-import { project, team, token, user, requestLog } from '$lib/server/db/schema';
-import { Access, type Actor } from '$lib/server/access';
+import { db } from '#lib/server/db/index.ts';
+import { project, team, token, user, requestLog } from '#lib/server/db/schema.ts';
+import { Access, type Actor } from '#lib/server/access.ts';
 
 export async function createTeam(name: string) {
 	const [row] = await db

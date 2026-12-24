@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isNavActive, type NavSection } from '$lib/nav';
+	import { isNavActive, type NavSection } from '#lib/nav.ts';
 
 	let {
 		sections,
@@ -12,7 +12,7 @@
 	{#each sections as section (section.label)}
 		<ul aria-label={section.label} class="grid gap-0.5">
 			{#each section.items.filter((item) => !item.paletteOnly) as item (item.href)}
-				{@const active = isNavActive(pathname, item)}
+				{const active = $derived(isNavActive(pathname, item))}
 				<li>
 					<a
 						href={item.href}

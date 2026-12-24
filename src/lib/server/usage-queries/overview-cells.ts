@@ -1,6 +1,6 @@
 /** Traffic by time, model and project (or token) at once, for the overview. */
 import { inArray, sql } from 'drizzle-orm';
-import { NULL_VALUE, OTHERS_KEY } from '$lib/features/usage/group';
+import { NULL_VALUE, OTHERS_KEY } from '#lib/features/usage/group.ts';
 import {
 	BEFORE,
 	windowStart,
@@ -8,11 +8,11 @@ import {
 	type OverviewRange,
 	type OverviewUsage,
 	type Second
-} from '$lib/features/overview/usage-cells';
-import { db } from '$lib/server/db';
-import { project, requestLog, token } from '$lib/server/db/schema';
-import { DIMENSION_SQL, usageWhere } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/features/overview/usage-cells.ts';
+import { db } from '#lib/server/db/index.ts';
+import { project, requestLog, token } from '#lib/server/db/schema.ts';
+import { DIMENSION_SQL, usageWhere } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 /** The most rows of a list; what is spent on the rest is added up as "Others". */
 const TOP = 8;

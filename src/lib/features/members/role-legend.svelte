@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import type { RoleView } from '$lib/server/members';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import type { RoleView } from '#lib/server/members.ts';
 	import { visibleAbilities } from './abilities';
 
 	let { roles, showTeams }: { roles: RoleView[]; showTeams: boolean } = $props();

@@ -1,9 +1,9 @@
-import { USAGE_DIMENSIONS } from '$lib/features/usage/group';
-import { forbidden, requireAccess } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { getSettings } from '$lib/server/settings';
-import { hierarchy } from '$lib/server/teams';
-import { loadUsageAnalysis, streamed } from '$lib/server/usage-analysis';
+import { USAGE_DIMENSIONS } from '#lib/features/usage/group.ts';
+import { forbidden, requireAccess } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { hierarchy } from '#lib/server/teams.ts';
+import { loadUsageAnalysis, streamed } from '#lib/server/usage-analysis.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

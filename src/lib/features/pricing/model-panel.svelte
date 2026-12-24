@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import CopyButton from '$lib/components/data/copy-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Sheet from '$lib/components/ui/sheet/index.js';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import CopyButton from '#lib/components/data/copy-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { callableNames, type ModelRow } from './catalog';
 	import { formatRate, longThreshold, rateDecimals, ratesOf } from './pricing';
 	import RateValue from './rate-value.svelte';

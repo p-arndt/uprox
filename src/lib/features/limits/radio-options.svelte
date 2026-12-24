@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as RadioGroup from '$lib/components/ui/radio-group/index.js';
-	import type { SelectOption } from '$lib/components/form/form-options';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import type { SelectOption } from '#lib/components/form/form-options.ts';
 
 	let {
 		value = $bindable(),

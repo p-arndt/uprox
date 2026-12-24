@@ -2,7 +2,7 @@
  * Whether the gateway answers, for the shell of every page. The probe is shared
  * between requests and never holds one up for longer than PATIENCE_MS.
  */
-import { gatewayModels } from '$lib/server/gateway-client';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
 
 export type GatewayState = 'ok' | 'unavailable';
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import Wordmark from '$lib/components/brand/wordmark.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Sheet from '$lib/components/ui/sheet/index.js';
-	import { visibleSections, type NavAccess } from '$lib/nav';
+	import Wordmark from '#lib/components/brand/wordmark.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import { visibleSections, type NavAccess } from '#lib/nav.ts';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Search from '@lucide/svelte/icons/search';
 	import AccountMenu from './account-menu.svelte';
@@ -82,9 +82,9 @@
 	<div class="hidden bg-sidebar lg:block">
 		<div class="sticky top-0 flex h-dvh flex-col overflow-y-auto">
 			<div class="px-5.5 pt-5 pb-4">
-				<a href={resolve('/app')} class="inline-flex min-h-6 items-center rounded-sm"
-					><Wordmark /></a
-				>
+				<a href={resolve('/app')} class="inline-flex min-h-6 items-center rounded-sm">
+					<Wordmark />
+				</a>
 				<!-- Unnamed installations are called "uprox", which the logo already says. -->
 				{#if organizationName.toLowerCase() !== 'uprox'}
 					<p class="mt-1.5 truncate text-muted-foreground" title={organizationName}>

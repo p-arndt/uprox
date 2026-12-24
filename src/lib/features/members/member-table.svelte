@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import PersonMark from '$lib/components/brand/person-mark.svelte';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import type { MemberView } from '$lib/server/members';
+	import PersonMark from '#lib/components/brand/person-mark.svelte';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { MemberView } from '#lib/server/members.ts';
 	import type { MemberFilter } from './member-list';
 	import { capitalize, placeName } from './places';
 
@@ -43,8 +43,9 @@
 			<a
 				href={resolve('/app/members/[id]', { id: m.userId })}
 				class="text-base font-medium break-words after:absolute after:inset-0"
-				>{m.name}{m.userId === userId ? ' (you)' : ''}</a
 			>
+				{m.name}{m.userId === userId ? ' (you)' : ''}
+			</a>
 			<span class="block break-all text-muted-foreground">{m.email}</span>
 		</div>
 	</div>

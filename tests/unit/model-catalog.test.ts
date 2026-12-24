@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { modelRows, parseModelView, visibleModels } from '$lib/features/pricing/catalog';
+import { modelRows, parseModelView, visibleModels } from '#lib/features/pricing/catalog.ts';
 import {
 	parsePriceForm,
 	priceFormValues,
 	type PriceFormField
-} from '$lib/features/pricing/price-form';
-import { formatRate, priceAfterReset, priceEntryFor, ratesOf } from '$lib/features/pricing/pricing';
-import type { EffectiveModelPrice } from '$lib/server/pricing';
-import { costFromPrice, resolvePrice } from '$lib/server/providers';
+} from '#lib/features/pricing/price-form.ts';
+import {
+	formatRate,
+	priceAfterReset,
+	priceEntryFor,
+	ratesOf
+} from '#lib/features/pricing/pricing.ts';
+import type { EffectiveModelPrice } from '#lib/server/pricing.ts';
+import { costFromPrice, resolvePrice } from '#lib/server/providers.ts';
 import { withParams } from '../../src/routes/app/models/url';
 
 function price(model: string, fields: Partial<EffectiveModelPrice> = {}): EffectiveModelPrice {

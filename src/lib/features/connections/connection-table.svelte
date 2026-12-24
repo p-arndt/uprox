@@ -16,12 +16,12 @@
 </script>
 
 <script lang="ts">
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import Count from '$lib/components/data/count.svelte';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import RowMenu, { type RowAction } from '$lib/components/data/row-menu.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import Count from '#lib/components/data/count.svelte';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import RowMenu, { type RowAction } from '#lib/components/data/row-menu.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import { addressHost, modelCountText, type ProviderInfo, type TestOutcome } from './connections';
 
 	let {
@@ -81,7 +81,7 @@
 {/snippet}
 {#snippet models(c: ConnectionRow)}<Count value={c.models} />{/snippet}
 {#snippet test(c: ConnectionRow)}
-	{@const result = tests.get(c.id)}
+	{const result = $derived(tests.get(c.id))}
 	{#if !result}
 		<span class="text-muted-foreground">Not tested yet</span>
 	{:else if result === 'running'}

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ProviderInfo, TestOutcome } from './connections';
 	import { focusFirstField } from './focus';
 	import KeyFields from './key-fields.svelte';

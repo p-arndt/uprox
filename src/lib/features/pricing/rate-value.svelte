@@ -16,13 +16,13 @@
 </script>
 
 {#if value === null}
-	<span class="text-muted-foreground"
-		><span aria-hidden="true">–</span><span class="sr-only">Not available</span></span
-	>
+	<span class="text-muted-foreground">
+		<span aria-hidden="true">–</span><span class="sr-only">Not available</span>
+	</span>
 {:else}
-	<span class="tabular-nums {auto ? 'text-muted-foreground' : ''}"
-		>{formatRate(value)}<span class="invisible" aria-hidden="true"
-			>{'0'.repeat(Math.max(0, decimals - rateDecimals(value)))}</span
-		></span
-	>{#if auto}<span class="block text-xs text-muted-foreground"> auto</span>{/if}
+	<span class="tabular-nums {auto ? 'text-muted-foreground' : ''}">
+		{formatRate(value)}<span class="invisible" aria-hidden="true">
+			{'0'.repeat(Math.max(0, decimals - rateDecimals(value)))}
+		</span>
+	</span>{#if auto}<span class="block text-xs text-muted-foreground"> auto</span>{/if}
 {/if}

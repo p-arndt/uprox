@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { settled } from '$lib/features/connect/settled.svelte';
-	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import { endpointSelectionError, type EndpointBundleId } from '$lib/scopes';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { settled } from '#lib/features/connect/settled.svelte.ts';
+	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { endpointSelectionError, type EndpointBundleId } from '#lib/scopes.ts';
 	import EndpointField from './endpoint-field.svelte';
 	import EnvironmentField from './environment-field.svelte';
 	import ExpiryField from './expiry-field.svelte';
@@ -140,7 +140,7 @@
 	async function onSuccess(data: Record<string, unknown>) {
 		created = { ...(data.token as TokenSecret), recopyable };
 		oncreated?.({ id: created.id, name: created.name, recopyable });
-		await invalidateAll();
+		await refreshAll();
 	}
 </script>
 

@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ORGANIZATION } from '$lib/permissions';
-import type { Actor } from '$lib/server/access';
-import { sha256 } from '$lib/server/crypto';
-import { db } from '$lib/server/db';
-import { token } from '$lib/server/db/schema';
-import { deleteProject } from '$lib/server/projects';
+import { ORGANIZATION } from '#lib/permissions.ts';
+import type { Actor } from '#lib/server/access.ts';
+import { sha256 } from '#lib/server/crypto.ts';
+import { db } from '#lib/server/db/index.ts';
+import { token } from '#lib/server/db/schema.ts';
+import { deleteProject } from '#lib/server/projects.ts';
 import {
 	createToken,
 	getToken,
@@ -16,7 +16,7 @@ import {
 	rotateToken,
 	updateToken,
 	updateTokens
-} from '$lib/server/tokens';
+} from '#lib/server/tokens.ts';
 import { auditOf, FORBIDDEN, person, seedHierarchy, type Hierarchy } from '../setup/console';
 
 let h: Hierarchy;

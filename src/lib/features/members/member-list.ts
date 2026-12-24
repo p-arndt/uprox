@@ -1,5 +1,6 @@
 /** Filters and order of the member list. They live in the URL. */
-import type { MemberView } from '$lib/server/members';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { MemberView } from '#lib/server/members.ts';
 
 export interface MemberFilter {
 	q: string;
@@ -10,7 +11,7 @@ export interface MemberFilter {
 	dir: 'asc' | 'desc';
 }
 
-export function parseMemberFilter(params: URLSearchParams): MemberFilter {
+export function parseMemberFilter(params: ReadonlyURLSearchParams): MemberFilter {
 	const sort = params.get('sort') === 'joined' ? 'joined' : 'name';
 	const dir = params.get('dir');
 	return {

@@ -1,7 +1,7 @@
 /** Limits in words: stored values, the levels above, and what the gateway applies. */
-import { formatCount, formatUsd } from '$lib/format';
-import type { EffectiveLimits, LimitLevel, LimitSource } from '$lib/server/gateway-client';
-import type { Limits } from '$lib/server/limits';
+import { formatCount, formatUsd } from '#lib/format.ts';
+import type { EffectiveLimits, LimitLevel, LimitSource } from '#lib/server/gateway-client.ts';
+import type { Limits } from '#lib/server/limits.ts';
 import type { LimitKey } from './limit-draft';
 
 export interface ConnectionName {

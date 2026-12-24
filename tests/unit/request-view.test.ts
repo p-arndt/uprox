@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRequestFilter, requestFilterParams, requestLabel } from '$lib/request-view';
+import { parseRequestFilter, requestFilterParams, requestLabel } from '#lib/request-view.ts';
 
 const id = '0b6a1f34-2f0c-4a53-9f55-0a2a3c4d5e6f';
 

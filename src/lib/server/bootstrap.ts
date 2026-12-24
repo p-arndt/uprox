@@ -4,9 +4,9 @@
  */
 import { sql } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
-import { BUILT_IN_ROLES } from '$lib/permissions';
-import { db, type Executor } from '$lib/server/db';
-import { project, role, settings, team } from '$lib/server/db/schema';
+import { BUILT_IN_ROLES } from '#lib/permissions.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { project, role, settings, team } from '#lib/server/db/schema.ts';
 
 export const MIGRATIONS_FOLDER = 'drizzle';
 

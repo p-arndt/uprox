@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { formatMetric, metricValue } from '$lib/features/usage/metric';
-import { cacheSavings, meterRows } from '$lib/features/usage/token-meters';
-import { COMPOSITION_REST_KEY, compositionBars } from '$lib/features/usage/composition';
-import { csvRow } from '$lib/features/usage/csv';
-import { headlineFigures, pctDelta } from '$lib/features/usage/headline';
-import { NULL_VALUE } from '$lib/features/usage/group';
-import { requestsQuery } from '$lib/features/usage/requests-link';
+import { formatMetric, metricValue } from '#lib/features/usage/metric.ts';
+import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
+import { COMPOSITION_REST_KEY, compositionBars } from '#lib/features/usage/composition.ts';
+import { csvRow } from '#lib/features/usage/csv.ts';
+import { headlineFigures, pctDelta } from '#lib/features/usage/headline.ts';
+import { NULL_VALUE } from '#lib/features/usage/group.ts';
+import { requestsQuery } from '#lib/features/usage/requests-link.ts';
 
 describe('metric', () => {
 	const p = { costUsd: 1.5, requests: 3, tokens: 12_000 };

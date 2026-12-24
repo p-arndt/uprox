@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatUsd, formatUsdCompact, formatUsdRate } from '$lib/format';
+	import { formatUsd, formatUsdCompact, formatUsdRate } from '#lib/format.ts';
 
 	let {
 		value,
@@ -27,11 +27,11 @@
 </script>
 
 {#if text === null}
-	<span class="text-muted-foreground"
-		><span aria-hidden="true">–</span><span class="sr-only">Not available</span></span
-	>
+	<span class="text-muted-foreground">
+		<span aria-hidden="true">–</span><span class="sr-only">Not available</span>
+	</span>
 {:else}
-	<span class="tabular-nums" title={format === 'compact' ? formatUsd(amount) : undefined}
-		>{text}</span
-	>
+	<span class="tabular-nums" title={format === 'compact' ? formatUsd(amount) : undefined}>
+		{text}
+	</span>
 {/if}

@@ -3,10 +3,10 @@
  * so every change to a token has one address.
  */
 import { fail, type RequestEvent } from '@sveltejs/kit';
-import { requireActor } from '$lib/server/access';
-import { isOn } from '$lib/server/form';
-import { actionFailure } from '$lib/server/input';
-import { parseLimits } from '$lib/server/limits';
+import { requireActor } from '#lib/server/access.ts';
+import { isOn } from '#lib/server/form.ts';
+import { actionFailure } from '#lib/server/input.ts';
+import { parseLimits } from '#lib/server/limits.ts';
 import {
 	createToken,
 	revealToken,
@@ -14,7 +14,7 @@ import {
 	revokeTokens,
 	rotateToken,
 	updateToken
-} from '$lib/server/tokens';
+} from '#lib/server/tokens.ts';
 import { endpointsFrom, expiryFrom, nameFrom } from './token-input.server';
 
 /** Runs one change; a problem the user can correct becomes a form failure. */

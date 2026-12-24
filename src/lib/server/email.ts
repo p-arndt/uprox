@@ -1,8 +1,8 @@
-import { env } from '$env/dynamic/private';
+import { ORG_NAME, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } from '$app/env/private';
 
 /** The organization's name in mails. */
 export function organizationName(): string {
-	return env.ORG_NAME?.trim() || 'uprox';
+	return ORG_NAME?.trim() || 'uprox';
 }
 
 /** Escape a string for safe interpolation into an HTML email body/attribute. */
@@ -23,17 +23,17 @@ export function escapeHtml(s: string): string {
  * Configure with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
  */
 export function smtpConfigured(): boolean {
-	return Boolean(env.SMTP_HOST);
+	return Boolean(SMTP_HOST);
 }
 
 async function getTransport() {
 	const { createTransport } = await import('nodemailer');
-	const port = Number(env.SMTP_PORT) || 587;
+	const port = Number(SMTP_PORT) || 587;
 	return createTransport({
-		host: env.SMTP_HOST,
+		host: SMTP_HOST,
 		port,
 		secure: port === 465,
-		auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined
+		auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined
 	});
 }
 
@@ -56,7 +56,7 @@ export async function sendInvitationEmail(data: InvitationEmail): Promise<boolea
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: data.to,
 			subject: `Join ${data.orgName} on uprox`,
 			text: `${inviter} to join ${data.orgName} on uprox as ${data.role}.\n\nAccept: ${data.inviteUrl}`,
@@ -108,7 +108,7 @@ export async function sendBudgetAlertEmail(data: BudgetAlertEmail): Promise<bool
 	try {
 		const transport = await getTransport();
 		await transport.sendMail({
-			from: env.SMTP_FROM || env.SMTP_USER,
+			from: SMTP_FROM || SMTP_USER,
 			to: recipients,
 			subject: `[uprox] ${headline}`,
 			text: `${headline} in ${data.orgName}.\n\nSpend: ${money(data.spentUsd)} of ${money(data.budgetUsd)} (${data.pct}%).${link}`,

@@ -1,6 +1,6 @@
 /** Who can use one team or project, and which level gives them that. */
-import type { Scope } from '$lib/permissions';
-import type { InvitationView, MemberBinding, MemberView } from '$lib/server/members';
+import type { Scope } from '#lib/permissions.ts';
+import type { InvitationView, MemberBinding, MemberView } from '#lib/server/members.ts';
 import { placeValue } from './places';
 
 export interface AccessRow {

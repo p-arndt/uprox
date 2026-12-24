@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { FORM_DIALOG, SECRET_DIALOG } from './dialog-frame';
 	import { SecretGuard } from './secret-guard.svelte';
 	import TokenCreate from './token-create.svelte';

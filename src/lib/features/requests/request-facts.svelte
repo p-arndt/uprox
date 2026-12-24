@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import Count from '$lib/components/data/count.svelte';
-	import DefinitionList from '$lib/components/data/definition-list.svelte';
-	import Definition from '$lib/components/data/definition.svelte';
-	import { formatDuration, formatUsd } from '$lib/format';
-	import { can } from '$lib/permissions';
-	import { endpointLabel } from '$lib/scopes';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import Count from '#lib/components/data/count.svelte';
+	import DefinitionList from '#lib/components/data/definition-list.svelte';
+	import Definition from '#lib/components/data/definition.svelte';
+	import { formatDuration, formatUsd } from '#lib/format.ts';
+	import { can } from '#lib/permissions.ts';
+	import { endpointLabel } from '#lib/scopes.ts';
 	import { formatCost } from './money';
 	import { costKind } from './outcome';
 	import type { RequestEntry } from './types';
@@ -95,19 +95,20 @@
 		<p class="text-muted-foreground">No tokens were used.</p>
 	{:else}
 		<DefinitionList>
-			<Definition term="Input"
-				><Count value={entry.inputTokens} unit={['token', 'tokens']} /></Definition
-			>
+			<Definition term="Input">
+				<Count value={entry.inputTokens} unit={['token', 'tokens']} />
+			</Definition>
 			{#if entry.cacheReadTokens}
 				<Definition term="of which cache read"><Count value={entry.cacheReadTokens} /></Definition>
 			{/if}
 			{#if entry.cacheWriteTokens}
-				<Definition term="of which cache write"><Count value={entry.cacheWriteTokens} /></Definition
-				>
+				<Definition term="of which cache write">
+					<Count value={entry.cacheWriteTokens} />
+				</Definition>
 			{/if}
-			<Definition term="Output"
-				><Count value={entry.outputTokens} unit={['token', 'tokens']} /></Definition
-			>
+			<Definition term="Output">
+				<Count value={entry.outputTokens} unit={['token', 'tokens']} />
+			</Definition>
 			{#if kind === 'priced'}
 				<Definition term="Cost">{formatUsd(entry.costUsd)}</Definition>
 			{/if}

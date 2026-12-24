@@ -5,14 +5,14 @@
  */
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import type { Scope } from '$lib/permissions';
-import { ENDPOINTS, isEndpoint, normalizeEndpoints, type Endpoint } from '$lib/scopes';
-import { forbidden, type Access, type Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { decrypt, encrypt, sha256 } from '$lib/server/crypto';
-import { db, type Transaction } from '$lib/server/db';
-import { project, team, token, user } from '$lib/server/db/schema';
-import { InputError, isId, requireId, requireText } from '$lib/server/input';
+import type { Scope } from '#lib/permissions.ts';
+import { ENDPOINTS, isEndpoint, normalizeEndpoints, type Endpoint } from '#lib/scopes.ts';
+import { forbidden, type Access, type Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { decrypt, encrypt, sha256 } from '#lib/server/crypto.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
+import { project, team, token, user } from '#lib/server/db/schema.ts';
+import { InputError, isId, requireId, requireText } from '#lib/server/input.ts';
 import {
 	changedFields,
 	limitChanges,
@@ -20,10 +20,10 @@ import {
 	NO_LIMITS,
 	type Limits,
 	type LimitsPatch
-} from '$lib/server/limits';
-import { lockProject } from '$lib/server/projects';
-import { getSettings } from '$lib/server/settings';
-import { projectVisible } from '$lib/server/teams';
+} from '#lib/server/limits.ts';
+import { lockProject } from '#lib/server/projects.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { projectVisible } from '#lib/server/teams.ts';
 
 export const TOKEN_PREFIX = 'uprox_live_';
 export const DEFAULT_ENVIRONMENT = 'production';

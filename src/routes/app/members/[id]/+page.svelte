@@ -1,25 +1,25 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
-	import PersonMark from '$lib/components/brand/person-mark.svelte';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import AbilityList from '$lib/features/members/ability-list.svelte';
-	import AddRoleDialog from '$lib/features/members/add-role-dialog.svelte';
-	import { capitalize, placeName, placeValue } from '$lib/features/members/places';
-	import RemoveRoleDialog from '$lib/features/members/remove-role-dialog.svelte';
-	import RoleSelect from '$lib/features/members/role-select.svelte';
-	import { can } from '$lib/permissions';
-	import type { MemberBinding } from '$lib/server/members';
+	import PersonMark from '#lib/components/brand/person-mark.svelte';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import AbilityList from '#lib/features/members/ability-list.svelte';
+	import AddRoleDialog from '#lib/features/members/add-role-dialog.svelte';
+	import { capitalize, placeName, placeValue } from '#lib/features/members/places.ts';
+	import RemoveRoleDialog from '#lib/features/members/remove-role-dialog.svelte';
+	import RoleSelect from '#lib/features/members/role-select.svelte';
+	import { can } from '#lib/permissions.ts';
+	import type { MemberBinding } from '#lib/server/members.ts';
 
 	let { data } = $props();
 

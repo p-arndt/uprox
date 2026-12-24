@@ -1,10 +1,10 @@
 /** The record of who changed what in the console. */
 import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
-import type { Access, Actor } from '$lib/server/access';
-import { db, type Executor } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
-import { isId } from '$lib/server/input';
-import { visibilityPredicate } from '$lib/server/visibility';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { db, type Executor } from '#lib/server/db/index.ts';
+import { auditLog } from '#lib/server/db/schema.ts';
+import { isId } from '#lib/server/input.ts';
+import { visibilityPredicate } from '#lib/server/visibility.ts';
 
 export interface AuditEntry {
 	/** "<target>.<verb>", e.g. "token.create" */

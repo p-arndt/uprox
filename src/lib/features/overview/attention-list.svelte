@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import type { Streamed } from '$lib/features/usage/types';
+	import { refreshAll } from '$app/navigation';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { Streamed } from '#lib/features/usage/types.ts';
 	import type { AttentionRow } from './attention';
 
 	let { result }: { result: Streamed<AttentionRow[]> } = $props();
@@ -16,7 +16,7 @@
 {#if result.failed}
 	<div role="alert" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 		<p>Could not load what needs attention.</p>
-		<Button variant="outline" size="sm" class="border-edge" onclick={() => invalidateAll()}>
+		<Button variant="outline" size="sm" class="border-edge" onclick={() => refreshAll()}>
 			Try again
 		</Button>
 	</div>

@@ -2,16 +2,16 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { navigating, page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import LoadMore from '$lib/components/data/load-more.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { isFiltered, RANGE_OPTIONS, typeOptions } from '$lib/features/audit/audit-filter';
-	import type { AuditItem, AuditPage } from '$lib/features/audit/audit-page.server';
-	import AuditTable from '$lib/features/audit/audit-table.svelte';
-	import { setParams } from '$lib/features/shell/url-params';
-	import { can } from '$lib/permissions';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import LoadMore from '#lib/components/data/load-more.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { isFiltered, RANGE_OPTIONS, typeOptions } from '#lib/features/audit/audit-filter.ts';
+	import type { AuditItem, AuditPage } from '#lib/features/audit/audit-page.server.ts';
+	import AuditTable from '#lib/features/audit/audit-table.svelte';
+	import { setParams } from '#lib/features/shell/url-params.ts';
+	import { can } from '#lib/permissions.ts';
 
 	let { data } = $props();
 
@@ -41,7 +41,7 @@
 		loadingMore = true;
 		loadError = null;
 		try {
-			const params = new SvelteURLSearchParams(page.url.searchParams);
+			const params = new SvelteURLSearchParams(page.url.searchParams.toString());
 			params.set('cursor', loaded.nextCursor ?? '');
 			const res = await fetch(`${resolve('/app/settings/audit/entries')}?${params}`);
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -109,8 +109,9 @@
 <p class="text-muted-foreground">
 	Requests to models are under
 	{#if can(data.bindings, 'requests.read') || data.bindings.some( (b) => b.permissions.includes('requests.read') )}
-		<a href={resolve('/app/requests')} class="text-primary underline underline-offset-2">Requests</a
-		>.
+		<a href={resolve('/app/requests')} class="text-primary underline underline-offset-2">
+			Requests
+		</a>.
 	{:else}
 		Requests.
 	{/if}

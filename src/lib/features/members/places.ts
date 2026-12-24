@@ -1,5 +1,5 @@
 /** Where a role applies, in words, and as the value a form posts. */
-import type { Scope } from '$lib/permissions';
+import type { Scope } from '#lib/permissions.ts';
 
 /** The part of a scope a form may name; the server looks up the rest. */
 export type PlaceRef =

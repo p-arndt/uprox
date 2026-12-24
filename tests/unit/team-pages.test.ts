@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseTeamSort, sortTeams, type TeamRow } from '$lib/features/teams/team-list';
-import { openTab } from '$lib/features/teams/team-tabs';
+import { parseTeamSort, sortTeams, type TeamRow } from '#lib/features/teams/team-list.ts';
+import { openTab } from '#lib/features/teams/team-tabs.ts';
 
 const row = (name: string, spend: number | null): TeamRow => ({
 	id: name,

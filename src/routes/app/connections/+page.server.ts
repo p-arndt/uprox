@@ -1,7 +1,7 @@
 import type { Actions, PageServerLoad } from './$types';
-import { aliasUsing, testOutcome } from '$lib/features/connections/connections';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { listAliases } from '$lib/server/aliases';
+import { aliasUsing, testOutcome } from '#lib/features/connections/connections.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { listAliases } from '#lib/server/aliases.ts';
 import {
 	createConnection,
 	deleteConnection,
@@ -9,10 +9,10 @@ import {
 	rotateConnectionKey,
 	testConnection,
 	updateConnection
-} from '$lib/server/connections';
-import { gatewayModels } from '$lib/server/gateway-client';
-import { actionFailure, InputError } from '$lib/server/input';
-import { PROVIDERS } from '$lib/server/providers';
+} from '#lib/server/connections.ts';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
+import { actionFailure, InputError } from '#lib/server/input.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

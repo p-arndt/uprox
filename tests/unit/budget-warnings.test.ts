@@ -4,7 +4,7 @@ import {
 	budgetWarnings,
 	BUDGET_WARN_THRESHOLD,
 	type BudgetStatus
-} from '$lib/features/budget/budget';
+} from '#lib/features/budget/budget.ts';
 
 const svc = (over: Partial<BudgetStatus> = {}): BudgetStatus => ({
 	scope: 'project',

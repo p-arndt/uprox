@@ -1,10 +1,10 @@
 /** The teams a user may add projects to, with the limits a new project would live under. */
-import type { Access } from '$lib/server/access';
-import { logError } from '$lib/server/log';
-import { getSettings } from '$lib/server/settings';
-import { listTeams } from '$lib/server/teams';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { onlyLimits } from '$lib/features/limits/limit-draft';
+import type { Access } from '#lib/server/access.ts';
+import { logError } from '#lib/server/log.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
 
 export async function teamChoices(access: Access) {
 	const [settings, teams] = await Promise.all([getSettings(), listTeams(access)]);

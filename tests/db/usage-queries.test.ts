@@ -1,23 +1,23 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { db } from '$lib/server/db';
-import { providerConnection, requestLog } from '$lib/server/db/schema';
-import type { Visibility } from '$lib/server/visibility';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { NULL_VALUE, USAGE_DIMENSIONS } from '$lib/features/usage/group';
+import { db } from '#lib/server/db/index.ts';
+import { providerConnection, requestLog } from '#lib/server/db/schema.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import { NULL_VALUE, USAGE_DIMENSIONS } from '#lib/features/usage/group.ts';
 import {
 	orgUsageByDimension,
 	orgUsageFilterOptions,
 	orgUsageSeriesGrouped
-} from '$lib/server/usage-queries/by-dimension';
-import { orgUsageTotals } from '$lib/server/usage-queries/totals';
-import { orgUsageSeries } from '$lib/server/usage-queries/series';
-import { orgTokenMeters } from '$lib/server/usage-queries/meters';
-import { orgTopMovers } from '$lib/server/usage-queries/movers';
-import { orgModelEfficiency } from '$lib/server/usage-queries/efficiency';
-import { orgPerformance } from '$lib/server/usage-queries/performance';
-import { orgUsageRhythm } from '$lib/server/usage-queries/rhythm';
-import { lastRequestAt } from '$lib/server/usage-queries/last-request';
-import { orgDailyStats, orgStats } from '$lib/server/usage-queries/overview';
+} from '#lib/server/usage-queries/by-dimension.ts';
+import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
+import { orgUsageSeries } from '#lib/server/usage-queries/series.ts';
+import { orgTokenMeters } from '#lib/server/usage-queries/meters.ts';
+import { orgTopMovers } from '#lib/server/usage-queries/movers.ts';
+import { orgModelEfficiency } from '#lib/server/usage-queries/efficiency.ts';
+import { orgPerformance } from '#lib/server/usage-queries/performance.ts';
+import { orgUsageRhythm } from '#lib/server/usage-queries/rhythm.ts';
+import { lastRequestAt } from '#lib/server/usage-queries/last-request.ts';
+import { orgDailyStats, orgStats } from '#lib/server/usage-queries/overview.ts';
 import { createOwner, request, type Owner } from '../fixtures/traffic';
 
 const ALL: Visibility = { all: true };

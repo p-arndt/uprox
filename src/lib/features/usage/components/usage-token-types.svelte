@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import DefinitionList from '$lib/components/data/definition-list.svelte';
-	import Definition from '$lib/components/data/definition.svelte';
-	import { formatCost } from '$lib/features/requests/money';
-	import type { TokenMeterBreakdown } from '$lib/features/usage/meter-types';
-	import { cacheSavings, meterRows } from '$lib/features/usage/token-meters';
-	import { formatPct, formatTokens, formatUsd } from '$lib/format';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import DefinitionList from '#lib/components/data/definition-list.svelte';
+	import Definition from '#lib/components/data/definition.svelte';
+	import { formatCost } from '#lib/features/requests/money.ts';
+	import type { TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
+	import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
+	import { formatPct, formatTokens, formatUsd } from '#lib/format.ts';
 
 	let { breakdown }: { breakdown: TokenMeterBreakdown } = $props();
 

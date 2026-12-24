@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-	import * as Tabs from '$lib/components/ui/tabs/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import CopyButton from './copy-button.svelte';
 
 	let {

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import UnsavedGuard from '$lib/features/limits/unsaved-guard.svelte';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import UnsavedGuard from '#lib/features/limits/unsaved-guard.svelte';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 
 	// One settings section: its fields, "Save", and "Saved" until something changes again.
 	let {

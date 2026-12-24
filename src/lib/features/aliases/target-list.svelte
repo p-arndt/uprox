@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import X from '@lucide/svelte/icons/x';
@@ -67,8 +67,8 @@
 	<p id="{uid}-title" class="mb-1.5 font-medium">Targets, tried in order</p>
 	<ol bind:this={list} class="border-t">
 		{#each entries as entry, i (entry.id)}
-			{@const error = errors[i]}
-			{@const hint = error ? null : targetHint(entry.value, context)}
+			{const error = $derived(errors[i])}
+			{const hint = $derived(error ? null : targetHint(entry.value, context))}
 			<li class="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-2 border-b py-2">
 				<span class="pt-2 text-muted-foreground tabular-nums">{i + 1}</span>
 				<div class="min-w-0">

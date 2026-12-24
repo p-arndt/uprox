@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import { createOwner, request } from '../fixtures/traffic';
-import { orgDailyStats } from '$lib/server/usage-queries/overview';
+import { orgDailyStats } from '#lib/server/usage-queries/overview.ts';
 
 /** A `created_at` value `days` whole days before now, computed by the database clock. */
 const daysAgo = (days: number) => sql`now() - make_interval(days => ${days})`;

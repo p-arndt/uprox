@@ -1,18 +1,22 @@
 /** The data of the overview page once there is traffic. */
-import { budgetWarnings, startOfUtcMonth, type BudgetWarning } from '$lib/features/budget/budget';
-import type { Streamed } from '$lib/features/usage/types';
-import type { Scope } from '$lib/permissions';
-import type { Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { unpricedSummary } from '$lib/server/cost-backfill';
-import { listProjects, type ProjectView } from '$lib/server/projects';
-import { listRequestPage } from '$lib/server/request-queries';
-import { getSettings } from '$lib/server/settings';
-import { listTokens, type TokenView } from '$lib/server/tokens';
-import { streamed } from '$lib/server/usage-analysis';
-import { overviewUsage } from '$lib/server/usage-queries/overview-cells';
-import { orgUsageTotals } from '$lib/server/usage-queries/totals';
-import type { Visibility } from '$lib/server/visibility';
+import {
+	budgetWarnings,
+	startOfUtcMonth,
+	type BudgetWarning
+} from '#lib/features/budget/budget.ts';
+import type { Streamed } from '#lib/features/usage/types.ts';
+import type { Scope } from '#lib/permissions.ts';
+import type { Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { unpricedSummary } from '#lib/server/cost-backfill.ts';
+import { listProjects, type ProjectView } from '#lib/server/projects.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTokens, type TokenView } from '#lib/server/tokens.ts';
+import { streamed } from '#lib/server/usage-analysis.ts';
+import { overviewUsage } from '#lib/server/usage-queries/overview-cells.ts';
+import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 import { attentionRows, expiringTokens, type AttentionRow } from './attention';
 import type { OverviewRange, OverviewUsage, Second } from './usage-cells';
 

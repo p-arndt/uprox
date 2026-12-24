@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNavActive, navItemFor } from '$lib/nav';
+import { isNavActive, navItemFor } from '#lib/nav.ts';
 
 describe('nav matching', () => {
 	const items = [

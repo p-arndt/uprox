@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import type { SelectOption } from '$lib/components/form/form-options';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import FilterChip from '$lib/features/usage/components/filter-chip.svelte';
-	import SegmentedControl from '$lib/features/usage/components/segmented-control.svelte';
-	import type { RequestFilter, RequestRange, RequestStatusFilter } from '$lib/request-view';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import type { SelectOption } from '#lib/components/form/form-options.ts';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import FilterChip from '#lib/features/usage/components/filter-chip.svelte';
+	import SegmentedControl from '#lib/features/usage/components/segmented-control.svelte';
+	import type { RequestFilter, RequestRange, RequestStatusFilter } from '#lib/request-view.ts';
 
 	type EntityKey = 'teamId' | 'projectId' | 'tokenId' | 'connectionId' | 'environment';
 

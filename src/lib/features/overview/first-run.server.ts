@@ -1,11 +1,11 @@
 /** What the setup steps need, for an installation without a visible request. */
-import type { ProviderInfo } from '$lib/features/connections/connections';
-import { tokenCreateOptions } from '$lib/features/tokens/create-options.server';
-import type { Access } from '$lib/server/access';
-import { listConnections } from '$lib/server/connections';
-import { gatewayModels } from '$lib/server/gateway-client';
-import { PROVIDERS, type ProviderDef } from '$lib/server/providers';
-import { listTokens } from '$lib/server/tokens';
+import type { ProviderInfo } from '#lib/features/connections/connections.ts';
+import { tokenCreateOptions } from '#lib/features/tokens/create-options.server.ts';
+import type { Access } from '#lib/server/access.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
+import { PROVIDERS, type ProviderDef } from '#lib/server/providers.ts';
+import { listTokens } from '#lib/server/tokens.ts';
 
 /** Null while the gateway is away or has not asked the providers yet. */
 async function modelCount(): Promise<number | null> {

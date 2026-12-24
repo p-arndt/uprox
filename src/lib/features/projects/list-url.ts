@@ -1,9 +1,14 @@
 /** Sorting in the address bar, for the project and token lists. */
-import type { Sort } from '$lib/components/data/data-table';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { Sort } from '#lib/components/data/data-table.ts';
 
 type Params = Record<string, string | null>;
 
-export function parseSort(params: URLSearchParams, keys: readonly string[], fallback: Sort): Sort {
+export function parseSort(
+	params: ReadonlyURLSearchParams,
+	keys: readonly string[],
+	fallback: Sort
+): Sort {
 	const key = params.get('sort');
 	if (!key || !keys.includes(key)) return fallback;
 	return { key, dir: params.get('dir') === 'desc' ? 'desc' : 'asc' };

@@ -1,12 +1,12 @@
 /** Cost-analysis breakdowns and stacked series grouped by any dimension. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
 import {
 	resolveSeriesBucket,
 	type BucketChoice,
 	type ResolvedRange
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 import {
 	NULL_VALUE,
 	OTHERS_KEY,
@@ -14,8 +14,8 @@ import {
 	type UsageDimension,
 	type UsageFilterOption,
 	type UsageFilterOptions
-} from '$lib/features/usage/group';
-import { bucketOfRequest, bucketSeries } from '$lib/server/usage-queries/buckets';
+} from '#lib/features/usage/group.ts';
+import { bucketOfRequest, bucketSeries } from '#lib/server/usage-queries/buckets.ts';
 import {
 	type SqlDimension,
 	DIMENSION_SQL,
@@ -23,13 +23,13 @@ import {
 	usageWhere,
 	type ScopeOpts,
 	type UsageScope
-} from '$lib/server/usage-queries/predicates';
-import type { DimensionUsageRow, GroupedSeriesResult } from '$lib/features/usage/types';
-import { foldGroupedRows } from '$lib/server/usage-queries/row-mapping';
-import { meterLabel } from '$lib/server/usage-queries/meter-sql';
-import type { Visibility } from '$lib/server/visibility';
-import { orgTokenMeters, orgTokenMetersSeries } from '$lib/server/usage-queries/meters';
-import { orgBillingLines, orgBillingLineSeries } from '$lib/server/usage-queries/billing-lines';
+} from '#lib/server/usage-queries/predicates.ts';
+import type { DimensionUsageRow, GroupedSeriesResult } from '#lib/features/usage/types.ts';
+import { foldGroupedRows } from '#lib/server/usage-queries/row-mapping.ts';
+import { meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
+import { orgTokenMeters, orgTokenMetersSeries } from '#lib/server/usage-queries/meters.ts';
+import { orgBillingLines, orgBillingLineSeries } from '#lib/server/usage-queries/billing-lines.ts';
 
 /**
  * Gateway traffic over the window grouped by an arbitrary dimension, ranked by

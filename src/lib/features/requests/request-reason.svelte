@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import LimitsInEffect from '$lib/features/limits/limits-in-effect.svelte';
-	import { can } from '$lib/permissions';
-	import { endpointLabel } from '$lib/scopes';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import LimitsInEffect from '#lib/features/limits/limits-in-effect.svelte';
+	import { can } from '#lib/permissions.ts';
+	import { endpointLabel } from '#lib/scopes.ts';
 	import BudgetRuleList from './budget-rule-list.svelte';
 	import ConnectionTest from './connection-test.svelte';
 	import { explain } from './outcome';

@@ -6,7 +6,7 @@ import {
 	endpointLabel,
 	endpointSelectionError,
 	normalizeEndpoints
-} from '$lib/scopes';
+} from '#lib/scopes.ts';
 
 describe('bundleForEndpoints', () => {
 	it('maps the empty list to all endpoints', () => {

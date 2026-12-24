@@ -5,7 +5,7 @@
 
 import type { Component } from 'svelte';
 import type { ResolvedPathname } from '$app/types';
-import type { Permission } from '$lib/permissions';
+import type { Permission } from '#lib/permissions.ts';
 import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import Boxes from '@lucide/svelte/icons/boxes';
 import ChartColumn from '@lucide/svelte/icons/chart-column';

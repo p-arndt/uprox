@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { seriesColours } from '$lib/features/usage/colors';
-	import type { UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow, UsageAnalysis } from '$lib/features/usage/types';
-	import { latest, type UsageView } from '$lib/features/usage/view.svelte';
-	import { normalizeUsageView, USAGE_VIEWS } from '$lib/features/usage/views';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { seriesColours } from '#lib/features/usage/colors.ts';
+	import type { UsageDimension } from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow, UsageAnalysis } from '#lib/features/usage/types.ts';
+	import { latest, type UsageView } from '#lib/features/usage/view.svelte.ts';
+	import { normalizeUsageView, USAGE_VIEWS } from '#lib/features/usage/views.ts';
 	import UsageComposition from './usage-composition.svelte';
 	import UsageDetailTable from './usage-detail-table.svelte';
 	import UsageModelEfficiency from './usage-model-efficiency.svelte';

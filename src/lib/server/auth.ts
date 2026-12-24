@@ -3,34 +3,34 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { genericOAuth } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
-import { env } from '$env/dynamic/private';
+import { ORIGIN, BETTER_AUTH_SECRET } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	getOidcConfig,
 	isEmailAuthEnabled,
 	isSsoCallback,
 	mayCreateAccount,
 	SIGNUP_DISABLED_MESSAGE
-} from '$lib/server/auth-config';
-import { getSettings } from '$lib/server/settings';
-import { describeError, safeText } from '$lib/server/log';
-import { claimOwnership, hasValidInvitation } from '$lib/server/members';
-import { isSetupComplete } from '$lib/server/setup';
+} from '#lib/server/auth-config.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { describeError, safeText } from '#lib/server/log.ts';
+import { claimOwnership, hasValidInvitation } from '#lib/server/members.ts';
+import { isSetupComplete } from '#lib/server/setup.ts';
 import {
 	user as authUser,
 	session as authSession,
 	account as authAccount,
 	verification as authVerification,
 	rateLimit as authRateLimit
-} from '$lib/server/db/auth.schema';
+} from '#lib/server/db/auth.schema.ts';
 
 // Optional single OIDC provider, configured via env (see auth-config.ts).
 const oidcConfig = getOidcConfig();
 
 export const auth = betterAuth({
-	baseURL: env.ORIGIN,
-	secret: env.BETTER_AUTH_SECRET,
+	baseURL: ORIGIN,
+	secret: BETTER_AUTH_SECRET,
 	logger: {
 		// The message itself can be that of a failed query. Extra arguments that are
 		// no errors may be request data, so they stay out.

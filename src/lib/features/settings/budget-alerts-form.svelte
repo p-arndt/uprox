@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import LimitRow from '$lib/features/limits/limit-row.svelte';
-	import NumberField from '$lib/features/limits/number-field.svelte';
-	import type { SettingsSwitches } from '$lib/server/settings';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import LimitRow from '#lib/features/limits/limit-row.svelte';
+	import NumberField from '#lib/features/limits/number-field.svelte';
+	import type { SettingsSwitches } from '#lib/server/settings.ts';
 	import SettingsForm from './settings-form.svelte';
 	import SwitchRow from './switch-row.svelte';
 

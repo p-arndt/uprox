@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import AppShell from '$lib/components/shell/app-shell.svelte';
-	import NavigationProgress from '$lib/features/shell/navigation-progress.svelte';
-	import NoAccess from '$lib/features/shell/no-access.svelte';
-	import { effectivePermissions } from '$lib/permissions';
+	import AppShell from '#lib/components/shell/app-shell.svelte';
+	import NavigationProgress from '#lib/features/shell/navigation-progress.svelte';
+	import NoAccess from '#lib/features/shell/no-access.svelte';
+	import { effectivePermissions } from '#lib/permissions.ts';
 
 	let { data, children } = $props();
 

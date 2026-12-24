@@ -1,10 +1,10 @@
 /** Projects: an app, agent or workload. They own tokens. */
 import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
-import type { Scope } from '$lib/permissions';
-import type { Access, Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { db, type Transaction } from '$lib/server/db';
-import { project, team, token } from '$lib/server/db/schema';
+import type { Scope } from '#lib/permissions.ts';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
+import { project, team, token } from '#lib/server/db/schema.ts';
 import {
 	InputError,
 	isId,
@@ -13,7 +13,7 @@ import {
 	requireText,
 	slugFor,
 	uniqueOr
-} from '$lib/server/input';
+} from '#lib/server/input.ts';
 import {
 	changedFields,
 	limitChanges,
@@ -21,8 +21,8 @@ import {
 	NO_LIMITS,
 	type Limits,
 	type LimitsPatch
-} from '$lib/server/limits';
-import { insertTeam, lockHierarchy, lockTeam, projectVisible } from '$lib/server/teams';
+} from '#lib/server/limits.ts';
+import { insertTeam, lockHierarchy, lockTeam, projectVisible } from '#lib/server/teams.ts';
 
 type ProjectRow = typeof project.$inferSelect;
 

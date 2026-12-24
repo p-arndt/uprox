@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import { can } from '$lib/permissions';
-	import { bundleForEndpoints, endpointSelectionError } from '$lib/scopes';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { can } from '#lib/permissions.ts';
+	import { bundleForEndpoints, endpointSelectionError } from '#lib/scopes.ts';
 	import EndpointField from './endpoint-field.svelte';
 	import EnvironmentField from './environment-field.svelte';
 	import ExpiryField from './expiry-field.svelte';
@@ -72,7 +72,7 @@
 	});
 
 	async function onSuccess() {
-		await invalidateAll();
+		await refreshAll();
 		onclose();
 	}
 </script>

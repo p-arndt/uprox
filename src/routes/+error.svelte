@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
 
 	// Outside the console's frame: a wrong address, or the console itself failed to load.
 	const missing = $derived(page.status === 404);

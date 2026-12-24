@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { applyAction, enhance } from '$app/forms';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import type { ConnectionTest, GatewayResult } from '$lib/server/gateway-client';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import type { ConnectionTest, GatewayResult } from '#lib/server/gateway-client.ts';
 
 	// Posts to the action of the requests page.
 	let { connectionId, label }: { connectionId: string; label: string } = $props();

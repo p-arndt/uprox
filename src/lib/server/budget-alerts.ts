@@ -4,8 +4,8 @@
  * four levels once a minute, so alerts cost a request nothing.
  */
 import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { env } from '$env/dynamic/private';
-import { db, type Transaction } from '$lib/server/db';
+import { ORIGIN } from '$app/env/private';
+import { db, type Transaction } from '#lib/server/db/index.ts';
 import {
 	budgetAlertState,
 	project,
@@ -15,10 +15,10 @@ import {
 	team,
 	token,
 	user
-} from '$lib/server/db/schema';
-import { organizationName, sendBudgetAlertEmail, smtpConfigured } from '$lib/server/email';
-import { logError } from '$lib/server/log';
-import { getSettings, type Settings } from '$lib/server/settings';
+} from '#lib/server/db/schema.ts';
+import { organizationName, sendBudgetAlertEmail, smtpConfigured } from '#lib/server/email.ts';
+import { logError } from '#lib/server/log.ts';
+import { getSettings, type Settings } from '#lib/server/settings.ts';
 
 const SWEEP_INTERVAL_MS = 60_000;
 
@@ -220,7 +220,7 @@ export async function sweepBudgetAlerts(now = new Date()): Promise<number> {
 			spentUsd: alert.spentUsd,
 			budgetUsd: alert.budgetUsd,
 			pct: Math.floor((alert.spentUsd / alert.budgetUsd) * 100),
-			usageUrl: env.ORIGIN ? `${env.ORIGIN}/app/usage` : null
+			usageUrl: ORIGIN ? `${ORIGIN}/app/usage` : null
 		});
 		if (ok) mailed++;
 		else await releaseAlert(alert);

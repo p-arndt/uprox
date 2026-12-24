@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { OTHERS_COLOR, seriesColours } from '$lib/features/usage/colors';
-	import { valueMatrix } from '$lib/features/usage/chart-math';
-	import type { ChartType } from '$lib/features/usage/chart-type';
-	import { valueLabel, type UsageDimension } from '$lib/features/usage/group';
-	import type { UsageMetric } from '$lib/features/usage/metric';
-	import type { SeriesBucket } from '$lib/features/usage/range';
-	import type { GroupedSeries } from '$lib/features/usage/types';
+	import { OTHERS_COLOR, seriesColours } from '#lib/features/usage/colors.ts';
+	import { valueMatrix } from '#lib/features/usage/chart-math.ts';
+	import type { ChartType } from '#lib/features/usage/chart-type.ts';
+	import { valueLabel, type UsageDimension } from '#lib/features/usage/group.ts';
+	import type { UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { SeriesBucket } from '#lib/features/usage/range.ts';
+	import type { GroupedSeries } from '#lib/features/usage/types.ts';
 	import TimeChart from './time-chart.svelte';
 
 	let {

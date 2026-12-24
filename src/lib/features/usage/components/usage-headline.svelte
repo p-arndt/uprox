@@ -1,8 +1,8 @@
 <script lang="ts">
-	import FigureSwitch, { type Figure } from '$lib/components/data/figure-switch.svelte';
-	import { headlineFigures, type HeadlineFigure } from '$lib/features/usage/headline';
-	import { formatMetric, type UsageMetric } from '$lib/features/usage/metric';
-	import type { UsageTotals } from '$lib/features/usage/types';
+	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
+	import { headlineFigures, type HeadlineFigure } from '#lib/features/usage/headline.ts';
+	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { UsageTotals } from '#lib/features/usage/types.ts';
 	import UsageChange from './usage-change.svelte';
 
 	// The large figures choose what the chart shows; the small ones are facts beside them.

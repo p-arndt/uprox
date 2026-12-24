@@ -3,16 +3,16 @@ import {
 	orgUsageByDimension,
 	orgUsageSeriesGrouped,
 	orgUsageFilterOptions
-} from '$lib/server/usage-queries/by-dimension';
-import { orgUsageTotals } from '$lib/server/usage-queries/totals';
-import { orgUsageSeries } from '$lib/server/usage-queries/series';
-import { orgTokenMeters } from '$lib/server/usage-queries/meters';
-import { orgTopMovers } from '$lib/server/usage-queries/movers';
-import { orgModelEfficiency } from '$lib/server/usage-queries/efficiency';
-import { orgPerformance } from '$lib/server/usage-queries/performance';
-import { orgUsageRhythm } from '$lib/server/usage-queries/rhythm';
-import { lastRequestAt } from '$lib/server/usage-queries/last-request';
-import type { DimensionUsageRow, Streamed, UsageAnalysis } from '$lib/features/usage/types';
+} from '#lib/server/usage-queries/by-dimension.ts';
+import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
+import { orgUsageSeries } from '#lib/server/usage-queries/series.ts';
+import { orgTokenMeters } from '#lib/server/usage-queries/meters.ts';
+import { orgTopMovers } from '#lib/server/usage-queries/movers.ts';
+import { orgModelEfficiency } from '#lib/server/usage-queries/efficiency.ts';
+import { orgPerformance } from '#lib/server/usage-queries/performance.ts';
+import { orgUsageRhythm } from '#lib/server/usage-queries/rhythm.ts';
+import { lastRequestAt } from '#lib/server/usage-queries/last-request.ts';
+import type { DimensionUsageRow, Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
 import {
 	USAGE_RANGES,
 	resolveUsageRange,
@@ -21,7 +21,7 @@ import {
 	shiftRangeBack,
 	type ResolvedRange,
 	type SeriesBucket
-} from '$lib/features/usage/range';
+} from '#lib/features/usage/range.ts';
 import {
 	USAGE_DIMENSIONS,
 	normalizeGroupBy,
@@ -29,14 +29,14 @@ import {
 	type UsageDimension,
 	type UsageFilter,
 	type UsageFilterOptions
-} from '$lib/features/usage/group';
-import { MAX_SERIES } from '$lib/features/usage/colors';
-import { logError } from '$lib/server/log';
-import { readTimeZone } from '$lib/server/time-zone';
-import { readUsageWindow, writeUsageWindow } from '$lib/server/usage-window-pref';
-import { cacheWindow, usageCache, usageCacheKey } from '$lib/server/usage-cache';
-import type { ScopeOpts, UsageScope } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
+} from '#lib/features/usage/group.ts';
+import { MAX_SERIES } from '#lib/features/usage/colors.ts';
+import { logError } from '#lib/server/log.ts';
+import { readTimeZone } from '#lib/server/time-zone.ts';
+import { readUsageWindow, writeUsageWindow } from '#lib/server/usage-window-pref.ts';
+import { cacheWindow, usageCache, usageCacheKey } from '#lib/server/usage-cache.ts';
+import type { ScopeOpts, UsageScope } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 const DAY_MS = 86_400_000;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);

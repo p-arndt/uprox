@@ -1,19 +1,19 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
-import { localPath } from '$lib/features/auth/local-path';
-import { ssoErrorMessage } from '$lib/features/auth/sso-error';
-import { clientIp } from '$lib/server/access';
-import { auth } from '$lib/server/auth';
-import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '$lib/server/auth-config';
-import { logError } from '$lib/server/log';
+import { localPath } from '#lib/features/auth/local-path.ts';
+import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
+import { clientIp } from '#lib/server/access.ts';
+import { auth } from '#lib/server/auth.ts';
+import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import { logError } from '#lib/server/log.ts';
 import {
 	countSignIn,
 	DEVICE_COOKIE,
 	DEVICE_COOKIE_MAX_AGE,
 	issueDevice,
 	refundSignIn
-} from '$lib/server/sign-in-limit';
+} from '#lib/server/sign-in-limit.ts';
 
 export const load: PageServerLoad = (event) => {
 	const redirectTo = localPath(event.url.searchParams.get('redirectTo'));
@@ -67,19 +67,20 @@ export const actions: Actions = {
 		if (!getEnabledProviders().oidc) return fail(400, { message: 'SSO is not configured.' });
 		const data = await event.request.formData();
 		const redirectTo = localPath(data.get('redirectTo')?.toString());
-		let res;
+		let url: string | undefined;
 		try {
-			res = await auth.api.signInWithOAuth2({
+			({ url } = await auth.api.signInSocial({
 				body: {
-					providerId: 'oidc',
+					provider: 'oidc',
 					callbackURL: redirectTo,
 					errorCallbackURL: `/login?redirectTo=${encodeURIComponent(redirectTo)}`
 				},
 				headers: event.request.headers
-			});
+			}));
 		} catch {
-			return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+			// answered below, like a missing URL
 		}
-		redirect(303, res.url);
+		if (!url) return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+		redirect(303, url, { external: true });
 	}
 };

@@ -1,13 +1,13 @@
 /** Exact headline usage totals. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
-import type { ResolvedRange } from '$lib/features/usage/range';
-import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import { latencyHistogram } from '$lib/server/usage-queries/latency';
-import { mapTotalsRow } from '$lib/server/usage-queries/row-mapping';
-import type { UsageTotals } from '$lib/features/usage/types';
-import type { Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange } from '#lib/features/usage/range.ts';
+import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import { latencyHistogram } from '#lib/server/usage-queries/latency.ts';
+import { mapTotalsRow } from '#lib/server/usage-queries/row-mapping.ts';
+import type { UsageTotals } from '#lib/features/usage/types.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
 
 /**
  * Headline aggregates over the window: the single source for the token and cost

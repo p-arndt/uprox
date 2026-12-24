@@ -19,7 +19,7 @@
 		<a
 			href={tab.href}
 			aria-current={tab.current ? 'page' : undefined}
-			data-sveltekit-noscroll
+			data-sveltekit-reset={false}
 			class="flex min-h-10 shrink-0 items-center border-b-2 font-medium -outline-offset-2! pointer-coarse:min-h-11 {tab.current
 				? 'border-primary text-foreground'
 				: 'border-transparent text-muted-foreground hover:text-foreground'}"

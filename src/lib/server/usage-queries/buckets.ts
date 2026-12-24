@@ -4,8 +4,8 @@
  * instant is converted to UTC wall-clock time before it is truncated.
  */
 import { sql, type SQL } from 'drizzle-orm';
-import { requestLog } from '$lib/server/db/schema';
-import type { ResolvedRange, SeriesBucket } from '$lib/features/usage/range';
+import { requestLog } from '#lib/server/db/schema.ts';
+import type { ResolvedRange, SeriesBucket } from '#lib/features/usage/range.ts';
 
 /** Postgres `generate_series` step for each bucket unit. */
 export const BUCKET_STEP: Record<SeriesBucket, string> = {

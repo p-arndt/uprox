@@ -1,10 +1,10 @@
 /** Model aliases: a client-facing name with targets the gateway tries in order. */
 import { asc, eq, inArray } from 'drizzle-orm';
-import type { Access, Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { db, type Transaction } from '$lib/server/db';
-import { modelAlias, providerConnection } from '$lib/server/db/schema';
-import { InputError, requireId, requireText, uniqueOr } from '$lib/server/input';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
+import { modelAlias, providerConnection } from '#lib/server/db/schema.ts';
+import { InputError, requireId, requireText, uniqueOr } from '#lib/server/input.ts';
 
 export type AliasView = typeof modelAlias.$inferSelect;
 

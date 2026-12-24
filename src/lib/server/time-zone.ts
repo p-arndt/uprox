@@ -1,6 +1,6 @@
 /** The reader's time zone, which the browser leaves in a cookie. */
 import type { Cookies } from '@sveltejs/kit';
-import { TIME_ZONE_COOKIE } from '$lib/features/usage/rhythm';
+import { TIME_ZONE_COOKIE } from '#lib/features/usage/rhythm.ts';
 
 /**
  * Names only. An offset such as "+02:00" means the opposite to Postgres, which reads it the

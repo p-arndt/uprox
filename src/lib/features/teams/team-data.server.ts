@@ -1,14 +1,14 @@
 /** Reads the teams pages need on top of the teams themselves. */
-import { onlyLimits } from '$lib/features/limits/limit-draft';
-import type { ParentLimits } from '$lib/features/limits/limit-text';
-import { resolveUsageRange } from '$lib/features/usage/range';
-import type { Access } from '$lib/server/access';
-import { budgetStatuses } from '$lib/server/budget-status';
-import { listProjects } from '$lib/server/projects';
-import { getSettings } from '$lib/server/settings';
-import { listTeams } from '$lib/server/teams';
-import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
-import { isEmptyVisibility, type Visibility } from '$lib/server/visibility';
+import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
+import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
+import { resolveUsageRange } from '#lib/features/usage/range.ts';
+import type { Access } from '#lib/server/access.ts';
+import { budgetStatuses } from '#lib/server/budget-status.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { listTeams } from '#lib/server/teams.ts';
+import { orgUsageByDimension } from '#lib/server/usage-queries/by-dimension.ts';
+import { isEmptyVisibility, type Visibility } from '#lib/server/visibility.ts';
 import type { TeamRow } from './team-list';
 
 const sees = (v: Visibility, teamId: string) => v.all || v.teamIds.includes(teamId);

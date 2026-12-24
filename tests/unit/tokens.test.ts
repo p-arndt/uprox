@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sha256 } from '$lib/server/crypto';
-import { issueToken, parseExpiry, TOKEN_PREFIX } from '$lib/server/tokens';
+import { sha256 } from '#lib/server/crypto.ts';
+import { issueToken, parseExpiry, TOKEN_PREFIX } from '#lib/server/tokens.ts';
 
 describe('issueToken', () => {
 	it('mints a url-safe secret behind the prefix and keeps only its hash', () => {

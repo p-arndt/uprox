@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	createOrgModelPrice,
 	deleteOrgModelPrice,
@@ -9,10 +9,10 @@ import {
 	hasSyncedDefaultPrices,
 	invalidatePriceCache,
 	seedDefaultModelPrices
-} from '$lib/server/pricing';
+} from '#lib/server/pricing.ts';
 import { createActor } from '../fixtures/traffic';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
-import { DEFAULT_MODEL_PRICES } from '$lib/server/providers';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
+import { DEFAULT_MODEL_PRICES } from '#lib/server/providers.ts';
 
 const actor = () => createActor(['prices.write']);
 

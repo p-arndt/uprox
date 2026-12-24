@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import Notice from '$lib/components/layout/notice.svelte';
+	import { refreshAll } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import Notice from '#lib/components/layout/notice.svelte';
 
 	let checking = $state(false);
 
 	async function check() {
 		if (checking) return;
 		checking = true;
-		await invalidateAll();
+		await refreshAll();
 		checking = false;
 	}
 </script>

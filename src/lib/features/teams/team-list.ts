@@ -1,5 +1,6 @@
 /** Rows and order of the team list. */
-import type { Sort } from '$lib/components/data/data-table';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { Sort } from '#lib/components/data/data-table.ts';
 
 export interface TeamRow {
 	id: string;
@@ -27,7 +28,7 @@ export const isTeamSortKey = (key: string | null): key is keyof typeof VALUES =>
 
 export const DEFAULT_TEAM_SORT: Sort = { key: 'name', dir: 'asc' };
 
-export function parseTeamSort(params: URLSearchParams): Sort {
+export function parseTeamSort(params: ReadonlyURLSearchParams): Sort {
 	const key = params.get('sort');
 	if (!isTeamSortKey(key)) return DEFAULT_TEAM_SORT;
 	const dir = params.get('dir');

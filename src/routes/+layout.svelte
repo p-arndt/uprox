@@ -2,7 +2,7 @@
 	import './layout.css';
 	// Loaded with the page instead of after the stylesheet, so text does not reflow.
 	import font from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
-	import { Toaster } from '$lib/components/ui/sonner/index.js';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { ModeWatcher } from 'mode-watcher';
 
 	let { children } = $props();

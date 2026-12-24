@@ -11,10 +11,10 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { inArray, sql } from 'drizzle-orm';
-import { env } from '$env/dynamic/private';
-import { sha256 } from '$lib/server/crypto';
-import { db } from '$lib/server/db';
-import { rateLimit } from '$lib/server/db/schema';
+import { BETTER_AUTH_SECRET } from '$app/env/private';
+import { sha256 } from '#lib/server/crypto.ts';
+import { db } from '#lib/server/db/index.ts';
+import { rateLimit } from '#lib/server/db/schema.ts';
 
 const WINDOW_MS = 60_000;
 const PREFIX = 'sign-in:';
@@ -29,7 +29,7 @@ export const DEVICE_COOKIE_MAX_AGE = 180 * 24 * 60 * 60;
 const normalize = (email: string) => email.trim().toLowerCase();
 
 function signature(nonce: string, email: string): Buffer | null {
-	const secret = env.BETTER_AUTH_SECRET;
+	const secret = BETTER_AUTH_SECRET;
 	if (!secret) return null;
 	return createHmac('sha256', secret)
 		.update(`sign-in-device:${nonce}:${normalize(email)}`)

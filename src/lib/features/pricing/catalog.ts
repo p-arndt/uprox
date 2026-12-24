@@ -1,5 +1,6 @@
 /** The rows of the Models table: what connections list, joined with what is priced. */
-import type { EffectiveModelPrice } from '$lib/server/pricing';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { EffectiveModelPrice } from '#lib/server/pricing.ts';
 import { priceEntryFor, ratesOf, type RateCard } from './pricing';
 
 export interface ServingConnection {
@@ -77,7 +78,7 @@ export interface ModelView {
 }
 
 /** Reads the view from the URL; unknown values fall back to the default. */
-export function parseModelView(params: URLSearchParams): ModelView {
+export function parseModelView(params: ReadonlyURLSearchParams): ModelView {
 	const sort = SORT_KEYS.find((key) => key === params.get('sort')) ?? 'model';
 	const dir = params.get('dir');
 	return {

@@ -1,9 +1,9 @@
 /** The places a user may hand out roles in, with the roles they may hand out there. */
-import { ORGANIZATION, type Scope } from '$lib/permissions';
-import type { Access } from '$lib/server/access';
-import { grantableRoles } from '$lib/server/members';
-import { listProjects } from '$lib/server/projects';
-import { listTeams } from '$lib/server/teams';
+import { ORGANIZATION, type Scope } from '#lib/permissions.ts';
+import type { Access } from '#lib/server/access.ts';
+import { grantableRoles } from '#lib/server/members.ts';
+import { listProjects } from '#lib/server/projects.ts';
+import { listTeams } from '#lib/server/teams.ts';
 import { capitalize, placeName, placeValue, type PlaceOption } from './places';
 
 export async function placeOptions(

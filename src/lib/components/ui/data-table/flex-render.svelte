@@ -27,12 +27,12 @@
 {:else if content instanceof Function}
 	<!-- It's unlikely that a CellContext will be passed to a Header -->
 	<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
-	{@const result = content(context as any)}
+	{const result = $derived(content(context as any))}
 	{#if result instanceof RenderComponentConfig}
-		{@const { component: Component, props } = result}
+		{const { component: Component, props } = $derived(result)}
 		<Component {...props} {attach} />
 	{:else if result instanceof RenderSnippetConfig}
-		{@const { snippet, params } = result}
+		{const { snippet, params } = $derived(result)}
 		{@render snippet({ ...params, attach })}
 	{:else}
 		{result}

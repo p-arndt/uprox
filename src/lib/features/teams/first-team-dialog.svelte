@@ -3,13 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 
 	// Creates the second team. The first one has existed unseen as "Default", so this is
 	// also the moment to give it a real name.
@@ -38,7 +38,7 @@
 
 	async function done(data: Record<string, unknown>) {
 		close();
-		await goto(resolve('/app/teams'), { invalidateAll: true });
+		await goto(resolve('/app/teams'), { refreshAll: true });
 		toast(`${data.name} created. Teams are in the navigation from here on.`);
 	}
 </script>

@@ -1,5 +1,5 @@
 /** From a usage row to the requests behind it. */
-import { requestFilterParams, type RequestFilter, type RequestRange } from '$lib/request-view';
+import { requestFilterParams, type RequestFilter, type RequestRange } from '#lib/request-view.ts';
 import { NULL_VALUE, OTHERS_KEY, type UsageDimension, type UsageFilter } from './group';
 
 const STATUS: Record<string, RequestFilter['status']> = {

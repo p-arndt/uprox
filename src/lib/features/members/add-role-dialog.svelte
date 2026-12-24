@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { FormState } from '$lib/features/shell/form-state.svelte';
-	import type { MemberView, RoleView } from '$lib/server/members';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import type { MemberView, RoleView } from '#lib/server/members.ts';
 	import PlaceField from './place-field.svelte';
 	import { placeValue, type PlaceOption } from './places';
 	import { preferredRole, roleHint } from './role-choice';
@@ -48,7 +48,7 @@
 	}
 
 	async function added() {
-		await invalidateAll();
+		await refreshAll();
 		close();
 	}
 </script>

@@ -2,18 +2,18 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { projectColours } from '$lib/components/brand/project-colours';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import Count from '$lib/components/data/count.svelte';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import Money from '$lib/components/data/money.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import Count from '#lib/components/data/count.svelte';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import Money from '#lib/components/data/money.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { nextSort, parseSort, sortParams } from './list-url';
-	import { setParams } from '$lib/features/shell/url-params';
+	import { setParams } from '#lib/features/shell/url-params.ts';
 	import {
 		filterProjects,
 		PROJECT_SORT,
@@ -94,8 +94,10 @@
 		<div class="min-w-0">
 			<a
 				href={resolve('/app/projects/[id]', { id: p.id })}
-				class="text-base font-medium break-words underline-offset-4 hover:underline">{p.name}</a
+				class="text-base font-medium break-words underline-offset-4 hover:underline"
 			>
+				{p.name}
+			</a>
 			{#if p.description}
 				<span class="line-clamp-1 text-muted-foreground">{p.description}</span>
 			{/if}
@@ -117,9 +119,9 @@
 			compact
 		/>
 	{:else}
-		<span class="text-muted-foreground"
-			><span aria-hidden="true">—</span><span class="sr-only">No budget set</span></span
-		>
+		<span class="text-muted-foreground">
+			<span aria-hidden="true">—</span><span class="sr-only">No budget set</span>
+		</span>
 	{/if}
 {/snippet}
 
@@ -159,8 +161,10 @@
 						variant="outline"
 						size="sm"
 						class="border-edge"
-						onclick={() => apply({ q: '', team: '' })}>Clear filters</Button
+						onclick={() => apply({ q: '', team: '' })}
 					>
+						Clear filters
+					</Button>
 				{/if}
 			</div>
 		{/snippet}

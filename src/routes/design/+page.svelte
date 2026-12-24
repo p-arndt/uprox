@@ -1,30 +1,30 @@
 <script lang="ts">
 	import { mode, toggleMode } from 'mode-watcher';
 	import { toast } from 'svelte-sonner';
-	import CodeBlock from '$lib/components/data/code-block.svelte';
-	import CopyField from '$lib/components/data/copy-field.svelte';
-	import Count from '$lib/components/data/count.svelte';
-	import DefinitionList from '$lib/components/data/definition-list.svelte';
-	import Definition from '$lib/components/data/definition.svelte';
-	import Delta from '$lib/components/data/delta.svelte';
-	import LoadMore from '$lib/components/data/load-more.svelte';
-	import Money from '$lib/components/data/money.svelte';
-	import Pagination from '$lib/components/data/pagination.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
-	import Sparkline from '$lib/components/data/sparkline.svelte';
-	import StatLine from '$lib/components/data/stat-line.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import TrendChart from '$lib/components/data/trend-chart.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import Notice from '$lib/components/layout/notice.svelte';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import PageState from '$lib/components/layout/page-state.svelte';
-	import Section from '$lib/components/layout/section.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import CodeBlock from '#lib/components/data/code-block.svelte';
+	import CopyField from '#lib/components/data/copy-field.svelte';
+	import Count from '#lib/components/data/count.svelte';
+	import DefinitionList from '#lib/components/data/definition-list.svelte';
+	import Definition from '#lib/components/data/definition.svelte';
+	import Delta from '#lib/components/data/delta.svelte';
+	import LoadMore from '#lib/components/data/load-more.svelte';
+	import Money from '#lib/components/data/money.svelte';
+	import Pagination from '#lib/components/data/pagination.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
+	import Sparkline from '#lib/components/data/sparkline.svelte';
+	import StatLine from '#lib/components/data/stat-line.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import TrendChart from '#lib/components/data/trend-chart.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import Notice from '#lib/components/layout/notice.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import PageState from '#lib/components/layout/page-state.svelte';
+	import Section from '#lib/components/layout/section.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import FormsDemo from './forms-demo.svelte';
-	import { formatUsd } from '$lib/format';
+	import { formatUsd } from '#lib/format.ts';
 	import { SAMPLES, SPEND } from './sample';
 	import ShellDemo from './shell-demo.svelte';
 	import TokenTable from './token-table.svelte';
@@ -94,9 +94,9 @@
 					<Notice title="Prices were last updated 9 days ago" />
 					<Notice tone="attention" title="The organization budget is at 86%">
 						Requests are refused with 402 once it is used up.
-						{#snippet action()}<Button variant="outline" size="sm" class="border-edge"
-								>Raise budget</Button
-							>{/snippet}
+						{#snippet action()}<Button variant="outline" size="sm" class="border-edge">
+								Raise budget
+							</Button>{/snippet}
 					</Notice>
 					<Notice tone="alarm" title="The key of azure-eu was rejected">
 						Requests to this connection fail. Enter a new key.
@@ -132,9 +132,9 @@
 			<Section title="Definition list">
 				<DefinitionList>
 					<Definition term="Project">storefront</Definition>
-					<Definition term="Monthly budget" note="Set by the project"
-						><Money value={400} /></Definition
-					>
+					<Definition term="Monthly budget" note="Set by the project">
+						<Money value={400} />
+					</Definition>
 					<Definition term="Expires"><RelativeTime value={inThreeDays} /></Definition>
 					<Definition term="Last used"><RelativeTime value={null} /></Definition>
 				</DefinitionList>

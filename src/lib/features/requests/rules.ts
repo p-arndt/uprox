@@ -1,11 +1,11 @@
 /** The rules that explain a refusal, as the detail panel shows them. */
-import type { EffectiveLimits, GatewayResult, LimitSource } from '$lib/server/gateway-client';
+import type { EffectiveLimits, GatewayResult, LimitSource } from '#lib/server/gateway-client.ts';
 import {
 	budgetReset,
 	startOfUtcDay,
 	startOfUtcMonth,
 	type BudgetStatus
-} from '$lib/features/budget/budget';
+} from '#lib/features/budget/budget.ts';
 
 export interface BudgetRule {
 	source: LimitSource;

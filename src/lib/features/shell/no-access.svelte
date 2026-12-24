@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
+	import { refreshAll } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
 
 	let { email }: { email: string } = $props();
 
@@ -11,7 +11,7 @@
 	async function check() {
 		if (checking) return;
 		checking = true;
-		await invalidateAll();
+		await refreshAll();
 		checking = false;
 		checked = true;
 	}

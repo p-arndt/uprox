@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	export interface Stat {
 		label: string;
-		/** already formatted, see $lib/format */
+		/** already formatted, see #lib/format */
 		value: string;
 		/** context for the figure, e.g. "of $2,000.00" */
 		note?: string;

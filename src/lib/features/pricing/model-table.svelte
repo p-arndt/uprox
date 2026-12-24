@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import CopyButton from '$lib/components/data/copy-button.svelte';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import CopyButton from '#lib/components/data/copy-button.svelte';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import type { ModelRow, ModelView } from './catalog';
 	import { longThreshold, rateDecimals, ratesOf, type Rates } from './pricing';
 	import RateValue from './rate-value.svelte';
@@ -110,7 +110,7 @@
 {/snippet}
 
 <!-- Opening the panel must not move the list behind it. -->
-<div data-sveltekit-noscroll>
+<div data-sveltekit-reset={false}>
 	<DataTable
 		caption="Models and their prices in USD per 1M tokens"
 		{columns}

@@ -14,10 +14,10 @@ vi.mock('$env/dynamic/private', async (original) => {
 	};
 });
 
-import { auth } from '$lib/server/auth';
-import { seedConfiguration } from '$lib/server/bootstrap';
-import { db } from '$lib/server/db';
-import { rateLimit, session, user } from '$lib/server/db/schema';
+import { auth } from '#lib/server/auth.ts';
+import { seedConfiguration } from '#lib/server/bootstrap.ts';
+import { db } from '#lib/server/db/index.ts';
+import { rateLimit, session, user } from '#lib/server/db/schema.ts';
 import {
 	addressBlock,
 	countSignIn,
@@ -26,7 +26,7 @@ import {
 	MAX_PER_ACCOUNT,
 	MAX_PER_ADDRESS,
 	MAX_PER_DEVICE
-} from '$lib/server/sign-in-limit';
+} from '#lib/server/sign-in-limit.ts';
 import { handleError } from '../../src/hooks.server';
 import { actions } from '../../src/routes/login/+page.server';
 import { actions as setupActions } from '../../src/routes/setup/+page.server';
@@ -231,7 +231,7 @@ describe('a failing database', () => {
 			);
 			expect(error).not.toBeNull();
 			const event = { request: { method: 'GET' }, route: { id: '/invite/[id]' } };
-			handleError({ error, status: 500, message: 'Internal Error', event } as never);
+			handleError({ kind: 'unknown', error, event } as never);
 			const url = 'http://x.test/api/auth/get-session';
 			expect((await auth.handler(new Request(url, { headers }))).status).toBe(500);
 			// the plain driver error, as any other query would raise it
@@ -241,7 +241,7 @@ describe('a failing database', () => {
 				.where(eq(session.token, token))
 				.catch((e) => e);
 			expect(String(plain)).toContain(token);
-			handleError({ error: plain, status: 500, message: 'Internal Error', event } as never);
+			handleError({ kind: 'unknown', error: plain, event } as never);
 			expect(logged()).toContain('[error] GET /invite/[id]');
 			expect(logged()).toContain('42P01');
 			expect(logged()).not.toContain(token);
@@ -253,9 +253,8 @@ describe('a failing database', () => {
 	it('does not log unknown pages, whose message holds the address', () => {
 		const logged = spyOnConsole();
 		handleError({
-			error: new Error('Not found: /invite/abc/x'),
-			status: 404,
-			message: 'Not Found',
+			kind: 'framework',
+			error: { status: 404, message: 'Not found: /invite/abc/x' },
 			event: { request: { method: 'GET' }, route: { id: null } }
 		} as never);
 		expect(logged()).toBe('');

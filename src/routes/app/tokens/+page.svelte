@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import PageHeader from '$lib/components/layout/page-header.svelte';
-	import PageShell from '$lib/components/layout/page-shell.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { setParams } from '$lib/features/shell/url-params';
-	import TokenCreateDialog from '$lib/features/tokens/token-create-dialog.svelte';
-	import TokenTable from '$lib/features/tokens/token-table.svelte';
+	import PageHeader from '#lib/components/layout/page-header.svelte';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { setParams } from '#lib/features/shell/url-params.ts';
+	import TokenCreateDialog from '#lib/features/tokens/token-create-dialog.svelte';
+	import TokenTable from '#lib/features/tokens/token-table.svelte';
 
 	let { data } = $props();
 

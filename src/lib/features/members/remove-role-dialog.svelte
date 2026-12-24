@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import type { MemberBinding } from '$lib/server/members';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import type { MemberBinding } from '#lib/server/members.ts';
 	import { placeName } from './places';
 
 	let {

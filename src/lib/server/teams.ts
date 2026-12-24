@@ -1,11 +1,11 @@
 /** Teams: they group projects and carry limits of their own. */
 import { and, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { ORGANIZATION, type Scope } from '$lib/permissions';
-import type { Access, Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { db, type Transaction } from '$lib/server/db';
-import { project, team } from '$lib/server/db/schema';
-import { InputError, requireId, requireText, slugFor, uniqueOr } from '$lib/server/input';
+import { ORGANIZATION, type Scope } from '#lib/permissions.ts';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
+import { project, team } from '#lib/server/db/schema.ts';
+import { InputError, requireId, requireText, slugFor, uniqueOr } from '#lib/server/input.ts';
 import {
 	changedFields,
 	limitChanges,
@@ -13,8 +13,8 @@ import {
 	NO_LIMITS,
 	type Limits,
 	type LimitsPatch
-} from '$lib/server/limits';
-import { visibilityPredicate, type Visibility } from '$lib/server/visibility';
+} from '#lib/server/limits.ts';
+import { visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 type TeamRow = typeof team.$inferSelect;
 

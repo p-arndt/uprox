@@ -8,10 +8,10 @@ import {
 	draftOf,
 	draftSummary,
 	emptyLists
-} from '$lib/features/limits/limit-draft';
-import { effectiveRows, parentLines, type ParentLimits } from '$lib/features/limits/limit-text';
-import type { EffectiveLimits } from '$lib/server/gateway-client';
-import { NO_LIMITS, parseLimits, type Limits } from '$lib/server/limits';
+} from '#lib/features/limits/limit-draft.ts';
+import { effectiveRows, parentLines, type ParentLimits } from '#lib/features/limits/limit-text.ts';
+import type { EffectiveLimits } from '#lib/server/gateway-client.ts';
+import { NO_LIMITS, parseLimits, type Limits } from '#lib/server/limits.ts';
 
 const limits = (patch: Partial<Limits>): Limits => ({ ...NO_LIMITS, ...patch });
 const CONNECTIONS = [{ id: 'c1', label: 'OpenAI' }];

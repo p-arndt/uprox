@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Mail from '@lucide/svelte/icons/mail';
 	import { toast } from 'svelte-sonner';
-	import CopyField from '$lib/components/data/copy-field.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import EntityDialog from '$lib/components/form/entity-dialog.svelte';
-	import type { InvitationView } from '$lib/server/members';
+	import CopyField from '#lib/components/data/copy-field.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
+	import type { InvitationView } from '#lib/server/members.ts';
 	import { capitalize, placeName } from './places';
 
 	let {

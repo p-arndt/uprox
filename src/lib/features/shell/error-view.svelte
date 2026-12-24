@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PageState from '$lib/components/layout/page-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { abilityLabel } from '$lib/features/members/abilities';
-	import { NAV_ITEMS, navItemFor } from '$lib/nav';
+	import PageState from '#lib/components/layout/page-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { abilityLabel } from '#lib/features/members/abilities.ts';
+	import { NAV_ITEMS, navItemFor } from '#lib/nav.ts';
 
 	let { status, pathname }: { status: number; pathname: string } = $props();
 
@@ -32,6 +32,6 @@
 	</PageState>
 {:else}
 	<PageState kind="error" description="Try again. If it keeps failing, check the console log.">
-		<Button variant="outline" class="border-edge" onclick={() => invalidateAll()}>Try again</Button>
+		<Button variant="outline" class="border-edge" onclick={() => refreshAll()}>Try again</Button>
 	</PageState>
 {/if}

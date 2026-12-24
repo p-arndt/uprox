@@ -1,10 +1,10 @@
 /** Headline stats and the daily sparkline for the overview page. */
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { project, token, providerConnection, requestLog } from '$lib/server/db/schema';
-import { mapOrgStats } from '$lib/server/usage-queries/row-mapping';
-import { usageWhere } from '$lib/server/usage-queries/predicates';
-import { isEmptyVisibility, visibilityPredicate, type Visibility } from '$lib/server/visibility';
+import { db } from '#lib/server/db/index.ts';
+import { project, token, providerConnection, requestLog } from '#lib/server/db/schema.ts';
+import { mapOrgStats } from '#lib/server/usage-queries/row-mapping.ts';
+import { usageWhere } from '#lib/server/usage-queries/predicates.ts';
+import { isEmptyVisibility, visibilityPredicate, type Visibility } from '#lib/server/visibility.ts';
 
 /** Aggregate dashboard stats for the overview page. */
 export async function orgStats(visibility: Visibility) {

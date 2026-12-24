@@ -4,7 +4,7 @@ import {
 	modelPatternsError,
 	patternMatchesKnown,
 	unknownModelPatterns
-} from '$lib/model-patterns';
+} from '#lib/model-patterns.ts';
 
 const KNOWN = ['gpt-4o', 'gpt-4o-mini', 'claude-sonnet-4-6', 'gpt-5.4-mini'];
 

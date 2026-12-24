@@ -6,7 +6,7 @@ import {
 	targetHint,
 	targetOptions,
 	type TargetContext
-} from '$lib/features/aliases/alias-targets';
+} from '#lib/features/aliases/alias-targets.ts';
 
 const context: TargetContext = {
 	connections: [

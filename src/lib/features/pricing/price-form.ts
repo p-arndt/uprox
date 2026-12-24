@@ -1,5 +1,5 @@
 /** The price form's fields and their checks, shared by the dialog and the action. */
-import type { EffectiveModelPrice, ModelPriceInput } from '$lib/server/pricing';
+import type { EffectiveModelPrice, ModelPriceInput } from '#lib/server/pricing.ts';
 
 export const LONG_PRICE_FIELDS = [
 	'longInputPerMtok',

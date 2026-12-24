@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import Combobox from '$lib/components/form/combobox.svelte';
-	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
-	import FormError from '$lib/components/form/form-error.svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import SubmitButton from '$lib/components/form/submit-button.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import Combobox from '#lib/components/form/combobox.svelte';
+	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
+	import FormError from '#lib/components/form/form-error.svelte';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import SubmitButton from '#lib/components/form/submit-button.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import {
 		actionProblem,
 		focusFirstError,
 		postAction
-	} from '$lib/features/connections/post-action';
-	import type { EffectiveModelPrice } from '$lib/server/pricing';
+	} from '#lib/features/connections/post-action.ts';
+	import type { EffectiveModelPrice } from '#lib/server/pricing.ts';
 	import {
 		advancedSummary,
 		parsePriceForm,

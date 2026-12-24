@@ -1,12 +1,12 @@
 /** What the limits editor needs besides the limits themselves. */
 import { and, eq, gte, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { startOfUtcDay, startOfUtcMonth } from '$lib/features/budget/budget';
-import type { Access } from '$lib/server/access';
-import { listAliases } from '$lib/server/aliases';
-import { listConnections } from '$lib/server/connections';
-import { db } from '$lib/server/db';
-import { requestLog, spendCounter } from '$lib/server/db/schema';
-import { gatewayModels } from '$lib/server/gateway-client';
+import { startOfUtcDay, startOfUtcMonth } from '#lib/features/budget/budget.ts';
+import type { Access } from '#lib/server/access.ts';
+import { listAliases } from '#lib/server/aliases.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog, spendCounter } from '#lib/server/db/schema.ts';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
 
 export interface LimitsEditorData {
 	connections: { id: string; label: string; slug: string }[];

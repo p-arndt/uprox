@@ -2,8 +2,8 @@
  * Pure geometry and axis math for the stacked usage chart, so the numbers it draws can be
  * tested without a DOM.
  */
-import type { SeriesBucket } from '$lib/features/usage/range';
-import { formatCountCompact, formatDuration, formatTokens } from '$lib/format';
+import type { SeriesBucket } from '#lib/features/usage/range.ts';
+import { formatCountCompact, formatDuration, formatTokens } from '#lib/format.ts';
 import { formatMetric, metricValue, type MetricPoint, type UsageMetric } from './metric';
 
 /** What a time chart can put on its axis: a usage metric, or a duration in milliseconds. */

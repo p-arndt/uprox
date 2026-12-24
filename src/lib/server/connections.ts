@@ -3,10 +3,10 @@
  * encrypted and never comes out of this module again; only the gateway reads it.
  */
 import { asc, desc, eq, sql } from 'drizzle-orm';
-import type { Access, Actor } from '$lib/server/access';
-import { writeAudit } from '$lib/server/audit';
-import { encrypt } from '$lib/server/crypto';
-import { db, type Transaction } from '$lib/server/db';
+import type { Access, Actor } from '#lib/server/access.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { encrypt } from '#lib/server/crypto.ts';
+import { db, type Transaction } from '#lib/server/db/index.ts';
 import {
 	modelAlias,
 	project,
@@ -14,14 +14,14 @@ import {
 	settings,
 	team,
 	token
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import {
 	testGatewayConnection,
 	type ConnectionTest,
 	type GatewayResult
-} from '$lib/server/gateway-client';
-import { InputError, requireId, requireText, slugify, uniqueOr } from '$lib/server/input';
-import { getProvider, type ProviderDef } from '$lib/server/providers';
+} from '#lib/server/gateway-client.ts';
+import { InputError, requireId, requireText, slugify, uniqueOr } from '#lib/server/input.ts';
+import { getProvider, type ProviderDef } from '#lib/server/providers.ts';
 
 type ConnectionRow = typeof providerConnection.$inferSelect;
 

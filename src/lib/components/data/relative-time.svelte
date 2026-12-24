@@ -29,8 +29,10 @@
 		class="whitespace-nowrap tabular-nums"
 		title={mounted
 			? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-			: undefined}>{relativeLabel(date.getTime(), now)}</time
+			: undefined}
 	>
+		{relativeLabel(date.getTime(), now)}
+	</time>
 {:else}
 	<span class="text-muted-foreground">{empty}</span>
 {/if}

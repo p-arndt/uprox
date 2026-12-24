@@ -1,6 +1,6 @@
 /** Tokens as a list needs them. */
-import type { Access } from '$lib/server/access';
-import { listTokens, type TokenView } from '$lib/server/tokens';
+import type { Access } from '#lib/server/access.ts';
+import { listTokens, type TokenView } from '#lib/server/tokens.ts';
 import type { TokenRow } from './tokens';
 
 export function tokenRow(token: TokenView): TokenRow {

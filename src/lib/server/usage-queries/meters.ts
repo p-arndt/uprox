@@ -1,8 +1,8 @@
 /** Token meter decomposition of spend. */
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { requestLog } from '$lib/server/db/schema';
-import type { BucketChoice, ResolvedRange } from '$lib/features/usage/range';
+import { db } from '#lib/server/db/index.ts';
+import { requestLog } from '#lib/server/db/schema.ts';
+import type { BucketChoice, ResolvedRange } from '#lib/features/usage/range.ts';
 import {
 	METER_ORDER,
 	splitMeters,
@@ -13,14 +13,14 @@ import {
 	emptyMeterValues,
 	sumMeterValues,
 	type MeterTokenSums
-} from '$lib/features/usage/meters';
-import { usageWhere, type ScopeOpts } from '$lib/server/usage-queries/predicates';
-import type { Visibility } from '$lib/server/visibility';
-import type { GroupedSeries, GroupedSeriesResult } from '$lib/features/usage/types';
-import { METER_SUM_SELECT, meterLabel } from '$lib/server/usage-queries/meter-sql';
-import { ALL_LINES, bucketedMeterCells } from '$lib/server/usage-queries/meter-cells';
-import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
-import type { TokenMeter, TokenMeterBreakdown } from '$lib/features/usage/meter-types';
+} from '#lib/features/usage/meters.ts';
+import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
+import type { Visibility } from '#lib/server/visibility.ts';
+import type { GroupedSeries, GroupedSeriesResult } from '#lib/features/usage/types.ts';
+import { METER_SUM_SELECT, meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { ALL_LINES, bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
+import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
+import type { TokenMeter, TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
 
 /**
  * Decompose the window's token volume into its billing meters, with the cost

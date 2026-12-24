@@ -3,20 +3,20 @@
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { projectColours } from '$lib/components/brand/project-colours';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import DataTable from '$lib/components/data/data-table.svelte';
-	import type { Column } from '$lib/components/data/data-table';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import RowMenu from '$lib/components/data/row-menu.svelte';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import SearchInput from '$lib/components/form/search-input.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import EmptyState from '$lib/components/layout/empty-state.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
-	import { nextSort, parseSort, sortParams } from '$lib/features/projects/list-url';
-	import { setParams } from '$lib/features/shell/url-params';
+	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import DataTable from '#lib/components/data/data-table.svelte';
+	import type { Column } from '#lib/components/data/data-table.ts';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import RowMenu from '#lib/components/data/row-menu.svelte';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import SearchInput from '#lib/components/form/search-input.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import EmptyState from '#lib/components/layout/empty-state.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { nextSort, parseSort, sortParams } from '#lib/features/projects/list-url.ts';
+	import { setParams } from '#lib/features/shell/url-params.ts';
 	import TokenDialogs, { tokenMenu, type TokenTask } from './token-dialogs.svelte';
 	import type { TokenDefaults, TokenProject } from './token-form';
 	import {
@@ -122,8 +122,10 @@
 		<div class="min-w-0">
 			<a
 				href={resolve('/app/tokens/[id]', { id: t.id })}
-				class="font-medium break-words underline-offset-4 hover:underline">{t.name}</a
+				class="font-medium break-words underline-offset-4 hover:underline"
 			>
+				{t.name}
+			</a>
 			{#if t.status !== 'active'}
 				<span class="ml-1.5 text-muted-foreground">
 					{t.status === 'expired' ? 'Expired' : 'Revoked'}
@@ -138,8 +140,10 @@
 		<ProjectMark name={t.projectName} colour={colours.get(t.projectName)} class="size-5" />
 		<a
 			href={resolve('/app/projects/[id]', { id: t.projectId })}
-			class="min-w-0 break-words underline-offset-4 hover:underline">{t.projectName}</a
+			class="min-w-0 break-words underline-offset-4 hover:underline"
 		>
+			{t.projectName}
+		</a>
 	</div>
 {/snippet}
 {#snippet usedCell(t: TokenRow)}<RelativeTime value={t.lastUsedAt} />{/snippet}

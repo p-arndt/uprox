@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { BudgetStatus } from '$lib/features/budget/budget';
-	import UsageWorkbench from '$lib/features/usage/components/usage-workbench.svelte';
-	import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '$lib/features/usage/group';
-	import type { DimensionUsageRow, Streamed, UsageAnalysis } from '$lib/features/usage/types';
-	import { createUsageView } from '$lib/features/usage/view.svelte';
+	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
+	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
+	import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '#lib/features/usage/group.ts';
+	import type { DimensionUsageRow, Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
+	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
 
 	// The usage workbench on the page of one project or token.
 	let {
@@ -28,12 +28,14 @@
 		<a
 			href={resolve('/app/tokens/[id]', { id: row.key })}
 			class="truncate font-medium underline-offset-4 hover:underline"
-			title={row.label}>{row.label}</a
+			title={row.label}
 		>
+			{row.label}
+		</a>
 	{:else}
-		<span class="truncate font-medium {dim === 'model' ? 'font-mono' : ''}" title={row.label}
-			>{row.label}</span
-		>
+		<span class="truncate font-medium {dim === 'model' ? 'font-mono' : ''}" title={row.label}>
+			{row.label}
+		</span>
 	{/if}
 {/snippet}
 

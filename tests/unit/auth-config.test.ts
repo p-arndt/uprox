@@ -1,6 +1,6 @@
-import { isPublicAuthRoute } from '$lib/server/auth-config';
+import { isPublicAuthRoute } from '#lib/server/auth-config.ts';
 import { describe, expect, it } from 'vitest';
-import { isSsoCallback, mayCreateAccount, oauthErrorMessage } from '$lib/server/auth-config';
+import { isSsoCallback, mayCreateAccount, oauthErrorMessage } from '#lib/server/auth-config.ts';
 
 describe('mayCreateAccount', () => {
 	const closed = {
@@ -18,7 +18,7 @@ describe('mayCreateAccount', () => {
 		expect(mayCreateAccount({ ...closed, viaSso: false, ssoSignupEnabled: true })).toBe(false);
 		expect(isSsoCallback('/sign-up/email')).toBe(false);
 		expect(isSsoCallback(undefined)).toBe(false);
-		expect(isSsoCallback('/oauth2/callback/oidc')).toBe(true);
+		expect(isSsoCallback('/callback/oidc')).toBe(true);
 	});
 
 	it('rejects uninvited users once SSO sign-up is disabled', () => {
@@ -43,7 +43,7 @@ describe('oauthErrorMessage', () => {
 
 describe('isPublicAuthRoute', () => {
 	it('opens the SSO callback only', () => {
-		expect(isPublicAuthRoute('GET', '/api/auth/oauth2/callback/oidc')).toBe(true);
+		expect(isPublicAuthRoute('GET', '/api/auth/callback/oidc')).toBe(true);
 		expect(isPublicAuthRoute('GET', '/api/auth/error')).toBe(true);
 		for (const path of [
 			'/api/auth/sign-in/email',
@@ -51,7 +51,7 @@ describe('isPublicAuthRoute', () => {
 			'/api/auth//sign-in/email',
 			'/api/auth/%73ign-in/email',
 			'/api/auth/sign-up/email',
-			'/api/auth/oauth2/callback/oidc/../../../sign-in/email',
+			'/api/auth/callback/oidc/../../../sign-in/email',
 			'/api/auth/verify-password'
 		]) {
 			expect(isPublicAuthRoute('POST', path)).toBe(false);

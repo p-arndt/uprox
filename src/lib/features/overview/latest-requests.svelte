@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ModelMark from '$lib/components/brand/model-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import StatusMark from '$lib/components/data/status-mark.svelte';
-	import { fetchRequestPage } from '$lib/features/requests/fetch-page';
-	import { explain, statusMark } from '$lib/features/requests/outcome';
-	import RequestCost from '$lib/features/requests/request-cost.svelte';
-	import type { RequestEntry } from '$lib/features/requests/types';
-	import { formatCount, formatDuration } from '$lib/format';
+	import ModelMark from '#lib/components/brand/model-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import StatusMark from '#lib/components/data/status-mark.svelte';
+	import { fetchRequestPage } from '#lib/features/requests/fetch-page.ts';
+	import { explain, statusMark } from '#lib/features/requests/outcome.ts';
+	import RequestCost from '#lib/features/requests/request-cost.svelte';
+	import type { RequestEntry } from '#lib/features/requests/types.ts';
+	import { formatCount, formatDuration } from '#lib/format.ts';
 	import type { Second, Selection } from './usage-cells';
 
 	let {
@@ -69,17 +69,18 @@
 	{:else}
 		<ul>
 			{#each shown as entry (entry.id)}
-				{@const from =
+				{const from = $derived(
 					second === 'project'
 						? (entry.projectName ?? 'Deleted project')
-						: (entry.tokenName ?? 'Deleted token')}
-				{@const model = entry.model ?? entry.requestedModel}
+						: (entry.tokenName ?? 'Deleted token')
+				)}
+				{const model = $derived(entry.model ?? entry.requestedModel)}
 				<li class="group/row relative isolate flex min-h-16 items-center gap-3.5 border-b py-2">
 					<ModelMark model={model ?? entry.provider} class="size-10" />
 					<span class="min-w-0 flex-1">
 						<a
 							href="{resolve('/app/requests')}?request={encodeURIComponent(entry.requestId)}"
-							data-sveltekit-preload-data="off"
+							data-sveltekit-preload-data={false}
 							class="block truncate text-base before:absolute before:-inset-x-2.5 before:inset-y-0 before:-z-10 before:rounded-xl group-hover/row:before:bg-muted/60 after:absolute after:inset-0"
 						>
 							<span class="font-medium">{from}</span>

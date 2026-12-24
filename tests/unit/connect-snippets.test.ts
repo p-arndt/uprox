@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bareName, cheapest, isClaudeModel, textModels } from '$lib/features/connect/models';
-import { claudeCode, FORMATS, snippets } from '$lib/features/connect/snippets';
+import { bareName, cheapest, isClaudeModel, textModels } from '#lib/features/connect/models.ts';
+import { claudeCode, FORMATS, snippets } from '#lib/features/connect/snippets.ts';
 
 const input = { baseUrl: 'https://llm.example.com', token: 'uprox_live_x', model: 'gpt-5.4' };
 const codeOf = (format: 'responses' | 'messages' | 'chat', label: string, over = {}) =>

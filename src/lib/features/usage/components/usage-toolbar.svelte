@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Sheet from '$lib/components/ui/sheet/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import {
 		countFilterValues,
 		dimensionLabel,
@@ -9,9 +9,9 @@
 		valueLabel,
 		type UsageDimension,
 		type UsageFilterOptions
-	} from '$lib/features/usage/group';
-	import type { UsageAnalysis } from '$lib/features/usage/types';
-	import { latest, type UsageView } from '$lib/features/usage/view.svelte';
+	} from '#lib/features/usage/group.ts';
+	import type { UsageAnalysis } from '#lib/features/usage/types.ts';
+	import { latest, type UsageView } from '#lib/features/usage/view.svelte.ts';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import FilterChip from './filter-chip.svelte';
 	import UsageControls from './usage-controls.svelte';

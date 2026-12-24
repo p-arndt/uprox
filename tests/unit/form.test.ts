@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOn, parseOptionalPrice, parsePrice, parsePriority } from '$lib/server/form';
+import { isOn, parseOptionalPrice, parsePrice, parsePriority } from '#lib/server/form.ts';
 
 describe('isOn', () => {
 	it('accepts checkbox and hidden-boolean values', () => {

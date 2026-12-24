@@ -1,8 +1,8 @@
 <script lang="ts">
-	import FormField from '$lib/components/form/form-field.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
-	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
-	import { ENDPOINT_INFO, ENDPOINTS, type EndpointBundleId } from '$lib/scopes';
+	import FormField from '#lib/components/form/form-field.svelte';
+	import SelectField from '#lib/components/form/select-field.svelte';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { ENDPOINT_INFO, ENDPOINTS, type EndpointBundleId } from '#lib/scopes.ts';
 	import { ENDPOINT_OPTIONS } from './token-form';
 
 	let {

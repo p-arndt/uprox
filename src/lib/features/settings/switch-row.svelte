@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Switch } from '$lib/components/ui/switch/index.js';
-	import LimitRow from '$lib/features/limits/limit-row.svelte';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import LimitRow from '#lib/features/limits/limit-row.svelte';
 
 	let {
 		name,

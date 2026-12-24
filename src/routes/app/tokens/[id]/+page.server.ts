@@ -1,20 +1,20 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
-import { streamedConnectOptions } from '$lib/features/connect/connect-options.server';
-import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
-import { appliedBudgets } from '$lib/features/projects/applied-budgets.server';
-import { parentLookup } from '$lib/features/projects/limit-parents.server';
-import { tokenCreateOptions } from '$lib/features/tokens/create-options.server';
-import { tokenActions } from '$lib/features/tokens/token-actions.server';
-import { tokenRow } from '$lib/features/tokens/token-rows.server';
-import type { UsageDimension } from '$lib/features/usage/group';
-import { requireAccess, type Access } from '$lib/server/access';
-import { tokenEffectiveLimits } from '$lib/server/gateway-client';
-import { getProject } from '$lib/server/projects';
-import { listRequestPage } from '$lib/server/request-queries';
-import { getSettings } from '$lib/server/settings';
-import { getToken, type TokenView } from '$lib/server/tokens';
-import { loadUsageAnalysis, streamed } from '$lib/server/usage-analysis';
+import { streamedConnectOptions } from '#lib/features/connect/connect-options.server.ts';
+import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
+import { appliedBudgets } from '#lib/features/projects/applied-budgets.server.ts';
+import { parentLookup } from '#lib/features/projects/limit-parents.server.ts';
+import { tokenCreateOptions } from '#lib/features/tokens/create-options.server.ts';
+import { tokenActions } from '#lib/features/tokens/token-actions.server.ts';
+import { tokenRow } from '#lib/features/tokens/token-rows.server.ts';
+import type { UsageDimension } from '#lib/features/usage/group.ts';
+import { requireAccess, type Access } from '#lib/server/access.ts';
+import { tokenEffectiveLimits } from '#lib/server/gateway-client.ts';
+import { getProject } from '#lib/server/projects.ts';
+import { listRequestPage } from '#lib/server/request-queries.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { getToken, type TokenView } from '#lib/server/tokens.ts';
+import { loadUsageAnalysis, streamed } from '#lib/server/usage-analysis.ts';
 
 const DIMENSIONS: readonly UsageDimension[] = [
 	'model',

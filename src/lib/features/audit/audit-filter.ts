@@ -1,5 +1,6 @@
 /** The audit log's filters. They live in the URL and are applied by the server. */
-import type { SelectOption } from '$lib/components/form/form-options';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import type { SelectOption } from '#lib/components/form/form-options.ts';
 
 /** Hours back from now. */
 const RANGES = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30, '90d': 24 * 90 } as const;
@@ -39,7 +40,7 @@ export const RANGE_OPTIONS: SelectOption[] = [
 ];
 
 /** Unknown values are dropped, so an old bookmark still opens the log. */
-export function parseAuditView(params: URLSearchParams): AuditView {
+export function parseAuditView(params: ReadonlyURLSearchParams): AuditView {
 	const type = params.get('type') ?? '';
 	const range = params.get('range') ?? '';
 	return {

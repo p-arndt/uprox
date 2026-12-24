@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { describe, expect, it } from 'vitest';
-import { describeError, safeText } from '$lib/server/log';
+import { describeError, safeText } from '#lib/server/log.ts';
 
 const SECRET = 'session-token-123';
 

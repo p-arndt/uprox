@@ -1,22 +1,22 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { modelRows } from '$lib/features/pricing/catalog';
-import { parsePriceForm } from '$lib/features/pricing/price-form';
-import { requireAccess, requireActor } from '$lib/server/access';
-import { createAlias, deleteAlias, listAliases, updateAlias } from '$lib/server/aliases';
-import { writeAudit } from '$lib/server/audit';
-import { listConnections } from '$lib/server/connections';
-import { backfillMissingCosts, unpricedSummary } from '$lib/server/cost-backfill';
-import { db } from '$lib/server/db';
-import { gatewayModels } from '$lib/server/gateway-client';
-import { actionFailure, InputError, requireId } from '$lib/server/input';
-import { priceSyncEnabled, syncDefaultModelPrices } from '$lib/server/price-sync';
+import { modelRows } from '#lib/features/pricing/catalog.ts';
+import { parsePriceForm } from '#lib/features/pricing/price-form.ts';
+import { requireAccess, requireActor } from '#lib/server/access.ts';
+import { createAlias, deleteAlias, listAliases, updateAlias } from '#lib/server/aliases.ts';
+import { writeAudit } from '#lib/server/audit.ts';
+import { listConnections } from '#lib/server/connections.ts';
+import { backfillMissingCosts, unpricedSummary } from '#lib/server/cost-backfill.ts';
+import { db } from '#lib/server/db/index.ts';
+import { gatewayModels } from '#lib/server/gateway-client.ts';
+import { actionFailure, InputError, requireId } from '#lib/server/input.ts';
+import { priceSyncEnabled, syncDefaultModelPrices } from '#lib/server/price-sync.ts';
 import {
 	createOrgModelPrice,
 	deleteOrgModelPrice,
 	listEffectiveModelPrices
-} from '$lib/server/pricing';
-import { PROVIDERS } from '$lib/server/providers';
+} from '#lib/server/pricing.ts';
+import { PROVIDERS } from '#lib/server/providers.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { RowAction } from '$lib/components/data/row-menu.svelte';
+	import type { RowAction } from '#lib/components/data/row-menu.svelte';
 	import type { TokenRow } from './tokens';
 
 	export interface TokenTask {
@@ -29,9 +29,9 @@
 
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { relativeLabel } from '$lib/components/data/relative-time';
-	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import { relativeLabel } from '#lib/components/data/relative-time.ts';
+	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { FORM_DIALOG } from './dialog-frame';
 	import EditTokenDialog from './edit-token-dialog.svelte';
 	import RevealToken from './reveal-token.svelte';
@@ -80,7 +80,7 @@
 	<RotateTokenDialog token={task.token} connect={defaults.connect} onclose={close} />
 {/if}
 {#if revoking}
-	{@const token = revoking}
+	{const token = $derived(revoking)}
 	<ConfirmDialog
 		bind:open={() => task?.kind === 'revoke', (value) => !value && close()}
 		title="Revoke {token.name}?"

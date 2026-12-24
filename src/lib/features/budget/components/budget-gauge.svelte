@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ProjectMark from '$lib/components/brand/project-mark.svelte';
-	import RelativeTime from '$lib/components/data/relative-time.svelte';
-	import UsageBar from '$lib/components/data/usage-bar.svelte';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import ProjectMark from '#lib/components/brand/project-mark.svelte';
+	import RelativeTime from '#lib/components/data/relative-time.svelte';
+	import UsageBar from '#lib/components/data/usage-bar.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		budgetReset,
 		budgetRows,
 		type BudgetRow,
 		type BudgetStatus
-	} from '$lib/features/budget/budget';
-	import { levelName } from '$lib/features/limits/limit-text';
+	} from '#lib/features/budget/budget.ts';
+	import { levelName } from '#lib/features/limits/limit-text.ts';
 
 	// Renders nothing while no budget is set.
 	let {

@@ -3,9 +3,9 @@
  * back as numbers, numeric strings (`numeric`, `bigint`) or NULL; these helpers
  * normalise them in one place, which keeps the query functions about SQL.
  */
-import { cacheRate } from '$lib/features/usage/cache-rate';
-import type { GroupedSeries, UsageTotals } from '$lib/features/usage/types';
-import { latencyPercentiles, type LatencyBucket } from '$lib/server/usage-queries/latency';
+import { cacheRate } from '#lib/features/usage/cache-rate.ts';
+import type { GroupedSeries, UsageTotals } from '#lib/features/usage/types.ts';
+import { latencyPercentiles, type LatencyBucket } from '#lib/server/usage-queries/latency.ts';
 
 /** An aggregate as the driver returns it. */
 export type Aggregate = number | string | null | undefined;

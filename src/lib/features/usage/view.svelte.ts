@@ -9,19 +9,19 @@
  * `basePath`, so the navigation lint rule stays satisfied at the source.
  */
 
-import { goto, replaceState } from '$app/navigation';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import type { ResolvedPathname } from '$app/types';
 import {
 	buildUsageHref,
 	type UsageUrlOverrides,
 	type UsageUrlState
-} from '$lib/features/usage/url';
-import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
-import { normalizeChartType, type ChartType } from '$lib/features/usage/chart-type';
-import { normalizeMetric, type UsageMetric } from '$lib/features/usage/metric';
-import { formatDayRange } from '$lib/features/usage/date-range';
-import { normalizeUsageView, type UsageViewKey } from '$lib/features/usage/views';
+} from '#lib/features/usage/url.ts';
+import type { UsageDimension, UsageFilter } from '#lib/features/usage/group.ts';
+import { normalizeChartType, type ChartType } from '#lib/features/usage/chart-type.ts';
+import { normalizeMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
+import { formatDayRange } from '#lib/features/usage/date-range.ts';
+import { normalizeUsageView, type UsageViewKey } from '#lib/features/usage/views.ts';
 
 /** The slice of a usage page's load data the controller reads. */
 export interface UsageViewData {
@@ -36,7 +36,7 @@ export interface UsageViewData {
 
 export type UsageExportShape = 'breakdown' | 'timeseries';
 
-const REPLACE = { replaceState: true, noScroll: true, keepFocus: true } as const;
+const REPLACE = { replace: true, reset: false } as const;
 
 /** Query param that makes the usage loader skip its query cache (the refresh button). */
 export const FRESH_PARAM = 'fresh';
@@ -132,21 +132,21 @@ export function createUsageView(opts: {
 		},
 		setMetric(next) {
 			metric = next;
-			replaceState(hrefWith({}), page.state);
+			goto(hrefWith({}), { shallow: true, replace: true, state: page.state });
 		},
 		get chart() {
 			return chart;
 		},
 		setChart(next) {
 			chart = next;
-			replaceState(hrefWith({}), page.state);
+			goto(hrefWith({}), { shallow: true, replace: true, state: page.state });
 		},
 		get tab() {
 			return tab;
 		},
 		setTab(next) {
 			tab = next;
-			replaceState(hrefWith({}), page.state);
+			goto(hrefWith({}), { shallow: true, replace: true, state: page.state });
 		},
 		hrefWith,
 		applyCustom(from, to) {
@@ -172,12 +172,11 @@ export function createUsageView(opts: {
 			try {
 				const href = hrefWith({});
 				await goto(`${href}&${FRESH_PARAM}=1` as ResolvedPathname, {
-					replaceState: true,
-					noScroll: true,
-					keepFocus: true,
-					invalidateAll: true
+					replace: true,
+					reset: false,
+					refreshAll: true
 				});
-				replaceState(href, page.state);
+				goto(href, { shallow: true, replace: true, state: page.state });
 			} finally {
 				refreshing = false;
 			}

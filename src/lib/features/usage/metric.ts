@@ -1,4 +1,4 @@
-import { formatCount, formatTokens, formatUsd } from '$lib/format';
+import { formatCount, formatTokens, formatUsd } from '#lib/format.ts';
 
 /**
  * The figure a usage view is plotting. One definition shared by the chart, its
