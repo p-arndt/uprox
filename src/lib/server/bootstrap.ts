@@ -14,7 +14,8 @@ const DEFAULT_NAME = 'Default';
 
 /**
  * Refuses a database of uprox 0.x. The migrator would skip the baseline or fail
- * halfway, depending on what it finds, and there is no data migration to v1.
+ * halfway, depending on what it finds. v1 imports from it into a new database
+ * instead (see legacy-import).
  */
 export async function refuseLegacyDatabase(
 	executor: Pick<Executor, 'execute'> = db,
@@ -32,7 +33,7 @@ export async function refuseLegacyDatabase(
 	if (legacy?.found) {
 		throw new Error(
 			'This database belongs to uprox 0.x. uprox 1 cannot migrate it. ' +
-				'Set POSTGRES_DB to a new, empty database and set up uprox again; the old data stays untouched.'
+				'Set POSTGRES_DB to a new, empty database. To take over the configuration, set IMPORT_POSTGRES_DB to this one; it stays untouched.'
 		);
 	}
 }

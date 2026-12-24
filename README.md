@@ -147,6 +147,7 @@ Sign-in is by email and password or a single OIDC provider. Accounts are invite-
 | Both    | `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database (required, port defaults to 5432)                                                       |
 | Both    | `ENCRYPTION_KEY`                                                                      | 32 bytes, base64 (required)                                                                      |
 | Both    | `INTERNAL_SECRET`                                                                     | Shared secret of the internal API, at least 32 characters                                        |
+| Console | `IMPORT_POSTGRES_DB`                                                                  | The 0.32 database to import from, see [Upgrading to v1](#upgrading-to-v1)                        |
 | Both    | `POSTGRES_POOL_MAX`                                                                   | Connections per process (10)                                                                     |
 | Gateway | `SHUTDOWN_DELAY`                                                                      | Seconds to keep serving while the health check already fails (5, `0` turns it off)               |
 | Gateway | `SHUTDOWN_TIMEOUT`                                                                    | Seconds to drain open requests (120)                                                             |
@@ -185,7 +186,22 @@ To update without an interruption, replace one replica after the other:
 
 ## Upgrading to v1
 
-**v1 needs a new, empty database.** There is no data migration, and the console refuses to start on a 0.x database. Point `POSTGRES_DB` at a new database, run setup again, add the provider keys and issue new tokens. The old database stays untouched.
+**v1 needs a new, empty database**, because the console refuses to start on a 0.x one. It can import the configuration of a 0.32 installation on its first start. The old database is only read, so going back means starting the old version on it again.
+
+1. Update to 0.32.0 if you run an older version, then stop uprox and back up the database.
+2. Create a database next to the old one:
+
+   ```bash
+   docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" uprox_v1'
+   ```
+
+3. In `.env`, set `POSTGRES_DB` to `uprox_v1` and `IMPORT_POSTGRES_DB` to the name of the old database. Keep `ENCRYPTION_KEY`, and add the variables that are new in v1.
+4. Start v1 and read the `[import]` lines in the console's log. They name what needs a look, and the audit log keeps them.
+5. Remove `IMPORT_POSTGRES_DB`.
+
+Users, provider keys and tokens keep working. A service becomes a project, and presets are merged into the projects and tokens that used them. The request history, sessions, revoked tokens and deleted services stay behind. [docs/SPEC.md](docs/SPEC.md) (4.3) lists every rule.
+
+One thing is stricter in v1: where a budget applies, a model without a price is refused. Add missing prices under Models. To start without the import, leave `IMPORT_POSTGRES_DB` unset.
 
 The SSO redirect URL is now `{ORIGIN}/api/auth/callback/oidc`; update it at your OIDC provider.
 

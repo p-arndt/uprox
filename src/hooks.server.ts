@@ -1,4 +1,5 @@
 import { building } from '$app/env';
+import { IMPORT_POSTGRES_DB } from '$app/env/private';
 import { loadAccess } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { isPublicAuthRoute } from '#lib/server/auth-config.ts';
@@ -9,6 +10,7 @@ import {
 } from '#lib/server/bootstrap.ts';
 import { startBudgetAlerts } from '#lib/server/budget-alerts.ts';
 import { connectionOptions, db } from '#lib/server/db/index.ts';
+import { importLegacyDatabase } from '#lib/server/legacy-import.ts';
 import { logError, safeText } from '#lib/server/log.ts';
 import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
 import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '#lib/server/price-sync.ts';
@@ -57,6 +59,7 @@ export const init: ServerInit = async () => {
 			await migrate(lockDb, { migrationsFolder: MIGRATIONS_FOLDER });
 			console.log('Migrations completed successfully');
 			await seedConfiguration();
+			if (IMPORT_POSTGRES_DB?.trim()) await importLegacyDatabase(IMPORT_POSTGRES_DB.trim());
 
 			// Platform-default model prices live in code, not in a migration. Idempotent.
 			// With the LiteLLM sync on (started below, after the lock), an instance that

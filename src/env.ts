@@ -10,6 +10,7 @@ export const variables = defineEnvVars({
 	POSTGRES_USER: { schema: (input) => input },
 	POSTGRES_PASSWORD: { schema: (input) => input },
 	POSTGRES_DB: { schema: (input) => input },
+	IMPORT_POSTGRES_DB: { schema: (input) => input },
 	POSTGRES_POOL_MAX: { schema: (input) => input },
 	POSTGRES_STATEMENT_TIMEOUT_MS: { schema: (input) => input },
 	EMAIL_AUTH_DISABLED: { schema: (input) => input },

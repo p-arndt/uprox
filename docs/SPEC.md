@@ -14,7 +14,7 @@ Status: from the interview on 2026-12-23. Baseline is v0.32.0 (origin/main).
 | Preferred API  | `/v1/responses`. Docs and snippets lead with it. Chat Completions stays for existing clients |
 | Hierarchy      | Organization > Team > Project > Token. An environment is a label on a token, not a level     |
 | Admin API      | None in v1. Returns later as `/api/v1` with its own admin keys                               |
-| Compatibility  | Everything may break. No data migration and no route aliases                                 |
+| Compatibility  | Everything may break. No route aliases. The configuration of 0.32 can be imported once (4.3) |
 | Redesign       | `feat/redesign` is not merged. The branch stays, so single pieces can be reused              |
 
 ## 2. Gateway API
@@ -230,6 +230,20 @@ Budgets are checked against recorded and reserved spend. One request may still e
 - While only one team exists, the console shows no team anywhere, except for the button "Add team" on Projects. Projects are hidden the same way.
 - "New token" needs a name and nothing else. Limits sit behind "Advanced".
 - The second project or team makes that level visible. No mode switch and no migration.
+
+### 4.3 Import from 0.32
+
+v1 cannot migrate a 0.x database. With `IMPORT_POSTGRES_DB` set, the first console start on an empty v1 database reads a 0.32 database on the same server and copies its configuration in one transaction. The old database is only read. Both installations need the same `ENCRYPTION_KEY`.
+
+- **Copied:** users with their passwords and SSO links, pending invitations, provider keys, services, tokens, own prices, settings, and the spend of the current day and month. Tokens and provider keys keep working.
+- **Left behind:** sessions, the request log, the response cache, deleted services and revoked tokens.
+- **Names:** a service becomes a project in the team "Default". Owners and admins keep their role. Members become developers if members could manage tokens or services, otherwise viewers.
+- **Limits:** presets are merged into the project or token that used them. An empty list allowed everything and becomes "not set"; `0` meant unlimited and becomes "not set".
+- **Rate limits:** a token could go above its service. Then the project sets no rate and each of its tokens carries its own.
+- **Providers:** allowed providers become the connections that exist at that moment. A pinned key excludes the other connections of the same provider. The old order of choice becomes the connections' priority.
+- **What v1 cannot express** is written to the log and the audit log, by project.
+
+The import never runs on an installation that is in use, so the variable may stay set.
 
 ## 5. Permissions
 
