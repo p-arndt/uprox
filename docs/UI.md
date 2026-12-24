@@ -233,7 +233,7 @@ Question: which apps use uprox, and what do they spend? Primary action: "New pro
 - **Filters:** search (`q`), Team (`team`, when `showTeams`).
 - **Columns:** Name (second line description), Team, Active tokens, Requests this month, Spend this month, Monthly budget ("$12 of $50" with a bar, or "—"). Default sort: spend, highest first.
 - **One project:** the same table with one row, and the line "Add a project to separate apps, budgets or access."
-- **New project** dialog: Name; Team (only when `showTeams`, only teams where the user may); Description (optional). "Limits" collapsed (`limits.write`), closed line "No limits of its own". Success opens the project. The first extra project adds the toast "{name} created. Tokens now show their project." **Errors:** "Enter a name", "A project with this name already exists in the team" (without "in the team" while only one exists).
+- **New project** dialog: Name; Team (only when `showTeams`, only teams where the user may; with `teams.write` a typed name offers "Create team “{name}”", and both or neither are created); Description (optional). "Limits" collapsed (`limits.write`), closed line "No limits of its own". Success opens the project. The first extra project adds the toast "{name} created. Tokens now show their project." **Errors:** "Enter a name", "A project with this name already exists in the team" (without "in the team" while only one exists).
 
 ### 6.2 Project detail — /app/projects/[id]
 

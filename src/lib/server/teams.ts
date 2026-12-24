@@ -111,31 +111,39 @@ export async function lockHierarchy(tx: Transaction): Promise<void> {
 	await tx.execute(sql`select pg_advisory_xact_lock(hashtext('uprox.hierarchy'))`);
 }
 
+/** Adds a team within a transaction. `field` is the form field that holds the name. */
+export async function insertTeam(
+	tx: Transaction,
+	actor: Actor,
+	input: { name: string; limits?: LimitsPatch },
+	field = 'name'
+): Promise<{ id: string }> {
+	actor.access.require('teams.write');
+	const name = requireText(input.name, field, 'Name');
+	const limits = await limitChanges(tx, actor, ORGANIZATION, NO_LIMITS, input.limits);
+	const [row] = await uniqueOr(NAME_TAKEN, field, () =>
+		tx
+			.insert(team)
+			.values({ name, slug: slugFor(name), ...limits })
+			.returning({ id: team.id })
+	);
+	if (!row) throw new Error('Team insert returned no row');
+	await writeAudit(tx, actor, {
+		action: 'team.create',
+		targetType: 'team',
+		targetId: row.id,
+		targetName: name,
+		teamId: row.id,
+		detail: changedFields(limits)
+	});
+	return row;
+}
+
 export async function createTeam(
 	actor: Actor,
 	input: { name: string; limits?: LimitsPatch }
 ): Promise<{ id: string }> {
-	actor.access.require('teams.write');
-	const name = requireText(input.name, 'name', 'Name');
-	return uniqueOr(NAME_TAKEN, 'name', () =>
-		db.transaction(async (tx) => {
-			const limits = await limitChanges(tx, actor, ORGANIZATION, NO_LIMITS, input.limits);
-			const [row] = await tx
-				.insert(team)
-				.values({ name, slug: slugFor(name), ...limits })
-				.returning({ id: team.id });
-			if (!row) throw new Error('Team insert returned no row');
-			await writeAudit(tx, actor, {
-				action: 'team.create',
-				targetType: 'team',
-				targetId: row.id,
-				targetName: name,
-				teamId: row.id,
-				detail: changedFields(limits)
-			});
-			return row;
-		})
-	);
+	return db.transaction((tx) => insertTeam(tx, actor, input));
 }
 
 /** The name needs `teams.write`, the limits `limits.write` on the team. */

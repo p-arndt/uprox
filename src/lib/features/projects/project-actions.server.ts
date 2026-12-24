@@ -1,5 +1,6 @@
 /** The form actions of /app/projects; the project page posts here too. */
 import { redirect, type RequestEvent } from '@sveltejs/kit';
+import { NEW_TEAM } from '$lib/features/projects/new-team';
 import { requireActor, type Actor } from '$lib/server/access';
 import { actionFailure, InputError } from '$lib/server/input';
 import { parseLimits } from '$lib/server/limits';
@@ -48,8 +49,13 @@ export const projectActions = {
 		const data = await event.request.formData();
 		return change(async () => {
 			const name = nameFrom(data);
+			const chosen = text(data, 'teamId');
+			const owner =
+				chosen === NEW_TEAM
+					? { newTeam: text(data, 'newTeam') }
+					: { teamId: await teamFor(actor, chosen) };
 			const { id } = await createProject(actor, {
-				teamId: await teamFor(actor, text(data, 'teamId')),
+				...owner,
 				name,
 				description: text(data, 'description'),
 				limits: parseLimits(data)

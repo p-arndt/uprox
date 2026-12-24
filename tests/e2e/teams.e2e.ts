@@ -20,3 +20,16 @@ test('the second team makes teams visible', async ({ page }) => {
 		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 	}
 });
+
+test('a project can bring its own new team', async ({ page }) => {
+	await page.goto('/app/projects?new=1');
+	const dialog = page.getByRole('dialog', { name: 'New project' });
+	await dialog.getByLabel('Name', { exact: true }).fill('Newsletter');
+	await dialog.getByLabel('Team', { exact: true }).click();
+	await page.getByPlaceholder('Find or create a team').fill('Design');
+	await page.getByRole('option', { name: 'Create team “Design”' }).click();
+	await dialog.getByRole('button', { name: 'Create project' }).click();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'Newsletter' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Team Design' })).toBeVisible();
+});

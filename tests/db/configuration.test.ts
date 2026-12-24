@@ -86,6 +86,21 @@ describe('teams and projects', () => {
 		await expect(createTeam(admin, { name: '日本' })).rejects.toThrow(/already exists/);
 	});
 
+	it('creates a new team together with its project, or neither', async () => {
+		const { id } = await createProject(admin, { newTeam: 'Marketing', name: 'Newsletter' });
+		expect(await getProject(admin.access, id)).toMatchObject({ teamName: 'Marketing' });
+		await expect(
+			createProject(admin, { newTeam: 'Marketing', name: 'Other' })
+		).rejects.toMatchObject({ status: 409, field: 'newTeam' });
+		await expect(createProject(lead, { newTeam: 'Mine', name: 'x' })).rejects.toMatchObject(
+			FORBIDDEN
+		);
+		await expect(
+			createProject(admin, { newTeam: 'Orphan', name: 'x', limits: { dailyBudgetUsd: -1 } })
+		).rejects.toMatchObject({ status: 400 });
+		expect(await db.select().from(team).where(eq(team.name, 'Orphan'))).toEqual([]);
+	});
+
 	it('keep a team with projects, the last project and the last team', async () => {
 		await expect(deleteTeam(admin, h.teamB)).rejects.toThrow(/Move or delete/);
 		const live = await db.select().from(project).where(isNull(project.deletedAt));

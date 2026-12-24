@@ -22,7 +22,7 @@ import {
 	type Limits,
 	type LimitsPatch
 } from '$lib/server/limits';
-import { lockHierarchy, lockTeam, projectVisible } from '$lib/server/teams';
+import { insertTeam, lockHierarchy, lockTeam, projectVisible } from '$lib/server/teams';
 
 type ProjectRow = typeof project.$inferSelect;
 
@@ -102,15 +102,24 @@ export async function lockProject(
 	return { row, scope: { type: 'project', projectId: row.id, teamId: row.teamId } };
 }
 
+/** With `newTeam` the project gets a team of that name; either both are created or neither. */
 export async function createProject(
 	actor: Actor,
-	input: { teamId: string; name: string; description?: string | null; limits?: LimitsPatch }
+	input: ({ teamId: string } | { newTeam: string }) & {
+		name: string;
+		description?: string | null;
+		limits?: LimitsPatch;
+	}
 ): Promise<{ id: string }> {
 	const name = requireText(input.name, 'name', 'Name');
 	const description = optionalText(input.description, 'description', 'Description');
 	return uniqueOr(NAME_TAKEN, 'name', () =>
 		db.transaction(async (tx) => {
-			const { row: owner, scope } = await lockTeam(tx, input.teamId);
+			const teamId =
+				'newTeam' in input
+					? (await insertTeam(tx, actor, { name: input.newTeam }, 'newTeam')).id
+					: input.teamId;
+			const { row: owner, scope } = await lockTeam(tx, teamId);
 			actor.access.require('projects.write', scope);
 			const limits = await limitChanges(tx, actor, scope, NO_LIMITS, input.limits);
 			const [row] = await tx

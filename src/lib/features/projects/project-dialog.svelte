@@ -8,7 +8,7 @@
 	import DisclosureSection from '$lib/components/form/disclosure-section.svelte';
 	import FormError from '$lib/components/form/form-error.svelte';
 	import FormField from '$lib/components/form/form-field.svelte';
-	import SelectField from '$lib/components/form/select-field.svelte';
+	import Combobox from '$lib/components/form/combobox.svelte';
 	import SubmitButton from '$lib/components/form/submit-button.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -20,6 +20,8 @@
 	import LimitsEditor from '$lib/features/limits/limits-editor.svelte';
 	import { FormState } from '$lib/features/shell/form-state.svelte';
 	import { FORM_DIALOG } from '$lib/features/tokens/dialog-frame';
+	import { can } from '$lib/permissions';
+	import { NEW_TEAM } from './new-team';
 
 	export interface TeamChoice {
 		id: string;
@@ -63,6 +65,14 @@
 			() => teams.find((t) => t.id === teamId)?.id ?? (teams.length === 1 ? teams[0]!.id : '')
 		)
 	);
+	const mayCreateTeam = $derived(can(page.data.bindings ?? [], 'teams.write'));
+	// The picker holds the id of a team, or the name of one that does not exist yet.
+	const newTeam = $derived(team && !teams.some((t) => t.id === team) ? team : '');
+	function chooseTeam(value: string) {
+		team = value;
+		form.set('teamId', undefined);
+		form.set('newTeam', undefined);
+	}
 	let limits = $state('No limits of its own');
 	let limitsOpen = $state(false);
 
@@ -129,17 +139,20 @@
 			</FormField>
 			{#if !editing}
 				{#if page.data.showTeams}
-					<FormField label="Team" error={form.errors.teamId}>
+					<FormField label="Team" error={form.errors.teamId ?? form.errors.newTeam}>
 						{#snippet children(control)}
-							<SelectField
+							<Combobox
 								{...control}
-								name="teamId"
-								bind:value={team}
+								bind:value={() => team, chooseTeam}
 								options={teams.map((t) => ({ value: t.id, label: t.name }))}
 								placeholder="Choose a team"
+								searchLabel={mayCreateTeam ? 'Find or create a team' : 'Find a team'}
+								create={mayCreateTeam ? 'team' : undefined}
 							/>
 						{/snippet}
 					</FormField>
+					<input type="hidden" name="teamId" value={newTeam ? NEW_TEAM : team} />
+					<input type="hidden" name="newTeam" value={newTeam} />
 				{:else}
 					<input type="hidden" name="teamId" value={team} />
 				{/if}
