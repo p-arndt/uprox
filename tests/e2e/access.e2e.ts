@@ -60,7 +60,7 @@ test('an invited person creates an account with the role they were given', async
 
 	await page.goto('/app/members');
 	await expect(page.getByRole('row').filter({ hasText: 'devin@example.com' })).toContainText(
-		'Developer, project Search'
+		/Developer\s+Project Search/
 	);
 });
 

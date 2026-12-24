@@ -14,18 +14,22 @@
 </script>
 
 {#if result.failed}
-	<div role="alert" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+	<div role="alert" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 		<p>Could not load what needs attention.</p>
 		<Button variant="outline" size="sm" class="border-edge" onclick={() => invalidateAll()}>
 			Try again
 		</Button>
 	</div>
 {:else if rows.length}
-	<section aria-labelledby="needs-attention">
-		<h2 id="needs-attention" class="mb-1 text-base font-semibold">Needs attention</h2>
-		<ul class="border-b">
+	<section
+		aria-label="Needs attention"
+		class="mt-4 rounded-xl px-3.5 {rows.some((row) => row.tone === 'alarm')
+			? 'bg-alarm-wash'
+			: 'bg-attention-wash'}"
+	>
+		<ul class="divide-y divide-foreground/10">
 			{#each rows as row (row.key)}
-				<li class="flex items-baseline justify-between gap-x-6 border-t py-2.5 max-sm:flex-col">
+				<li class="flex items-baseline justify-between gap-x-6 py-2.5 max-sm:flex-col">
 					<span class="max-w-[80ch] min-w-0 break-words">
 						<StatusMark status={row.tone} label={row.text} />
 					</span>
@@ -41,7 +45,7 @@
 			{/each}
 		</ul>
 		{#if hidden > 0}
-			<Button variant="ghost" size="sm" class="mt-2 -ml-3" onclick={() => (all = true)}>
+			<Button variant="ghost" size="sm" class="mb-1.5 -ml-2" onclick={() => (all = true)}>
 				{hidden} more
 			</Button>
 		{/if}

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import FormField from '$lib/components/form/form-field.svelte';
 	import { Input } from '$lib/components/ui/input/index.js';
+	import LimitRow from '$lib/features/limits/limit-row.svelte';
+	import NumberField from '$lib/features/limits/number-field.svelte';
 	import type { SettingsSwitches } from '$lib/server/settings';
 	import SettingsForm from './settings-form.svelte';
 	import SwitchRow from './switch-row.svelte';
@@ -43,46 +44,44 @@
 			bind:checked={enabled}
 		/>
 		{#if enabled}
-			<div>
-				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<label for="{id}-pct">First email at</label>
-					<Input
-						id="{id}-pct"
-						name="budgetAlertThresholdPct"
-						bind:value={threshold}
-						inputmode="numeric"
-						autocomplete="off"
-						class="w-16 text-right tabular-nums"
-						aria-invalid={errors.budgetAlertThresholdPct ? true : undefined}
-						aria-describedby="{id}-pct-help"
-					/>
-					<span>% of a budget</span>
-				</div>
-				<p
-					id="{id}-pct-help"
-					class="mt-1.5 {errors.budgetAlertThresholdPct ? 'text-alarm' : 'text-muted-foreground'}"
-				>
-					{errors.budgetAlertThresholdPct ?? 'A second email follows when it is used up.'}
-				</p>
-			</div>
-			<FormField
-				label="Also send to"
-				optional
-				hint="Owners and admins always get it."
-				error={errors.budgetAlertEmail}
-				class="max-w-sm"
+			<LimitRow
+				id="{id}-pct"
+				title="First email at"
+				rule="A second email follows when the budget is used up."
+				single
 			>
-				{#snippet children(control)}
-					<Input
-						{...control}
-						type="email"
-						name="budgetAlertEmail"
-						bind:value={email}
-						autocomplete="off"
-						placeholder="finance@example.com"
-					/>
-				{/snippet}
-			</FormField>
+				<NumberField
+					id="{id}-pct"
+					name="budgetAlertThresholdPct"
+					label="First email at"
+					bind:value={threshold}
+					suffix="% of a budget"
+					clearable={false}
+					error={errors.budgetAlertThresholdPct}
+					describedby="{id}-pct-rule"
+				/>
+			</LimitRow>
+			<LimitRow
+				id="{id}-email"
+				title="Also send to"
+				rule="Optional. Owners and admins always get it."
+				single
+			>
+				<Input
+					id="{id}-email"
+					type="email"
+					name="budgetAlertEmail"
+					bind:value={email}
+					autocomplete="off"
+					placeholder="finance@example.com"
+					class="max-w-sm"
+					aria-invalid={errors.budgetAlertEmail ? true : undefined}
+					aria-describedby="{errors.budgetAlertEmail ? `${id}-email-error ` : ''}{id}-email-rule"
+				/>
+				{#if errors.budgetAlertEmail}
+					<p id="{id}-email-error" class="text-alarm">{errors.budgetAlertEmail}</p>
+				{/if}
+			</LimitRow>
 		{/if}
 	{/snippet}
 </SettingsForm>

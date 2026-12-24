@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
+	import { seriesColours } from '$lib/features/usage/colors';
 	import type { UsageDimension } from '$lib/features/usage/group';
 	import type { DimensionUsageRow, UsageAnalysis } from '$lib/features/usage/types';
 	import { latest, type UsageView } from '$lib/features/usage/view.svelte';
@@ -34,13 +35,14 @@
 	const meters = latest(() => analysis.meters);
 	const rhythm = latest(() => analysis.rhythm);
 	const performance = latest(() => analysis.performance);
+	const colours = $derived(seriesColours(analysis.groupBy, analysis.grouped.series));
 </script>
 
 <Tabs.Root
 	bind:value={() => view.tab, (key) => view.setTab(normalizeUsageView(key))}
 	class="min-w-0 gap-5"
 >
-	<div class="overflow-x-auto border-b">
+	<div class="overflow-x-auto overflow-y-hidden border-b">
 		<Tabs.List variant="line" class="h-10! gap-4 p-0" aria-label="Ways to look at the usage">
 			{#each USAGE_VIEWS as tab (tab.key)}
 				<Tabs.Trigger
@@ -57,6 +59,7 @@
 		<UsageDetailTable
 			rows={analysis.breakdown}
 			dim={analysis.groupBy}
+			{colours}
 			total={analysis.totals.costUsd}
 			{rowLabel}
 			{requestsHref}

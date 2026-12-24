@@ -11,6 +11,7 @@ import { requireAccess, requireActor, type Access } from '$lib/server/access';
 import { budgetStatuses } from '$lib/server/budget-status';
 import { actionFailure } from '$lib/server/input';
 import { parseLimits } from '$lib/server/limits';
+import { listProjects } from '$lib/server/projects';
 import { grantableRoles, listInvitations, listMembers } from '$lib/server/members';
 import { getSettings } from '$lib/server/settings';
 import { deleteTeam, hierarchy, listTeams, updateTeam } from '$lib/server/teams';
@@ -91,13 +92,15 @@ export const load: PageServerLoad = async (event) => {
 	const tab = openTab(event.url.searchParams, tabs);
 	const others = teams.filter((t) => t.id !== team.id);
 
-	const [projects, usage, limits, people] = await Promise.all([
+	const [projectNames, projects, usage, limits, people] = await Promise.all([
+		listProjects(access, { teamId: team.id }).then((all) => all.map((p) => p.name)),
 		tab === 'projects' ? projectsView(access, team.id, access.can('projects.write', scope)) : null,
 		tab === 'usage' ? usageView(event, access, team.id, team.projectCount) : null,
 		tab === 'limits' ? limitsView(access, team.id) : null,
 		tab === 'access' ? accessView(access, scope) : null
 	]);
 	return {
+		projectNames,
 		team,
 		whole,
 		tabs,

@@ -25,11 +25,7 @@
 {#if setup}
 	<FirstRun data={setup} />
 {:else if data.stage === 'overview'}
-	<Overview
-		overview={data.overview}
-		showProjects={data.showProjects}
-		mayCreateToken={data.mayWriteTokens}
-	/>
+	<Overview overview={data.overview} mayCreateToken={data.mayWriteTokens} />
 {:else}
 	<PageShell>
 		<PageHeader title="Overview" />

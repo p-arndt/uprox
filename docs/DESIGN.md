@@ -34,23 +34,42 @@ Amber and red mean attention and alarm, nowhere anything else. Every status has 
 too (`StatusMark`): check, triangle, crossed circle, slashed circle, dashed circle, info. No coloured
 dots. The shell says nothing about a gateway that works; `GatewayNotice` appears when it does not.
 
-**Charts:** `--series-1` to `--series-8`, then `--series-other`. Assign in slot order, largest first:
+**Models and projects** have colours of their own, from `src/lib/components/brand/`. `modelColours`
+starts each maker at the colour of its logo and turns the hue for its further models; `projectColours`
+gives each project the colour of its mark. The rest is `--series-other`. Always write a legend.
+
+**Other charts:** `--series-1` to `--series-8`, then `--series-other`. Assign in slot order, largest first:
 neighbours were validated for protan, deutan and tritan vision in both themes, and all have 3:1 on
 the sheet. Never reorder, never use more than eight. Always write a legend.
+
+## Marks
+
+A mark helps to find a row. It stands left of the written name and never replaces it.
+
+- `ModelMark`: the maker's logo on a quiet tile, for a model name or a provider id. A neutral box when the
+  maker is unknown.
+- `ProjectMark`: folded from the triangles of the uprox logo, derived from the name, muted on purpose.
+  Pass `colour` from `projectColours` where several projects stand together.
+- `PersonMark`: initials in a circle, coloured by the name. People are round, projects square.
+- `TeamMark`: a tile with the marks of up to four of the team's projects.
+- Sizes: `size-5` beside one line, `size-7` in dense rows, `size-10` or `size-11` in lists whose names are
+  `text-base`, `size-9` to `size-12` in a `PageHeader`.
 
 ## Type
 
 Instrument Sans for everything, Geist Mono for what a machine reads: token prefixes, model names,
 slugs, URLs, code. Not for figures or labels. Weights 400, 500 and 600.
 
-| Size                      | Use                                               |
-| ------------------------- | ------------------------------------------------- |
-| `text-3xl` 34px semibold  | the one lead figure (`StatLine` sets it)          |
-| `text-2xl` 26px semibold  | page title (`PageHeader`)                         |
-| `text-xl` 21px medium     | supporting figures                                |
-| `text-base` 16px semibold | section title (`Section`), dialog title           |
-| `text-sm` 13.5px          | default for all text; medium for names and labels |
-| `text-xs` 12px            | notes under a figure, second line in a table row  |
+| Size                     | Use                                                 |
+| ------------------------ | --------------------------------------------------- |
+| 48px medium              | the chosen figure of the overview, nowhere else     |
+| `text-3xl` 34px semibold | the one lead figure (`StatLine` sets it)            |
+| `text-2xl` 26px semibold | page title (`PageHeader`)                           |
+| `text-xl` 21px medium    | supporting figures                                  |
+| `text-lg` semibold       | section title (`Section`), the main figure of a row |
+| `text-base` 16px         | dialog title (semibold), names in lists (medium)    |
+| `text-sm` 13.5px         | default for all text; medium for names and labels   |
+| `text-xs` 12px           | notes under a figure, second line in a table row    |
 
 Sentence case everywhere, no all caps, no letterspacing. Figures: `tabular-nums`, right-aligned in
 columns, with fixed decimals (`<Money digits={2} />`).
@@ -58,7 +77,8 @@ columns, with fixed decimals (`<Money digits={2} />`).
 ## Space and shape
 
 - `PageShell` puts 40px between blocks; 20px inside forms (`gap-5`); 8px between buttons.
-- Widths: `narrow` forms, `default` tables, `wide` request log and charts. Pages are left-aligned.
+- Widths: every page has the same frame of 100rem, centred, so large screens have their free room on
+  both sides and the left edge stays put between pages. `narrow` is for a plain form alone on a page.
 - Radius: 8px controls and menus (`rounded-lg`), 12px dialogs (`rounded-xl`). Nothing larger.
 - Shadow only on things that float. Motion only answers an action, 150ms or less.
 
@@ -116,6 +136,6 @@ columns, with fixed decimals (`<Money digits={2} />`).
 ## Do not
 
 - Put content in cards, or repeat a row of equal stat boxes. Use `StatLine`, `Section` and tables.
-- Add gradients, blur, glow, emoji, sparkle icons, icons in tinted squares, badges for plain facts,
+- Add gradients, blur, glow, emoji, sparkle icons, icons in tinted squares (marks are not icons), badges for plain facts,
   middle dots between facts, or a subtitle that repeats the title.
 - Edit `src/lib/components/ui/`. Pass classes, or change a token.

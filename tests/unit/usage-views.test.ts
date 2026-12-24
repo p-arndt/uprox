@@ -60,11 +60,11 @@ describe('headlineFigures', () => {
 	});
 
 	it('compares the cache share in points, not in percent of a percentage', () => {
-		expect(change('Saved by provider cache', { cacheReadTokens: 80 })).toEqual({
+		expect(change('Provider cache', { cacheReadTokens: 80 })).toEqual({
 			amount: 15,
 			unit: 'points'
 		});
-		expect(change('Saved by provider cache', { inputTokens: 0 })).toBeNull();
+		expect(change('Provider cache', { inputTokens: 0 })).toBeNull();
 	});
 
 	it('keeps failed and refused apart in the note', () => {

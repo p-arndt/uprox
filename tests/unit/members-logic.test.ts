@@ -4,9 +4,8 @@ import { accessRows, candidates } from '$lib/features/members/access-rows';
 import { lastOwnerId, parseMemberFilter, visibleMembers } from '$lib/features/members/member-list';
 import { parsePlace, placeValue } from '$lib/features/members/places';
 import { preferredRole, roleHint } from '$lib/features/members/role-choice';
-import { roleSummaries } from '$lib/features/members/role-summary';
-import { BUILT_IN_ROLES, rolePermissions, type Scope } from '$lib/permissions';
-import type { MemberView, RoleView } from '$lib/server/members';
+import { rolePermissions, type Scope } from '$lib/permissions';
+import type { MemberView } from '$lib/server/members';
 
 const ORG: Scope = { type: 'organization' };
 const TEAM: Scope = { type: 'team', teamId: 't1' };
@@ -111,13 +110,6 @@ describe('abilities', () => {
 });
 
 describe('roles', () => {
-	it('are described by what each adds, without teams while there is one', () => {
-		const roles = BUILT_IN_ROLES.map((r) => ({ ...r })) as unknown as RoleView[];
-		const summaries = roleSummaries(roles, false);
-		expect(summaries.map((r) => r.includes)).toEqual([null, 'Viewer', 'Developer', 'Admin']);
-		expect(JSON.stringify(summaries)).not.toMatch(/team/i);
-	});
-
 	it('fall back to one that is offered', () => {
 		expect(preferredRole([{ key: 'admin' }, { key: 'viewer' }], 'owner')).toBe('viewer');
 	});

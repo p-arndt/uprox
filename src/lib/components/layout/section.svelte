@@ -21,11 +21,13 @@
 
 <section
 	aria-labelledby={id}
-	class="border-t pt-5 {split ? 'grid gap-x-10 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)]' : ''}"
+	class="border-t pt-5 {split
+		? 'grid gap-x-10 gap-y-5 xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-x-16'
+		: ''}"
 >
 	<div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 {split ? '' : 'mb-4'}">
 		<div class="min-w-0">
-			<h2 {id} class="text-base font-semibold">{title}</h2>
+			<h2 {id} class="text-lg font-semibold tracking-tight">{title}</h2>
 			{#if description}
 				<p class="mt-1 max-w-[68ch] text-muted-foreground">
 					{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}

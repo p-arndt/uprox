@@ -1,13 +1,21 @@
 <script lang="ts">
-	import { headlineFigures } from '$lib/features/usage/headline';
+	import FigureSwitch, { type Figure } from '$lib/components/data/figure-switch.svelte';
+	import { headlineFigures, type HeadlineFigure } from '$lib/features/usage/headline';
+	import { formatMetric, type UsageMetric } from '$lib/features/usage/metric';
 	import type { UsageTotals } from '$lib/features/usage/types';
 	import UsageChange from './usage-change.svelte';
 
+	// The large figures choose what the chart shows; the small ones are facts beside them.
 	let {
 		totals,
 		prevTotals,
 		comparison,
-		comparedWith
+		comparedWith,
+		period,
+		metric,
+		metrics,
+		onMetric,
+		point
 	}: {
 		totals: UsageTotals;
 		/** previous window; null while it streams in or when it failed */
@@ -15,41 +23,77 @@
 		comparison: 'pending' | 'ready' | 'failed';
 		/** the previous window's exact dates */
 		comparedWith: string;
+		/** the chosen range in words */
+		period: string;
+		metric: UsageMetric;
+		/** what the chart can show with the present grouping */
+		metrics: readonly UsageMetric[];
+		onMetric: (metric: UsageMetric) => void;
+		/** the point in time that is pointed at in the chart */
+		point: { label: string; values: Record<UsageMetric, number> } | null;
 	} = $props();
 
-	const figures = $derived(headlineFigures(totals, prevTotals));
+	/** "Last 30 days" is compared with "the 30 days before"; other ranges name their dates. */
+	const before = $derived(period.replace(/^Last (?=\d)/, 'the '));
+	const baseline = $derived(before === period ? comparedWith : `${before} before`);
+	const all = $derived(headlineFigures(totals, prevTotals));
+	const facts = $derived(all.filter((figure) => !figure.metric));
+
+	function changeText({ change }: HeadlineFigure): string {
+		if (!change) return '';
+		const amount = Math.round(change.amount);
+		return `${amount < 0 ? '−' : '+'}${Math.abs(amount)}%`;
+	}
+	const figures = $derived(
+		all.flatMap((figure): Figure<UsageMetric>[] =>
+			figure.metric
+				? [
+						{
+							key: figure.metric,
+							label: figure.label,
+							value:
+								point && metrics.includes(figure.metric)
+									? formatMetric(point.values[figure.metric], figure.metric)
+									: figure.value,
+							widest: figure.value,
+							change: changeText(figure),
+							disabled: !metrics.includes(figure.metric)
+						}
+					]
+				: []
+		)
+	);
 </script>
 
 <div class="@container/figures">
-	<dl
-		class="grid grid-cols-2 gap-x-5 gap-y-6 @[34rem]/figures:grid-cols-3 @[66rem]/figures:grid-cols-[1.3fr_repeat(5,1fr)] @[66rem]/figures:gap-x-0"
+	<!-- One line of fixed height, so that nothing below moves while pointing at the chart. -->
+	<p class="flex h-7 items-center gap-2.5 text-base">
+		<span class="shrink-0 font-medium">{point?.label ?? period}</span>
+		{#if !point}
+			<span class="truncate text-muted-foreground max-sm:hidden" title={comparedWith}>
+				{comparison === 'failed' ? 'no comparison available' : `compared with ${baseline}`}
+			</span>
+		{/if}
+	</p>
+	<!-- The width decides, not the content: a figure that grows must not wrap the row. -->
+	<div
+		class="mt-6 flex flex-col gap-7 @[60rem]/figures:flex-row @[60rem]/figures:items-end @[60rem]/figures:justify-between"
 	>
-		{#each figures as figure, i (figure.label)}
-			<div
-				class="flex min-w-0 flex-col justify-end {i === 0
-					? 'max-[34rem]:col-span-2'
-					: '@[66rem]/figures:border-l @[66rem]/figures:pl-5'}"
-			>
-				<dt class="text-muted-foreground">{figure.label}</dt>
-				<dd class="tracking-tight {i === 0 ? 'text-3xl font-semibold' : 'text-xl font-medium'}">
-					{figure.value}
-				</dd>
-				<!-- Two lines high in every column, so the figures share one baseline. -->
-				<dd class="min-h-8 text-xs text-muted-foreground" title="Compared with {comparedWith}">
-					{#if comparison === 'failed'}
-						No comparison
-					{:else if figure.change === undefined}
-						<span
-							class="inline-block h-2 w-14 animate-pulse rounded-sm bg-border"
-							aria-hidden="true"
-						></span>
-					{:else}
-						<UsageChange change={figure.change} />
-					{/if}
-					{#if figure.note}<span class="block">{figure.note}</span>{/if}
-				</dd>
-			</div>
-		{/each}
-	</dl>
-	<p class="mt-3 text-xs text-muted-foreground">Changes are against {comparedWith}.</p>
+		<FigureSwitch selected={metric} {figures} comparable={point === null} onchange={onMetric} />
+		<dl
+			class="grid grid-cols-2 gap-x-10 gap-y-3 @[34rem]/figures:grid-cols-4 @[60rem]/figures:gap-x-8"
+		>
+			{#each facts as fact (fact.label)}
+				<div title={fact.note}>
+					<dt class="text-xs text-muted-foreground">{fact.label}</dt>
+					<dd class="mt-0.5 text-lg font-semibold tracking-tight tabular-nums">{fact.value}</dd>
+					<dd class="min-h-4 text-xs text-muted-foreground">
+						{#if comparison !== 'failed' && fact.change !== undefined}
+							<UsageChange change={fact.change} />
+						{/if}
+					</dd>
+				</div>
+			{/each}
+		</dl>
+	</div>
 </div>

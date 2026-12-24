@@ -2,8 +2,10 @@
 	import type { Column } from '$lib/components/data/data-table';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import { formatCost } from '$lib/features/requests/money';
+	import { projectColours } from '$lib/components/brand/project-colours';
 	import { dimensionLabel, type UsageDimension } from '$lib/features/usage/group';
 	import type { UsageMover } from '$lib/features/usage/types';
+	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
 	let {
@@ -17,6 +19,7 @@
 		comparedWith: string;
 	} = $props();
 
+	const marks = $derived(projectColours(movers.map((m) => m.label)));
 	const largest = $derived(Math.max(0, ...movers.map((m) => Math.abs(m.deltaUsd))));
 	const signed = (value: number) => `${value > 0 ? '+' : '−'}${formatCost(Math.abs(value))}`;
 
@@ -38,7 +41,10 @@
 </script>
 
 {#snippet name(m: UsageMover)}
-	<span class="flex min-w-0"><UsageRowName {dim} value={m.key} label={m.label} /></span>
+	<span class="flex min-w-0 items-center gap-2.5">
+		<UsageRowMark {dim} value={m.key} label={m.label} colour={marks.get(m.label)} />
+		<UsageRowName {dim} value={m.key} label={m.label} />
+	</span>
 {/snippet}
 <!-- Direction is the side of the middle line, not a colour: a rise is not an error. -->
 {#snippet bar(m: UsageMover)}

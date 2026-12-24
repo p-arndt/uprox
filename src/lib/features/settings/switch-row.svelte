@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Switch } from '$lib/components/ui/switch/index.js';
+	import LimitRow from '$lib/features/limits/limit-row.svelte';
 
 	let {
 		name,
@@ -11,17 +12,8 @@
 	const id = $props.id();
 </script>
 
-<!-- The switch sits next to its label, not at the far edge, so the two read as one. -->
-<div class="flex items-start gap-3">
-	<Switch
-		{id}
-		{name}
-		bind:checked
-		class="mt-px"
-		aria-describedby={hint ? `${id}-hint` : undefined}
-	/>
-	<div class="min-w-0">
-		<label for={id} class="font-medium">{label}</label>
-		{#if hint}<p id="{id}-hint" class="mt-0.5 text-muted-foreground">{hint}</p>{/if}
+<LimitRow {id} title={label} rule={hint} single>
+	<div class="flex h-9 items-center">
+		<Switch {id} {name} bind:checked aria-describedby={hint ? `${id}-rule` : undefined} />
 	</div>
-</div>
+</LimitRow>

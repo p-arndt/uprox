@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Mail from '@lucide/svelte/icons/mail';
 	import { toast } from 'svelte-sonner';
 	import CopyField from '$lib/components/data/copy-field.svelte';
 	import type { Column } from '$lib/components/data/data-table';
@@ -47,7 +48,17 @@
 	]);
 </script>
 
-{#snippet address(i: InvitationView)}<span class="font-medium break-all">{i.email}</span>{/snippet}
+{#snippet address(i: InvitationView)}
+	<div class="flex min-w-0 items-center gap-3.5">
+		<span
+			class="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-edge text-muted-foreground"
+			aria-hidden="true"
+		>
+			<Mail class="size-4" />
+		</span>
+		<span class="text-base font-medium break-all">{i.email}</span>
+	</div>
+{/snippet}
 {#snippet expires(i: InvitationView)}<RelativeTime value={i.expiresAt} />{/snippet}
 
 <DataTable
@@ -56,6 +67,7 @@
 	rows={invitations}
 	rowKey={(i) => i.id}
 	collapse="sm"
+	tall
 >
 	{#snippet actions(i)}
 		<RowMenu

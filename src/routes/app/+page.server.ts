@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { loadFirstRun } from '$lib/features/overview/first-run.server';
 import { loadOverview } from '$lib/features/overview/overview.server';
+import { overviewRange } from '$lib/features/overview/usage-cells';
 import { requireAccess } from '$lib/server/access';
 import { hierarchy } from '$lib/server/teams';
 import { lastRequestAt } from '$lib/server/usage-queries/last-request';
@@ -18,7 +19,11 @@ export const load: PageServerLoad = async (event) => {
 		return {
 			stage: 'overview' as const,
 			mayWriteTokens,
-			overview: await loadOverview(access, await hierarchy())
+			overview: await loadOverview(
+				access,
+				await hierarchy(),
+				overviewRange(event.url.searchParams.get('range'))
+			)
 		};
 	}
 	if (!mayWriteTokens && !access.can('connections.write')) return { stage: 'empty' as const };

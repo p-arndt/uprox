@@ -34,7 +34,7 @@
 	method="post"
 	{action}
 	novalidate
-	class="grid max-w-xl gap-5"
+	class="@container/limits"
 	use:enhance={(input) => {
 		const sent = current;
 		return form.submit({
@@ -47,10 +47,15 @@
 	}}
 >
 	{@render children(form.errors)}
-	<FormError message={form.message} />
-	<div class="flex items-center gap-3 [&_[data-slot=button]]:border-edge">
-		<SubmitButton variant="outline" pending={form.pending}>Save</SubmitButton>
-		<p role="status" class="text-muted-foreground">{saved && !dirty ? 'Saved' : ''}</p>
+	<!-- In the column of the controls. It never goes away, so nothing below it moves. -->
+	<div class="grid gap-x-10 @2xl/limits:grid-cols-[17rem_minmax(0,1fr)] @4xl/limits:grid-cols-2">
+		<div class="grid gap-3 @2xl/limits:col-start-2">
+			<FormError message={form.message} />
+			<div class="flex items-center gap-3 [&_[data-slot=button]]:border-edge">
+				<SubmitButton variant="outline" pending={form.pending} disabled={!dirty}>Save</SubmitButton>
+				<p role="status" class="text-muted-foreground">{saved && !dirty ? 'Saved' : ''}</p>
+			</div>
+		</div>
 	</div>
 </form>
 <UnsavedGuard {dirty} />

@@ -1,5 +1,6 @@
 /** The figures above the chart, built from window totals. */
 import { formatCount, formatPct, formatTokens, formatUsd } from '$lib/format';
+import type { UsageMetric } from './metric';
 import type { UsageTotals } from './types';
 
 export type HeadlineTotals = Pick<
@@ -9,6 +10,8 @@ export type HeadlineTotals = Pick<
 
 export interface HeadlineFigure {
 	label: string;
+	/** the figure is also what the chart can show */
+	metric?: UsageMetric;
 	value: string;
 	note?: string;
 	/**
@@ -38,10 +41,27 @@ export function headlineFigures(
 	};
 	const share = cacheShare(totals);
 	const shareBefore = previous && cacheShare(previous);
+	const tokens = (t: HeadlineTotals) => t.inputTokens + t.outputTokens;
 	const failed = (t: HeadlineTotals) => t.errors + t.denied;
 	return [
-		{ label: 'Spend', value: formatUsd(totals.costUsd), ...versus((t) => t.costUsd) },
-		{ label: 'Requests', value: formatCount(totals.requests), ...versus((t) => t.requests) },
+		{
+			label: 'Spend',
+			metric: 'cost',
+			value: formatUsd(totals.costUsd),
+			...versus((t) => t.costUsd)
+		},
+		{
+			label: 'Requests',
+			metric: 'requests',
+			value: formatCount(totals.requests),
+			...versus((t) => t.requests)
+		},
+		{
+			label: 'Tokens',
+			metric: 'tokens',
+			value: formatTokens(tokens(totals)),
+			...versus(tokens)
+		},
 		{
 			label: 'Failed and refused',
 			value: formatCount(failed(totals)),
@@ -59,9 +79,9 @@ export function headlineFigures(
 			...versus((t) => t.outputTokens)
 		},
 		{
-			label: 'Saved by provider cache',
+			label: 'Provider cache',
 			value: share === null ? '—' : formatPct(share),
-			note: 'of input tokens',
+			note: 'Share of the input tokens that came from the cache of the provider',
 			...(previous && {
 				change:
 					share === null || shareBefore === null

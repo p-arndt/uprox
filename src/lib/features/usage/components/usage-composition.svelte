@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { formatCost } from '$lib/features/requests/money';
 	import { COMPOSITION_REST_KEY, compositionBars } from '$lib/features/usage/composition';
+	import { projectColours } from '$lib/components/brand/project-colours';
 	import { dimensionLabel } from '$lib/features/usage/group';
 	import type { UsageDonutPanel } from '$lib/features/usage/types';
 	import { formatPct } from '$lib/format';
+	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
 	let {
@@ -27,6 +29,9 @@
 {:else}
 	<div class="grid gap-x-12 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
 		{#each lists as list (list.dim)}
+			{@const marks = projectColours(
+				list.bars.filter((b) => b.key !== COMPOSITION_REST_KEY).map((b) => b.label)
+			)}
 			<section aria-labelledby="composition-{list.dim}" class="min-w-0">
 				<h3 id="composition-{list.dim}" class="mb-3 font-medium">
 					Spend by {dimensionLabel(list.dim).toLowerCase()}
@@ -38,7 +43,15 @@
 								{#if bar.key === COMPOSITION_REST_KEY}
 									<span class="text-muted-foreground">{bar.label}</span>
 								{:else}
-									<UsageRowName dim={list.dim} value={bar.key} label={bar.label} />
+									<span class="flex min-w-0 items-center gap-2.5">
+										<UsageRowMark
+											dim={list.dim}
+											value={bar.key}
+											label={bar.label}
+											colour={marks.get(bar.label)}
+										/>
+										<UsageRowName dim={list.dim} value={bar.key} label={bar.label} />
+									</span>
 								{/if}
 								<span class="shrink-0 tabular-nums">
 									{formatCost(bar.costUsd)}

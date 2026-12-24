@@ -1,9 +1,17 @@
+import { modelColours } from '$lib/components/brand/model-colours';
+import { projectColours, projectFill } from '$lib/components/brand/project-colours';
+import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '$lib/features/usage/group';
+
 /**
- * Series colours for the grouped charts: the `--series-*` tokens of layout.css.
+ * Series colours for the grouped charts. The chart, its legend, its tooltip and its detail table
+ * all ask here, so one series has one colour on the whole page.
  *
- * Slots go by rank, largest first. The slot order was validated for colour-blind readers on
- * neighbours only, and neighbours in a stack are neighbours in rank. The price is that a
- * series can change its colour when the ranking changes, so every chart has a written legend.
+ * Models and providers take the colours of the brand palette and projects those of their marks.
+ * Both palettes are computed from the whole list, so a colour only means something beside the
+ * other series of the same chart. Status, meter and tier have fixed colours. Every other
+ * dimension takes its rank's categorical slot from layout.css, largest first, and the rank
+ * is the position in the full list, so hiding a series does not repaint the rest. The keys that
+ * stand for no entity, NULL_VALUE and OTHERS_KEY, always get the neutral.
  */
 
 /** CSS colour expressions for the eight categorical slots, in validated order. */
@@ -30,7 +38,7 @@ export const OTHERS_COLOR = 'var(--series-other)';
  * claim two different entities share an identity, which is the one thing a
  * categorical palette must never say.
  */
-export function seriesColor(rank: number): string {
+function seriesColor(rank: number): string {
 	return SERIES_VARS[rank] ?? OTHERS_COLOR;
 }
 
@@ -41,11 +49,43 @@ export const STATUS_COLORS: Record<string, string> = {
 	error: 'var(--alarm)'
 };
 
+/** The minimum a series needs to be coloured. */
+export interface SeriesRef {
+	key: string;
+	label: string;
+}
+
 /**
- * Colour for one series of a given dimension: the status dimension gets the
- * fixed semantic palette, everything else gets its rank's categorical slot.
+ * The colour of every series of one chart, by key. Pass the whole list, largest first, not the
+ * part on screen: the palettes depend on it, and a hidden series keeps its colour.
  */
-export function colorForSeries(dim: string, key: string, rank: number): string {
+export function seriesColours(
+	dim: UsageDimension,
+	series: readonly SeriesRef[]
+): Map<string, string> {
+	const named = series.filter((s) => s.key !== NULL_VALUE && s.key !== OTHERS_KEY);
+	const shared = sharedColours(dim, named);
+	return new Map(
+		series.map((s, rank): [string, string] => [
+			s.key,
+			shared ? (shared.get(s.key) ?? OTHERS_COLOR) : fixedOrRank(dim, s.key, rank)
+		])
+	);
+}
+
+function sharedColours(
+	dim: UsageDimension,
+	named: readonly SeriesRef[]
+): Map<string, string> | undefined {
+	if (dim === 'model' || dim === 'provider') return modelColours(named.map((s) => s.key));
+	if (dim === 'project') {
+		const marks = projectColours(named.map((s) => s.label));
+		return new Map(named.map((s): [string, string] => [s.key, projectFill(marks.get(s.label)!)]));
+	}
+	return undefined;
+}
+
+function fixedOrRank(dim: UsageDimension, key: string, rank: number): string {
 	if (dim === 'status') return STATUS_COLORS[key] ?? OTHERS_COLOR;
 	// Both are small fixed vocabularies, so their colours stay put when the volumes reorder.
 	if (dim === 'meter') return METER_COLOR[key] ?? OTHERS_COLOR;

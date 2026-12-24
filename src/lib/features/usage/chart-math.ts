@@ -74,27 +74,28 @@ export interface AxisScale {
 
 /**
  * The tallest stack is rounded up to a whole number of nice steps, so every gridline lands on
- * a round value. Counts never get a step below one.
+ * a round value. Of the possible steps the one that leaves the least room above the data wins.
+ * Counts never get a step below one.
  */
 export function axisScale(totals: number[], metric: ChartFigure): AxisScale {
-	const dataMax = Math.max(0, ...totals);
-	const raw = niceStep((dataMax > 0 ? dataMax : 1) / CHART_TICKS);
-	// half a request does not exist, so a step of 2.5 would print a rounded, wrong label
-	const step = metric === 'cost' ? raw : Math.ceil(raw);
-	const peak = step * CHART_TICKS;
-	const ticks = Array.from({ length: CHART_TICKS + 1 }, (_, i) => (CHART_TICKS - i) * step);
-	return { step, peak, ticks };
+	const dataMax = Math.max(0, ...totals) || 1;
+	const [best] = [CHART_TICKS, CHART_TICKS + 1]
+		.map((wanted) => {
+			const raw = niceStep(dataMax / wanted);
+			// half a request does not exist, so a step of 2.5 would print a rounded, wrong label
+			const step = metric === 'cost' ? raw : Math.ceil(raw);
+			// 0.3 / 0.1 is a little more than 3
+			const count = Math.ceil(dataMax / step - 1e-9);
+			return { step, count, peak: step * count };
+		})
+		.sort((a, b) => a.peak - b.peak);
+	const { step, count, peak } = best!;
+	return { step, peak, ticks: Array.from({ length: count + 1 }, (_, i) => (count - i) * step) };
 }
 
 /** Each segment's height as a percentage of the plot area, same shape as the value matrix. */
 export function segmentHeights(values: number[][], peak: number): number[][] {
 	return values.map((row) => row.map((v) => (v > 0 ? (v / peak) * 100 : 0)));
-}
-
-/** Topmost series with a visible segment in a bucket (it gets the rounded cap), or -1. */
-export function topSegmentIndex(heights: number[][], bucketIdx: number): number {
-	for (let i = heights.length - 1; i >= 0; i--) if ((heights[i]?.[bucketIdx] ?? 0) > 0) return i;
-	return -1;
 }
 
 const pathPoint = (i: number, count: number, height: number) =>

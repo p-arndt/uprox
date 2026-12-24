@@ -1,20 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	// Pages are left-aligned, not centred, so the left edge stays put between pages of
-	// different width.
+	// Centred, so a large screen has its free room on both sides. Every page but a plain form
+	// has the same frame, which keeps the left edge in place from one page to the next.
 	let {
-		width = 'default',
+		width = 'wide',
 		children
 	}: {
-		/** narrow: forms and reading. default: tables. wide: charts and request logs. */
-		width?: 'narrow' | 'default' | 'wide';
+		/** narrow: forms and reading. wide: everything else. */
+		width?: 'narrow' | 'wide';
 		children: Snippet;
 	} = $props();
 
-	const WIDTHS = { narrow: 'max-w-2xl', default: 'max-w-6xl', wide: 'max-w-[100rem]' } as const;
+	const WIDTHS = { narrow: 'max-w-2xl', wide: 'max-w-[100rem]' } as const;
 </script>
 
-<div class="flex w-full flex-col gap-10 {WIDTHS[width]}">
+<div class="mx-auto flex w-full flex-col gap-10 {WIDTHS[width]}">
 	{@render children()}
 </div>

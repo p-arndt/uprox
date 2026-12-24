@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { ActionResult } from '@sveltejs/kit';
+	import UsageBar from '$lib/components/data/usage-bar.svelte';
 	import FormError from '$lib/components/form/form-error.svelte';
 	import SubmitButton from '$lib/components/form/submit-button.svelte';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js';
@@ -223,14 +224,16 @@
 	}
 </script>
 
-{#snippet context(key: LimitKey, used?: number)}
+{#snippet context(key: LimitKey, used?: number, cap?: number | null)}
 	{@const above = parentLines(parents, key, connections, showTeams)}
+	{#if used !== undefined && cap}
+		<div class="max-w-sm">
+			<UsageBar label={titleOf(key, 'Budget')} {used} limit={cap} compact />
+		</div>
+	{/if}
 	<div class="text-muted-foreground">
 		<p>
 			{#if readonly || key !== 'cacheTtlSeconds' || draft.cacheMode !== 'unset'}{stateOf(key)}{/if}
-			{#if used !== undefined && limits[key] !== null}
-				<span class="tabular-nums">{formatUsd(used)} used.</span>
-			{/if}
 			{#if level !== 'organization' && above.length === 0}No limit is set above.{/if}
 		</p>
 		{#each above as line (line.key)}
@@ -392,6 +395,8 @@
 					: key === 'monthlyBudgetUsd'
 						? spent?.monthly
 						: undefined}
+			{@const cap =
+				key === 'dailyBudgetUsd' || key === 'monthlyBudgetUsd' ? limits[key] : undefined}
 			<LimitRow
 				id={idOf(key)}
 				title={titleOf(key, label)}
@@ -401,7 +406,7 @@
 					(key === 'dailyBudgetUsd' || key === 'monthlyBudgetUsd' || key === 'requestsPerMinute')}
 			>
 				{#if readonly}{@render storedValue(key)}{:else}{@render control(key, label)}{/if}
-				{@render context(key, used)}
+				{@render context(key, used, cap)}
 				{#if key === 'monthlyBudgetUsd'}
 					<p class="text-muted-foreground">
 						Only requests with a known price count.

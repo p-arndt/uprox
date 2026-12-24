@@ -7,6 +7,7 @@
 		description,
 		back,
 		mono = false,
+		mark,
 		meta,
 		action
 	}: {
@@ -17,6 +18,8 @@
 		back?: { href: string; label: string };
 		/** for titles that are identifiers, such as model names */
 		mono?: boolean;
+		/** the sign of the thing the page is about, such as a `ProjectMark`, in size-9 */
+		mark?: Snippet;
 		/** a status mark and short facts, on one line under the title */
 		meta?: Snippet;
 		/** the page's one primary action */
@@ -37,13 +40,16 @@
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}
-		<h1
-			class="text-2xl font-semibold tracking-tight text-balance break-words {mono
-				? 'font-mono'
-				: ''}"
-		>
-			{title}
-		</h1>
+		<div class="flex items-center gap-3">
+			{@render mark?.()}
+			<h1
+				class="min-w-0 text-2xl font-semibold tracking-tight text-balance break-words {mono
+					? 'font-mono'
+					: ''}"
+			>
+				{title}
+			</h1>
+		</div>
 		{#if description}
 			<p class="mt-1 max-w-[68ch] text-muted-foreground">
 				{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}

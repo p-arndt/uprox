@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
 	import RowMenu from '$lib/components/data/row-menu.svelte';
 	import SkeletonLines from '$lib/components/data/skeleton-lines.svelte';
@@ -41,7 +42,7 @@
 
 <svelte:head><title>{token.name} · Tokens · uprox</title></svelte:head>
 
-<PageShell width={data.tab === 'overview' ? 'wide' : 'default'}>
+<PageShell>
 	<PageHeader title={token.name} back={{ href: resolve('/app/tokens'), label: 'Tokens' }}>
 		{#snippet meta()}
 			{#if token.status !== 'active'}
@@ -52,10 +53,14 @@
 			{/if}
 			<code class="break-all">{token.display}</code>
 			{#if data.showProjects}
-				<a
-					href={resolve('/app/projects/[id]', { id: token.projectId })}
-					class="text-foreground underline-offset-4 hover:underline">{token.projectName}</a
-				>
+				<div class="flex min-w-0 items-center gap-2.5">
+					<ProjectMark name={token.projectName} class="size-5" />
+					<a
+						href={resolve('/app/projects/[id]', { id: token.projectId })}
+						class="min-w-0 text-foreground underline-offset-4 hover:underline"
+						>{token.projectName}</a
+					>
+				</div>
 			{/if}
 			<span>{token.environment}</span>
 			{#if token.endpoints.length}<span>{endpointsText(token.endpoints)}</span>{/if}

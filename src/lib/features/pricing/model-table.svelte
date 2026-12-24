@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
 	import CopyButton from '$lib/components/data/copy-button.svelte';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import type { Column } from '$lib/components/data/data-table';
@@ -59,21 +60,24 @@
 </script>
 
 {#snippet model(row: ModelRow)}
-	<span class="flex min-w-0 items-center gap-1">
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- the page passes a resolved path -->
-		<a
-			href={hrefFor(row.model)}
-			data-model={row.model}
-			class="font-mono break-all after:absolute after:inset-0"
-		>
-			{row.model}
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-		<CopyButton
-			text={row.model}
-			label="Copy {row.model}"
-			class="relative z-10 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
-		/>
+	<span class="flex min-w-0 items-center gap-2.5">
+		<ModelMark model={row.model} class="size-5 rounded-md" />
+		<span class="flex min-w-0 items-center gap-1">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the page passes a resolved path -->
+			<a
+				href={hrefFor(row.model)}
+				data-model={row.model}
+				class="font-mono break-all after:absolute after:inset-0"
+			>
+				{row.model}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<CopyButton
+				text={row.model}
+				label="Copy {row.model}"
+				class="relative z-10 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
+			/>
+		</span>
 	</span>
 {/snippet}
 {#snippet served(row: ModelRow)}

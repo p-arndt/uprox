@@ -33,9 +33,10 @@
 :root {
 	color-scheme: light;
 
-	--field: oklch(0.967 0.003 255);
+	--field: oklch(0.965 0.005 262);
 	--surface: oklch(1 0 0);
 	--raised: oklch(1 0 0);
+	--lift: 0 0 0 1px oklch(0.2 0.02 262 / 0.07), 0 1px 2px oklch(0.2 0.02 262 / 0.06);
 	--ink: oklch(0.21 0.012 260);
 	--ink-soft: oklch(0.5 0.014 260);
 	--rule: oklch(0.922 0.004 260);
@@ -70,14 +71,15 @@
 .dark {
 	color-scheme: dark;
 
-	--field: oklch(0.175 0.006 262);
-	--surface: oklch(0.212 0.007 262);
-	--raised: oklch(0.252 0.008 262);
+	--field: oklch(0.158 0.012 268);
+	--surface: oklch(0.198 0.014 268);
+	--raised: oklch(0.245 0.016 268);
+	--lift: 0 0 0 1px oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.3);
 	--ink: oklch(0.955 0.003 260);
 	--ink-soft: oklch(0.72 0.012 260);
-	--rule: oklch(0.302 0.008 262);
+	--rule: oklch(0.282 0.016 268);
 	--edge: oklch(0.55 0.012 260);
-	--wash: oklch(0.275 0.009 262);
+	--wash: oklch(0.255 0.016 268);
 	--action: oklch(0.7 0.145 252);
 	--on-action: oklch(0.175 0.02 262);
 	--good: oklch(0.74 0.14 160);
@@ -284,6 +286,13 @@
 }
 :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
 	outline-offset: -1px;
+}
+
+/* The one primary button of a screen stands out from the flat sheet. */
+[data-slot='button'].bg-primary {
+	box-shadow:
+		inset 0 1px 0 oklch(1 0 0 / 0.22),
+		0 1px 2px oklch(0 0 0 / 0.18);
 }
 
 [data-slot='command-item'][data-selected] {

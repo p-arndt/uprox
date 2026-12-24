@@ -23,7 +23,6 @@
 		segmentHeights,
 		stackEdges,
 		tickEvery,
-		topSegmentIndex,
 		type ChartFigure
 	} from '$lib/features/usage/chart-math';
 	import type { ChartType } from '$lib/features/usage/chart-type';
@@ -39,6 +38,7 @@
 		type = 'bars',
 		additive = true,
 		highlighted = null,
+		active = $bindable(null),
 		emptyText
 	}: {
 		/** what is drawn, e.g. "Spend per day by model" */
@@ -54,6 +54,8 @@
 		additive?: boolean;
 		/** dims every other series */
 		highlighted?: string | null;
+		/** the bucket pointed at */
+		active?: number | null;
 		emptyText: string;
 	} = $props();
 
@@ -71,11 +73,11 @@
 	const edges = $derived(stackEdges(heights, buckets.length));
 
 	let width = $state(0);
+	const gap = $derived(Math.max(1, Math.min(6, (width / buckets.length) * 0.18)));
 	const every = $derived(
 		tickEvery(buckets.length, Math.min(8, Math.floor(width / LABEL_WIDTH) || 8))
 	);
 
-	let active = $state<number | null>(null);
 	const rows = $derived(
 		active === null
 			? []
@@ -111,9 +113,11 @@
 		{emptyText}
 	</p>
 {:else}
-	<div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 pt-2">
+	<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 pt-2">
 		<!-- An invisible copy of the widest label gives the column its width. -->
-		<div class="relative h-50 text-right text-xs text-muted-foreground tabular-nums sm:h-64">
+		<div
+			class="relative col-start-2 row-start-1 h-50 text-right text-xs text-muted-foreground tabular-nums sm:h-64"
+		>
 			{#each scale.ticks as value, i (i)}
 				<span class="invisible block h-0" aria-hidden="true">{axisLabel(value, figure)}</span>
 				<span
@@ -130,7 +134,7 @@
 			role="group"
 			aria-label="{label}. Use the arrow keys to read each point in time."
 			tabindex="0"
-			class="relative h-50 rounded-sm sm:h-64"
+			class="relative col-start-1 row-start-1 h-50 rounded-sm sm:h-64"
 			bind:clientWidth={width}
 			{onkeydown}
 			onpointerleave={(event) => event.pointerType === 'mouse' && (active = null)}
@@ -139,19 +143,24 @@
 			<div class="pointer-events-none absolute inset-0" aria-hidden="true">
 				{#each scale.ticks, i (i)}
 					<div
-						class="absolute inset-x-0 border-t {i === scale.ticks.length - 1 ? 'border-edge' : ''}"
+						class="absolute inset-x-0 border-t {i === scale.ticks.length - 1
+							? ''
+							: 'border-dashed'}"
 						style:top="{(i / (scale.ticks.length - 1)) * 100}%"
 					></div>
 				{/each}
 			</div>
 			<div class="absolute inset-0 flex" aria-hidden="true">
 				{#each buckets as bucket, b (bucket)}
-					{@const top = topSegmentIndex(heights, b)}
 					<div
 						role="presentation"
-						class="flex h-full min-w-0 flex-1 flex-col-reverse items-center px-px {active === b
-							? 'bg-foreground/5'
-							: ''}"
+						class="flex h-full min-w-0 flex-1 flex-col-reverse items-center transition-opacity duration-100 {active ===
+							null || type !== 'bars'
+							? ''
+							: active === b
+								? ''
+								: 'opacity-45'} {active === b && type !== 'bars' ? 'bg-foreground/5' : ''}"
+						style:padding-inline="{gap / 2}px"
 						onpointerenter={(event) => event.pointerType === 'mouse' && (active = b)}
 						onpointerup={(event) => onpointerup(event, b)}
 					>
@@ -160,13 +169,15 @@
 							{#if height > 0}
 								<!-- The gap to the next segment is taken from the segment, so heights stay true. -->
 								<div
-									class="w-full max-w-6 shrink-0 border-background bg-clip-padding {i === top
-										? 'rounded-t-[4px]'
-										: 'border-t-2'}"
+									class="relative w-full max-w-16 shrink-0 transition-opacity duration-100"
 									style:height="{height}%"
-									style:background-color={s.color}
 									style:opacity={opacity(s.key)}
-								></div>
+								>
+									<div
+										class="absolute inset-x-0 top-[min(2px,25%)] bottom-0 rounded-[3px]"
+										style:background-color={s.color}
+									></div>
+								</div>
 							{/if}
 						{/each}
 					</div>
@@ -203,7 +214,7 @@
 				{@const center = bucketCenterPct(active, buckets.length)}
 				{@const left = active < buckets.length / 2}
 				<div
-					class="pointer-events-none absolute top-1 z-20 w-72 max-w-[calc(100%-1rem)] rounded-lg border bg-popover p-3 shadow-md max-sm:right-2! max-sm:left-2! max-sm:w-auto"
+					class="pointer-events-none absolute top-1 z-20 w-72 max-w-[calc(100%-1rem)] rounded-xl bg-popover p-3 shadow-lg ring-1 ring-foreground/10 max-sm:right-2! max-sm:left-2! max-sm:w-auto"
 					style:left={left ? `calc(${center}% + 1.25rem)` : undefined}
 					style:right={left ? undefined : `calc(${100 - center}% + 1.25rem)`}
 				>
@@ -211,12 +222,12 @@
 						<span>{at(active)}</span>
 						{#if additive}<span class="tabular-nums">{format(totals[active] ?? 0)}</span>{/if}
 					</p>
-					<ul class="mt-1.5 grid gap-1 text-xs">
+					<ul class="mt-2 grid gap-1.5">
 						{#each rows.slice(0, TOOLTIP_ROWS) as row (row.key)}
 							<li class="flex items-center gap-2">
-								<span class="size-2 shrink-0 rounded-[2px]" style:background-color={row.color}
+								<span class="h-4 w-1 shrink-0 rounded-full" style:background-color={row.color}
 								></span>
-								<span class="min-w-0 flex-1 truncate text-muted-foreground">{row.label}</span>
+								<span class="min-w-0 flex-1 truncate">{row.label}</span>
 								<span class="tabular-nums">{format(row.value)}</span>
 							</li>
 						{/each}
@@ -225,7 +236,7 @@
 			{/if}
 		</div>
 
-		<div class="relative col-start-2 mt-1.5 h-4 text-xs text-muted-foreground" aria-hidden="true">
+		<div class="relative col-start-1 mt-1.5 h-4 text-xs text-muted-foreground" aria-hidden="true">
 			{#each buckets as bucket, i (bucket)}
 				{#if i % every === 0}
 					<span

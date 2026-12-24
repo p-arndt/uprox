@@ -104,7 +104,7 @@
 		class="min-w-0 bg-background px-4 pt-6 pb-16 outline-none sm:px-6 lg:my-2 lg:mr-2 lg:rounded-xl lg:px-10 lg:pt-8 lg:shadow-xs lg:ring-1 lg:ring-foreground/8"
 	>
 		{#if gateway === 'unavailable'}
-			<div class="mb-8"><GatewayNotice /></div>
+			<div class="mx-auto mb-8 max-w-[100rem]"><GatewayNotice /></div>
 		{/if}
 		{@render children()}
 	</main>

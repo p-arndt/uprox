@@ -5,31 +5,12 @@ import {
 	type AttentionInput
 } from '$lib/features/overview/attention';
 import { connectedText, currentStep } from '$lib/features/overview/first-run';
-import { changePct, monthToDate, resetLabel } from '$lib/features/overview/month';
+import { resetLabel } from '$lib/features/overview/month';
 
 const NOW = new Date('2026-12-23T12:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
 
-describe('month to date', () => {
-	it('compares with the same days of the month before, across the year', () => {
-		const { current, previous } = monthToDate(new Date('2027-01-10T06:00:00Z'));
-		expect(current.start).toEqual(new Date('2027-01-01T00:00:00Z'));
-		expect(previous).toMatchObject({
-			start: new Date('2026-12-01T00:00:00Z'),
-			end: new Date('2026-12-10T06:00:00Z')
-		});
-	});
-
-	it('stops at the end of a shorter month', () => {
-		const { current, previous } = monthToDate(new Date('2026-03-31T12:00:00Z'));
-		expect(previous.end).toEqual(current.start);
-	});
-
-	it('has no change without a month to compare with', () => {
-		expect(changePct(5, 0)).toBeNull();
-		expect(changePct(5, 10)).toBe(-50);
-	});
-
+describe('budget reset', () => {
 	it('names the first of the next month as the reset', () => {
 		expect(resetLabel('monthly', NOW)).toBe('Jan 1, 00:00 UTC');
 	});

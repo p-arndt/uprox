@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import type { Column } from '$lib/components/data/data-table';
 	import RowMenu, { type RowAction } from '$lib/components/data/row-menu.svelte';
@@ -32,8 +33,11 @@
 {/snippet}
 {#snippet targets(alias: Alias)}
 	{#each alias.targets as target, i (target)}
-		<span class="text-muted-foreground">{i > 0 ? ', then ' : ''}</span><span
-			class="font-mono break-all">{target}</span
+		{#if i > 0}<span class="text-muted-foreground">, then </span>{/if}<span
+			class="inline-flex max-w-full min-w-0 items-center gap-2.5 align-middle"
+			><ModelMark model={target} class="size-5 rounded-md" /><span class="font-mono break-all"
+				>{target}</span
+			></span
 		>
 	{/each}
 {/snippet}

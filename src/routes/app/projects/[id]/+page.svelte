@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
 	import RowMenu from '$lib/components/data/row-menu.svelte';
 	import ConfirmDialog from '$lib/components/form/confirm-dialog.svelte';
@@ -67,12 +68,13 @@
 
 <svelte:head><title>{project.name} · Projects · uprox</title></svelte:head>
 
-<PageShell width={data.tab === 'overview' ? 'wide' : 'default'}>
+<PageShell>
 	<PageHeader
 		title={project.name}
 		description={project.description ?? undefined}
 		back={{ href: resolve('/app/projects'), label: 'Projects' }}
 	>
+		{#snippet mark()}<ProjectMark name={project.name} class="size-9" />{/snippet}
 		{#snippet meta()}
 			{#if data.showTeams}
 				<a

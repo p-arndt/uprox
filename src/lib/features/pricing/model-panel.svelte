@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
 	import CopyButton from '$lib/components/data/copy-button.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
@@ -68,8 +69,9 @@
 		}}
 	>
 		<Sheet.Header class="pr-16">
-			<Sheet.Title class="font-mono text-base leading-6 font-semibold break-all">
-				{row?.model ?? model}
+			<Sheet.Title class="flex min-w-0 items-center gap-2.5 text-base leading-6 font-semibold">
+				<ModelMark model={row?.model ?? model} />
+				<span class="min-w-0 font-mono break-all">{row?.model ?? model}</span>
 			</Sheet.Title>
 			<Sheet.Description class={row ? 'sr-only' : ''}>
 				{row ? 'Names, connections and prices' : 'This model is not known.'}

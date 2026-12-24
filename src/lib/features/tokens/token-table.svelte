@@ -3,6 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { projectColours } from '$lib/components/brand/project-colours';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import type { Column } from '$lib/components/data/data-table';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
@@ -55,6 +57,7 @@
 	let task = $state<TokenTask | null>(null);
 	let revoking = $state(false);
 
+	const colours = $derived(projectColours(tokens.map((t) => t.projectName)));
 	const withProject = $derived(page.data.showProjects && !hideProject);
 	const result = $derived(filterTokens(tokens, filter, page.data.user.id));
 	const rows = $derived(sortTokens(result.rows, sort));
@@ -131,10 +134,13 @@
 	</div>
 {/snippet}
 {#snippet projectCell(t: TokenRow)}
-	<a
-		href={resolve('/app/projects/[id]', { id: t.projectId })}
-		class="break-words underline-offset-4 hover:underline">{t.projectName}</a
-	>
+	<div class="flex min-w-0 items-center gap-2.5">
+		<ProjectMark name={t.projectName} colour={colours.get(t.projectName)} class="size-5" />
+		<a
+			href={resolve('/app/projects/[id]', { id: t.projectId })}
+			class="min-w-0 break-words underline-offset-4 hover:underline">{t.projectName}</a
+		>
+	</div>
 {/snippet}
 {#snippet usedCell(t: TokenRow)}<RelativeTime value={t.lastUsedAt} />{/snippet}
 {#snippet expiresCell(t: TokenRow)}

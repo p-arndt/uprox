@@ -4,6 +4,7 @@ import type { ParentLimits } from '$lib/features/limits/limit-text';
 import { resolveUsageRange } from '$lib/features/usage/range';
 import type { Access } from '$lib/server/access';
 import { budgetStatuses } from '$lib/server/budget-status';
+import { listProjects } from '$lib/server/projects';
 import { getSettings } from '$lib/server/settings';
 import { listTeams } from '$lib/server/teams';
 import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
@@ -27,9 +28,11 @@ async function monthlyUsage(
 
 export async function teamRows(access: Access): Promise<TeamRow[]> {
 	const visibility = access.visibility('usage.read');
-	const [teams, usage, budgets] = await Promise.all([
+	const [teams, projects, usage, byProject, budgets] = await Promise.all([
 		listTeams(access),
+		listProjects(access),
 		monthlyUsage(visibility, 'team'),
+		monthlyUsage(visibility, 'project'),
 		budgetStatuses(access.visibility())
 	]);
 	return teams.map((t) => {
@@ -40,6 +43,10 @@ export async function teamRows(access: Access): Promise<TeamRow[]> {
 			id: t.id,
 			name: t.name,
 			projects: t.projectCount,
+			split: projects
+				.filter((p) => p.teamId === t.id)
+				.map((p) => ({ name: p.name, spend: byProject.get(p.id)?.spend ?? 0 }))
+				.sort((a, b) => b.spend - a.spend),
 			requests: readable ? (usage.get(t.id)?.requests ?? 0) : null,
 			spend: readable ? (usage.get(t.id)?.spend ?? 0) : null,
 			budget: monthly ? { spent: monthly.spentUsd, limit: monthly.budgetUsd } : null

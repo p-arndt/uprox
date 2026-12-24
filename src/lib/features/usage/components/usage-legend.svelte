@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { colorForSeries } from '$lib/features/usage/colors';
+	import { OTHERS_COLOR, seriesColours } from '$lib/features/usage/colors';
 	import { valueLabel, type UsageDimension } from '$lib/features/usage/group';
-	import { formatMetric, metricValue, type UsageMetric } from '$lib/features/usage/metric';
+	import { metricValue, type UsageMetric } from '$lib/features/usage/metric';
 	import type { GroupedSeries } from '$lib/features/usage/types';
 
 	// Pointing at an entry brings its bars forward; choosing it takes them out, which rescales
@@ -22,6 +22,13 @@
 		hidden?: string[];
 	} = $props();
 
+	const colours = $derived(seriesColours(dim, series));
+	const whole = $derived(series.reduce((sum, s) => sum + metricValue(s, metric), 0) || 1);
+	function shareText(s: GroupedSeries): string {
+		const share = metricValue(s, metric) / whole;
+		return share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`;
+	}
+
 	function toggle(key: string) {
 		const off = hidden.includes(key);
 		// the last one stays: an empty chart looks broken, not filtered
@@ -31,10 +38,10 @@
 </script>
 
 <div class="mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5">
-	<ul class="-ml-1.5 flex flex-wrap gap-x-1 gap-y-0.5" aria-label="Series in the chart">
-		{#each series as s, i (s.key)}
+	<ul class="-ml-2 flex flex-wrap gap-x-1 gap-y-0.5" aria-label="Series in the chart">
+		{#each series as s (s.key)}
 			{@const off = hidden.includes(s.key)}
-			{@const color = colorForSeries(dim, s.key, i)}
+			{@const color = colours.get(s.key) ?? OTHERS_COLOR}
 			<li class="min-w-0">
 				<button
 					type="button"
@@ -44,19 +51,21 @@
 					onpointerleave={() => onhighlight(null)}
 					onfocus={() => onhighlight(off ? null : s.key)}
 					onblur={() => onhighlight(null)}
-					class="flex min-h-7 max-w-full items-center gap-2 rounded-md px-1.5 hover:bg-muted pointer-coarse:min-h-11"
+					class="flex min-h-8 max-w-full items-center gap-2 rounded-lg px-2 hover:bg-muted/60 pointer-coarse:min-h-11"
 				>
 					<span
-						class="size-2.5 shrink-0 rounded-[3px] border-2"
+						class="size-3 shrink-0 rounded-[4px] border-2"
 						style:background-color={off ? 'transparent' : color}
 						style:border-color={color}
 						aria-hidden="true"
 					></span>
-					<span class="min-w-0 truncate {off ? 'text-muted-foreground line-through' : ''}">
+					<span
+						class="min-w-0 truncate font-medium {off ? 'text-muted-foreground line-through' : ''}"
+					>
 						{valueLabel(dim, s.key, s.label)}
 					</span>
 					<span class="text-muted-foreground tabular-nums">
-						{formatMetric(metricValue(s, metric), metric)}
+						{shareText(s)}
 					</span>
 				</button>
 			</li>

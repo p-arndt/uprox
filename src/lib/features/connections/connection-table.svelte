@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
 	import Count from '$lib/components/data/count.svelte';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import type { Column } from '$lib/components/data/data-table';
@@ -60,8 +61,13 @@
 </script>
 
 {#snippet name(c: ConnectionRow)}
-	<span class="font-medium break-words">{c.label}</span>
-	<span class="block font-mono text-xs break-all text-muted-foreground">{c.slug}</span>
+	<span class="flex min-w-0 items-center gap-2.5">
+		<ModelMark model={c.provider} class="size-7" />
+		<span class="min-w-0">
+			<span class="block font-medium break-words">{c.label}</span>
+			<span class="block font-mono text-xs break-all text-muted-foreground">{c.slug}</span>
+		</span>
+	</span>
 {/snippet}
 {#snippet address(c: ConnectionRow)}
 	{#if c.baseUrl}

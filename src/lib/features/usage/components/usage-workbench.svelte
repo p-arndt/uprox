@@ -14,7 +14,6 @@
 	import type { RequestFilter } from '$lib/request-view';
 	import UsageChartSection from './usage-chart-section.svelte';
 	import UsageEmpty from './usage-empty.svelte';
-	import UsageHeadline from './usage-headline.svelte';
 	import UsagePanels from './usage-panels.svelte';
 	import UsageStreamedPanel from './usage-streamed-panel.svelte';
 	import UsageToolbar from './usage-toolbar.svelte';
@@ -90,13 +89,12 @@
 		style:--shell-top="calc(var(--usage-top) + {toolbarHeight}px)"
 	>
 		{#if hasTraffic}
-			<UsageHeadline
+			<UsageChartSection
 				totals={analysis.totals}
 				prevTotals={prevTotals.current?.value ?? null}
 				{comparison}
 				{comparedWith}
-			/>
-			<UsageChartSection
+				period={view.rangeLabel}
 				grouped={analysis.grouped}
 				groupBy={analysis.groupBy}
 				bucket={analysis.bucket}

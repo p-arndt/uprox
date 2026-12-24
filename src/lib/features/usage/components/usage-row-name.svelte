@@ -27,9 +27,14 @@
 
 {#if href}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
-	<a {href} class="truncate font-medium underline-offset-4 hover:underline" title={name}>{name}</a>
+	<a {href} class="min-w-0 truncate font-medium underline-offset-4 hover:underline" title={name}
+		>{name}</a
+	>
 {:else}
-	<span class="truncate font-medium {dim === 'model' && real ? 'font-mono' : ''}" title={name}>
+	<span
+		class="min-w-0 truncate font-medium {dim === 'model' && real ? 'font-mono' : ''}"
+		title={name}
+	>
 		{name}
 	</span>
 {/if}

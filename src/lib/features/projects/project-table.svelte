@@ -2,6 +2,8 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { projectColours } from '$lib/components/brand/project-colours';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import Count from '$lib/components/data/count.svelte';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import type { Column } from '$lib/components/data/data-table';
@@ -42,6 +44,7 @@
 			.map(([value, label]) => ({ value, label }))
 			.sort((a, b) => a.label.localeCompare(b.label))
 	);
+	const colours = $derived(projectColours(projects.map((p) => p.name)));
 	const filtered = $derived(q.trim() !== '' || team !== '');
 
 	function apply(change: { q?: string; team?: string }) {
@@ -86,18 +89,25 @@
 </script>
 
 {#snippet nameCell(p: ProjectRow)}
-	<a
-		href={resolve('/app/projects/[id]', { id: p.id })}
-		class="font-medium break-words underline-offset-4 hover:underline">{p.name}</a
-	>
-	{#if p.description}
-		<span class="line-clamp-1 text-xs text-muted-foreground">{p.description}</span>
-	{/if}
+	<div class="flex min-w-0 items-center gap-3.5">
+		<ProjectMark name={p.name} colour={colours.get(p.name)} class="size-10" />
+		<div class="min-w-0">
+			<a
+				href={resolve('/app/projects/[id]', { id: p.id })}
+				class="text-base font-medium break-words underline-offset-4 hover:underline">{p.name}</a
+			>
+			{#if p.description}
+				<span class="line-clamp-1 text-muted-foreground">{p.description}</span>
+			{/if}
+		</div>
+	</div>
 {/snippet}
 {#snippet teamCell(p: ProjectRow)}{p.teamName}{/snippet}
 {#snippet tokensCell(p: ProjectRow)}<Count value={p.activeTokens} />{/snippet}
 {#snippet requestsCell(p: ProjectRow)}<Count value={p.requests} />{/snippet}
-{#snippet spendCell(p: ProjectRow)}<Money value={p.spendUsd} digits={2} />{/snippet}
+{#snippet spendCell(p: ProjectRow)}
+	<span class="text-lg font-semibold tracking-tight"><Money value={p.spendUsd} digits={2} /></span>
+{/snippet}
 {#snippet budgetCell(p: ProjectRow)}
 	{#if p.budget}
 		<UsageBar

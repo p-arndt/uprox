@@ -13,7 +13,7 @@
 
 <svelte:head><title>Usage · uprox</title></svelte:head>
 
-<PageShell width="wide">
+<PageShell>
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-4">
 		<PageHeader title="Usage">
 			{#snippet action()}

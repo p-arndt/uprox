@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import Count from '$lib/components/data/count.svelte';
 	import DefinitionList from '$lib/components/data/definition-list.svelte';
 	import Definition from '$lib/components/data/definition.svelte';
@@ -32,7 +34,12 @@
 		<Definition term="Requested model">
 			<span class="font-mono">{entry.requestedModel ?? '—'}</span>
 		</Definition>
-		<Definition term="Sent as"><span class="font-mono">{entry.model ?? '—'}</span></Definition>
+		<Definition term="Sent as">
+			<span class="flex min-w-0 items-center gap-2.5">
+				{#if entry.model}<ModelMark model={entry.model} class="size-5 rounded-md" />{/if}
+				<span class="font-mono">{entry.model ?? '—'}</span>
+			</span>
+		</Definition>
 		<Definition term="Connection">
 			{#if !entry.connectionId}
 				None chosen
@@ -56,7 +63,16 @@
 			<Definition term="Team">{entry.teamName ?? 'Deleted team'}</Definition>
 		{/if}
 		{#if page.data.showProjects}
-			<Definition term="Project">{entry.projectName ?? 'Deleted project'}</Definition>
+			<Definition term="Project">
+				{#if entry.projectName}
+					<span class="flex min-w-0 items-center gap-2.5">
+						<ProjectMark name={entry.projectName} class="size-5" />
+						<span>{entry.projectName}</span>
+					</span>
+				{:else}
+					Deleted project
+				{/if}
+			</Definition>
 		{/if}
 		<Definition term="Token">
 			{#if entry.tokenName}

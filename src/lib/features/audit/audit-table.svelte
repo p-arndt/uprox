@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PersonMark from '$lib/components/brand/person-mark.svelte';
 	import type { Column } from '$lib/components/data/data-table';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
@@ -9,7 +10,7 @@
 	// Stacked, the sentence leads and needs no caption; the time goes below it.
 	const columns: Column<AuditItem>[] = [
 		{ key: 'time', label: 'Time', cell: time, class: 'w-28 rows:w-auto rows:order-1' },
-		{ key: 'who', label: 'Who', cell: who, class: 'w-52 rows:w-auto rows:order-3' },
+		{ key: 'who', label: 'Who', cell: who, class: 'w-64 rows:w-auto rows:order-3' },
 		{
 			key: 'what',
 			label: 'What',
@@ -24,7 +25,12 @@
 {#snippet time(row: AuditItem)}
 	<span class="text-muted-foreground"><RelativeTime value={row.createdAt} /></span>
 {/snippet}
-{#snippet who(row: AuditItem)}<span class="wrap-anywhere">{row.actor ?? 'uprox'}</span>{/snippet}
+{#snippet who(row: AuditItem)}
+	<span class="flex min-w-0 items-center gap-2.5">
+		<PersonMark name={row.actor ?? 'uprox'} class="size-7 text-xs" />
+		<span class="wrap-anywhere">{row.actor ?? 'uprox'}</span>
+	</span>
+{/snippet}
 {#snippet what({ what, href }: AuditItem)}
 	{what.before}
 	{#if what.name && href}
@@ -46,4 +52,4 @@
 	<span class="wrap-anywhere tabular-nums">{row.ip ?? '–'}</span>
 {/snippet}
 
-<DataTable caption="Changes" {columns} rows={items} rowKey={(r) => r.id} {loading} />
+<DataTable caption="Changes" {columns} rows={items} rowKey={(r) => r.id} {loading} tall />

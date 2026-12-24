@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
 	import UsageBar from '$lib/components/data/usage-bar.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -21,7 +22,7 @@
 		threshold?: number;
 	} = $props();
 
-	const SHOWN = 5;
+	const SHOWN = 6;
 	const rows = $derived(budgetRows(statuses).sort((a, b) => b.fraction - a.fraction));
 	const nameOf = (row: BudgetRow) =>
 		`${levelName(row.scope, row.name, page.data.showTeams !== false)}, ${row.window}`;
@@ -31,36 +32,28 @@
 
 {#if rows.length}
 	<section aria-labelledby={id}>
-		<h2 {id} class="text-base font-semibold">Budgets</h2>
+		<h2 {id} class="text-lg font-semibold tracking-tight">Budgets</h2>
 		<p class="mt-1 text-muted-foreground">
 			Spend in the current UTC day or month, whatever range is selected.
+			{#if rows.some((row) => row.window === 'monthly')}
+				Monthly budgets reset <RelativeTime value={budgetReset('monthly')} />.
+			{/if}
 		</p>
-		<ul class="mt-3">
+		<ul class="mt-4 grid gap-x-14 gap-y-6 lg:grid-cols-2">
 			{#each all ? rows : rows.slice(0, SHOWN) as row (row.key)}
-				<li
-					class="grid items-center gap-x-8 gap-y-1 border-b py-2.5 first:border-t sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_10rem]"
-				>
-					<span class="min-w-0 truncate font-medium" title={nameOf(row)}>{nameOf(row)}</span>
+				<li class="flex min-w-0 items-center gap-3.5">
+					{#if row.scope === 'project'}<ProjectMark name={row.name} class="size-10" />{/if}
 					<UsageBar
-						compact
 						label={nameOf(row)}
 						used={row.spentUsd}
 						limit={row.budgetUsd}
 						warnAt={threshold}
 					/>
-					<span class="text-xs text-muted-foreground sm:text-right">
-						{#if row.fraction >= 1}
-							<span class="text-alarm">Used up,</span> resets
-						{:else}
-							Resets
-						{/if}
-						<RelativeTime value={budgetReset(row.window)} />
-					</span>
 				</li>
 			{/each}
 		</ul>
 		{#if rows.length > SHOWN}
-			<Button variant="ghost" size="sm" class="mt-2 -ml-3" onclick={() => (all = !all)}>
+			<Button variant="ghost" size="sm" class="mt-4 -ml-3" onclick={() => (all = !all)}>
 				{all ? 'Show fewer' : `Show all ${rows.length} budgets`}
 			</Button>
 		{/if}

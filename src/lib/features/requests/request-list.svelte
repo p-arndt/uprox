@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ModelMark from '$lib/components/brand/model-mark.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
 	import StatusMark from '$lib/components/data/status-mark.svelte';
 	import { formatCount, formatDuration } from '$lib/format';
@@ -139,14 +140,25 @@
 						<StatusMark status={mark.status} label={mark.label} />
 					</td>
 					<td role="cell" class="{CELL} max-w-0 min-w-44 rows:order-1 rows:max-w-none">
-						<span class="block truncate font-mono" title={entry.requestedModel}>
-							{entry.requestedModel ?? entry.model ?? '—'}
-						</span>
-						{#if sentAs}
-							<span class="block truncate font-mono text-xs text-muted-foreground" title={sentAs}>
-								→ {sentAs}
+						<span class="flex min-w-0 items-start gap-2.5">
+							<ModelMark
+								model={entry.model ?? entry.requestedModel ?? entry.provider}
+								class="size-5 rounded-md"
+							/>
+							<span class="block min-w-0 flex-1">
+								<span class="block truncate font-mono" title={entry.requestedModel}>
+									{entry.requestedModel ?? entry.model ?? '—'}
+								</span>
+								{#if sentAs}
+									<span
+										class="block truncate font-mono text-xs text-muted-foreground"
+										title={sentAs}
+									>
+										→ {sentAs}
+									</span>
+								{/if}
 							</span>
-						{/if}
+						</span>
 					</td>
 					{#if !hideToken}
 						<td role="cell" class="{CELL} max-w-0 min-w-36 rows:hidden">

@@ -10,9 +10,9 @@
 <svelte:head><title>Settings · uprox</title></svelte:head>
 
 <!-- the first section sits right under the navigation's own rule -->
-<div class="flex flex-col gap-10 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+<div class="flex flex-col gap-12 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
 	{#if data.organization}
-		<Section title="Organization limits" description="These apply to every request.">
+		<Section title="Organization limits" description="These apply to every request." split>
 			<LimitsEditor
 				level="organization"
 				limits={data.organization.limits}
@@ -22,10 +22,10 @@
 		</Section>
 	{/if}
 	{#if data.switches}
-		<Section title="Budget alerts">
+		<Section title="Budget alerts" split>
 			<BudgetAlertsForm settings={data.switches} mailConfigured={data.mailConfigured} />
 		</Section>
-		<Section title="Security">
+		<Section title="Security" split>
 			<SecurityForm settings={data.switches} ssoName={data.ssoName} />
 		</Section>
 	{/if}

@@ -99,18 +99,21 @@ Shown while no visible request exists. It replaces the whole page. Title "Send y
 
 ### 3.2 Normal page
 
-1. **Header:** "Overview", range "This month (UTC)" as text, primary action.
-2. **Needs attention:** only rows that apply, worst first, at most 5, then "{n} more". Nothing is shown when nothing applies.
+1. **Header:** "Overview", the ranges 7d, 30d (default) and 90d as links (`range`), primary action.
+2. **Needs attention:** only rows that apply, worst first, at most 5, then "{n} more", on one washed strip under the title. Nothing is shown when nothing applies.
    - Budget at or over 100%: "{Level} {name} has used its {daily or monthly} budget: {spent} of {limit}. Requests are refused until {reset}." Link "Change limit" (`limits.write`) or "View".
    - Budget over the alert threshold: "… has used {pct} of its {window} budget." Same link.
    - Last hour, at least 5 requests and 20% failed or refused: "{n} of {m} requests failed or were refused in the last hour." Link to Requests with `range=1h` and the more frequent of the two statuses.
    - Unpriced traffic (`prices.write`): "{n} requests have no price, so they don't count towards budgets." Link "Set prices".
    - Token expiring within 7 days that was used in the last 7: "Token {name} expires in {n} days." Link to the token.
-3. **Spend this month:** one large figure, "{±pct} against the same days last month", and a daily bar chart for the month. Beside it as plain text figures: Requests, Failed, Refused. Failed and Refused link to Requests.
-4. **Two tables side by side, stacked on mobile:** "Top models" (Model, Requests, Spend) and "Top projects" (Project, Requests, Spend), 5 rows each by spend. With one project the second is "Top tokens".
-5. **Latest requests:** 5 rows of the compact request list, link "All requests".
+3. **Figures:** Spend, Requests and Failed (failed or refused), each with its change against the equally long period before. They are the switch of the chart: the chosen one is large and underlined. The line above names the period, or the day and the model or project the figures are limited to. Beside them the monthly budget of the organization: "{spent} of {limit}, {left} left"; without one, or without the right to see it, the spend of the month.
+4. **Bars** over time, split by model or project ("Split by"), 6-hour buckets for 7 days, else days, in UTC. Below them a legend with the share of each part. Pointing at a day shows its figures; arrow keys do the same, Escape ends it.
+5. **Two lists side by side, stacked on mobile:** Models and Projects by the chosen figure, 8 rows each, the rest as "Others". With one project the second is Tokens.
+6. **Latest requests:** 7 rows, link "All requests".
 
-Loading: figures and tables stream separately. Mobile: the order stays 2, 3, 5, 4.
+**Choosing:** a click on a list row or legend entry limits everything to it: figures, bars, the other list and the latest requests. Its own list stays complete, so the choice can be changed. "Showing only {name}" removes it; the name in the line above the figures links to its page. Pointing only lights up bars. Nothing on the page may move vertically by pointing or switching.
+
+Loading: figures and latest requests stream separately.
 
 ## 4. Requests — /app/requests
 
@@ -250,7 +253,7 @@ Question: how is this app doing, and who can use it? Primary action: "New token"
 Question: how is the organization divided? Primary action: "New team" (`teams.write`). The list exists only while `showTeams`; before that the route redirects to Projects.
 
 - **First extra team:** button "Add team" on Projects (`teams.write`). Dialog "Add a team": "Teams have their own projects, limits and members. Your current projects stay together in {current name}." Fields "Name of your current team" (prefilled) and "Name of the new team". Button "Create team". Success opens Teams with the toast "{name} created. Teams are in the navigation from here on."
-- **Columns:** Name, Projects, Requests this month, Spend this month, Monthly budget. Default sort: name.
+- **Columns:** Name (second line its projects), Projects, Requests this month, Spend this month (with a bar cut by project, as long as the team's spend is beside the others), Monthly budget. Default sort: name.
 - **Detail header:** name, Created. Menu: "Rename…", "Delete…". **Tabs:** "Projects" (default, table of 6.1 with "New project"), "Usage" (workbench without the team dimension), "Limits" (only when `limits` is not null), "Access".
 - **Only single projects visible:** the page shows those projects and "You see the projects you have access to." No budget, no limits.
 - **Delete:** with projects left the item opens "Move or delete the {n} projects of {name} first." with "Show projects". Otherwise "Delete {name}?" / "People lose the roles they hold on this team." / "Delete team". With two teams left, add: "Only {other} remains, so teams disappear from the console."
@@ -279,7 +282,7 @@ Used on Settings (organization), team, project, token, and in the "New…" dialo
 | Response cache      | "Not set here", "Off", or "Keep answers for" with seconds          | "Repeats an identical answer for free. The nearest level wins."                                           |
 
 - **Budgets and prices:** under the budgets, always: "Only requests with a known price count." When unpriced requests exist: "{n} requests this month have no price and are not counted." with "Set prices".
-- **Spend so far** stands beside a saved budget: "$12.40 used". When the spend is known, entering a budget below it: "{spent} is already used, so requests are refused right after saving."
+- **Spend so far** stands under a saved budget as a bar: "$12.40 of $50". When the spend is known, entering a budget below it: "{spent} is already used, so requests are refused right after saving."
 - **Empty lists:** "Only these" without an entry shows "Nothing is allowed. Every request is refused." and the save asks "Refuse all requests of {name}?" with "Save anyway". A stored empty list shows the same sentence in the error colour; it can happen when the last allowed connection was deleted. **Unknown models:** a pattern that matches no model of `gatewayModels()` gets "No connected model matches this name." It is a hint, not an error. No hint while the gateway is down. **Aliases:** hint under Allowed models when aliases exist: "An alias passes if its own name or its target is allowed."
 - **Errors:** those of `limits.ts`, under the field. "0" as a budget: "Enter at least $0.01, or leave it empty for no limit here."
 
@@ -307,7 +310,7 @@ Question: who has access, and to what? Primary action: "Invite member".
 - **Filters:** search over name and email (`q`), Role (`role`), "Without access" (`access=none`).
 - **Columns:** Name (link, "(you)" for oneself; second line email), Access (one line per role: "Admin, whole organization"; "Developer, project Search"; at most 3, then "+{n}"; without any: "No access"), Joined. With one project and one team the line is just the role. Default sort: name.
 - **Open invitations** below, only if there are any: Email, Role, Where, Expires, "Copy link", "Withdraw…". Confirm: "Withdraw the invitation for {email}?" / "The link stops working." / "Withdraw invitation".
-- **What the roles may do:** collapsed section with the abilities of 8.3 for each role.
+- **What the roles may do:** collapsed table, the abilities of 8.3 by role, weakest role first.
 
 ### 8.2 Invite
 
@@ -324,10 +327,10 @@ Question: what can this person do? Primary action: "Add role".
 
 1. **Header:** name, email, Joined. Menu: "Remove from uprox…" (`members.write` on the organization, not oneself).
 2. **Roles:** table Role (select when `editable`), Where, "Remove". "Add role" opens Role and Where. One role per place: choosing a place that has one says "Replaces {role} there."
-3. **What this adds up to:** one row per ability, computed with `can()` from the bindings. Columns: Ability, Where ("Everywhere", "Team Core, project Search", or "No"), Through (the role that grants it).
+3. **What this adds up to:** the abilities, computed with `can()` from the bindings and grouped by where they apply and the role that grants them: "Everywhere through Admin", "Team Core, project Search through Developer", and last "Not allowed".
 
 - **Abilities and their permission:** "See usage and costs" (`usage.read`), "See requests" (`requests.read`), "See tokens" (`tokens.read`), "Create and change own tokens" (`tokens.write.own`), "Change everyone's tokens" (`tokens.write.any`), "Manage projects" (`projects.write`), "Set limits" (`limits.write`), "Manage members" (`members.write`), "Manage connections and aliases" (`connections.write`), "Set model prices" (`prices.write`), "Manage teams" (`teams.write`, only while `showTeams`), "Change settings" (`settings.write`).
-- A reader with `members.write` only on a team or project sees "You only see roles in {scopes}. This person may have more." above the table.
+- A reader with `members.write` only on a team or project sees "You only see roles in {scopes}. This person may have more." above the list.
 - **Changing a role** saves at once and confirms before Owner or Admin on the whole organization: "Make {name} {role}?" with what they gain. Changing one's own role: "You may lose access to this page." **Remove a role:** "Remove {role} on {where} from {name}?" If it is the last: "{name} keeps the account but can't see anything."
 - **Remove a person:** "Remove {name} from uprox?" / "The account and its roles are deleted. Tokens {name} created keep working." When there are active ones: "{n} active tokens" links to the filtered list. / "Remove member"
 - **Last owner:** the select and "Remove" are absent, with the text "The last owner can't be changed. Make someone else an owner first."
@@ -381,9 +384,9 @@ Question: which model names do we define ourselves, and what is behind them?
 Question: what drives our costs? No primary action; "Export CSV" is in the header. Needs `usage.read`. The logic of today's workbench stays (`loadUsageAnalysis`, `url.ts`, remembered window).
 
 1. **Toolbar,** sticky: Range (the presets and a custom range), Group by, "Add filter", active filters as chips, "Refresh". URL as today: `range, from, to, bucket, group, f, metric`, plus `chart` and `view`.
-2. **Figures** in one row, separated by rules: Spend, Requests, Failed and refused, Input tokens, Output tokens, "Saved by provider cache" (share of input). Each with its change against the previous window, exact dates in the tooltip. Neutral colour, because more spend is not an error.
-3. **Budgets** in view, only if any: one row per budget "Organization, monthly: $120 of $500", a bar, "resets in 8 days". Its period is its own, not the selected range, and the caption says so.
-4. **Chart:** by group with the metrics Spend, Requests, Tokens, drawn as stacked "Bars" (default), stacked "Area" or "Lines"; interval in the chart header; top groups plus "Others". Below it a visually hidden table with the same data.
+2. **Figures:** Spend, Requests and Tokens are the switch of the chart, as on the overview; pointing at the chart shows the figures of that point in time. Beside them, small: Failed and refused, Input tokens, Output tokens, Provider cache (share of input). Each with its change against the previous window, whose dates stand in the line above. Neutral colour, because more spend is not an error.
+3. **Budgets** in view, only if any: "Organization, monthly", "$120 of $500", a bar and the percentage, in two columns. The period is its own, not the selected range; the caption says so and when monthly budgets reset.
+4. **Chart:** by group with the chosen figure, "Show as" stacked "Bars" (default), stacked "Area" or "Lines"; the interval on the right; top groups plus "Others". The legend shows shares. Below it a visually hidden table with the same data.
 5. **Tabs** (`view`): "Breakdown" (default; Name, Spend, Share, Requests, Input, Output, Cost per request, sorted by spend), "Peak hours" (weekdays by hours as a heat map of the chart's metric; busiest hour, weekday and time of day, weekend share, most requests in a minute; the only place that uses the reader's time zone instead of UTC, and it says so), "Speed and errors" (response time, time to first byte, output speed, shares of failed and refused requests, uprox cache hits; response time over time; failed and refused by status), "Changes", "Composition" as ranked bars instead of rings, "Model efficiency" (cost per request and per 1K tokens, output ratio, cache share, median and 95th percentile duration), "Token types".
 
 - Dimensions that have only one value are not offered. Names link to their detail page, "Show requests" opens the Requests page with the matching filter.
@@ -396,7 +399,7 @@ Question: what applies to everyone? Two sub-pages: "General" and "Audit log". So
 
 ### 11.1 General
 
-One column with sections, each with its own form and "Save". No global save button.
+Sections with the title on the left and one row per setting on the right, each section with its own form and "Save", which is disabled until something changes. No global save button.
 
 - **Organization limits** (`limits.write`): the editor of 7.
 - **Budget alerts** (`settings.write`): switch "Email when a budget runs low". "First email at {80} % of a budget. A second one follows when it is used up." Field "Also send to (optional)". Text "Owners and admins always get it." Without mail set up the switch stays usable, with "No mail server is configured, so no email is sent. Set the SMTP variables in the environment."

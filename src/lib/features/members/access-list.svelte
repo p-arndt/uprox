@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import PersonMark from '$lib/components/brand/person-mark.svelte';
 	import type { Column } from '$lib/components/data/data-table';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import RowMenu from '$lib/components/data/row-menu.svelte';
@@ -58,12 +59,17 @@
 </script>
 
 {#snippet person({ member }: AccessRow)}
-	<a
-		href={resolve('/app/members/[id]', { id: member.userId })}
-		class="font-medium break-words underline-offset-4 hover:underline"
-		>{member.name}{member.userId === userId ? ' (you)' : ''}</a
-	>
-	<span class="block text-xs break-all text-muted-foreground">{member.email}</span>
+	<div class="flex min-w-0 items-center gap-3.5">
+		<PersonMark name={member.name} />
+		<div class="min-w-0">
+			<a
+				href={resolve('/app/members/[id]', { id: member.userId })}
+				class="text-base font-medium break-words underline-offset-4 hover:underline"
+				>{member.name}{member.userId === userId ? ' (you)' : ''}</a
+			>
+			<span class="block break-all text-muted-foreground">{member.email}</span>
+		</div>
+	</div>
 {/snippet}
 
 {#snippet role({ member, binding, here }: AccessRow)}

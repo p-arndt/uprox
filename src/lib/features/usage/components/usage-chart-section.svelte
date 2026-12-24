@@ -1,4 +1,5 @@
 <script lang="ts">
+	import QuietChoice from '$lib/components/form/quiet-choice.svelte';
 	import SelectField from '$lib/components/form/select-field.svelte';
 	import { CHART_TYPES, type ChartType } from '$lib/features/usage/chart-type';
 	import {
@@ -6,14 +7,20 @@
 		isDerivedDimension,
 		type UsageDimension
 	} from '$lib/features/usage/group';
-	import type { UsageMetric } from '$lib/features/usage/metric';
+	import { metricValue, type UsageMetric } from '$lib/features/usage/metric';
 	import { BUCKET_OPTIONS } from '$lib/features/usage/range';
-	import type { GroupedSeriesResult } from '$lib/features/usage/types';
-	import SegmentedControl from './segmented-control.svelte';
+	import { bucketLabel } from '$lib/features/usage/chart-math';
+	import type { GroupedSeriesResult, UsageTotals } from '$lib/features/usage/types';
+	import UsageHeadline from './usage-headline.svelte';
 	import UsageChart from './usage-chart.svelte';
 	import UsageLegend from './usage-legend.svelte';
 
 	let {
+		totals,
+		prevTotals,
+		comparison,
+		comparedWith,
+		period,
 		grouped,
 		groupBy,
 		bucket,
@@ -23,6 +30,11 @@
 		chart,
 		onChart
 	}: {
+		totals: UsageTotals;
+		prevTotals: UsageTotals | null;
+		comparison: 'pending' | 'ready' | 'failed';
+		comparedWith: string;
+		period: string;
 		grouped: GroupedSeriesResult;
 		groupBy: UsageDimension;
 		bucket: string;
@@ -61,22 +73,43 @@
 		return [];
 	});
 	const id = $props.id();
+
+	let active = $state<number | null>(null);
+	const point = $derived.by(() => {
+		const bucket = active === null ? undefined : grouped.buckets[active];
+		if (active === null || bucket === undefined) return null;
+		const at = active;
+		const sum = (of: UsageMetric) =>
+			grouped.series.reduce((all, s) => all + metricValue(s.points[at], of), 0);
+		return {
+			label: bucketLabel(bucket, grouped.unit),
+			values: { cost: sum('cost'), requests: sum('requests'), tokens: sum('tokens') }
+		};
+	});
 </script>
 
 <section aria-labelledby={id}>
-	<div class="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-		<h2 {id} class="text-base font-semibold">{title}</h2>
-		<div class="flex flex-wrap items-center gap-2">
-			<SegmentedControl label="Metric" value={metric} options={metrics} onchange={onMetric} />
-			<SegmentedControl label="Chart type" value={chart} options={CHART_TYPES} onchange={onChart} />
-			<SelectField
-				aria-label="Interval"
-				value={bucket}
-				options={BUCKETS}
-				onValueChange={onBucket}
-				class="w-32"
-			/>
-		</div>
+	<h2 {id} class="sr-only">{title}</h2>
+	<UsageHeadline
+		{totals}
+		{prevTotals}
+		{comparison}
+		{comparedWith}
+		{period}
+		{metric}
+		metrics={metrics.map((m) => m.value)}
+		{onMetric}
+		{point}
+	/>
+	<div class="mt-8 mb-5 flex items-center justify-between gap-3">
+		<QuietChoice label="Show as" value={chart} options={CHART_TYPES} onchange={onChart} />
+		<SelectField
+			aria-label="Interval"
+			value={bucket}
+			options={BUCKETS}
+			onValueChange={onBucket}
+			class="w-32 min-w-0"
+		/>
 	</div>
 	<UsageChart
 		label={title}
@@ -88,6 +121,7 @@
 		type={chart}
 		{highlighted}
 		{hidden}
+		bind:active
 	/>
 	{#if grouped.series.length > 1}
 		<UsageLegend

@@ -5,6 +5,8 @@ export interface TeamRow {
 	id: string;
 	name: string;
 	projects: number;
+	/** the projects behind the figures, highest spend first */
+	split: { name: string; spend: number }[];
 	/** null without the right to read usage there */
 	requests: number | null;
 	spend: number | null;

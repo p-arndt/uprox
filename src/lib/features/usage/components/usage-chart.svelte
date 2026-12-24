@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { colorForSeries } from '$lib/features/usage/colors';
+	import { OTHERS_COLOR, seriesColours } from '$lib/features/usage/colors';
 	import { valueMatrix } from '$lib/features/usage/chart-math';
 	import type { ChartType } from '$lib/features/usage/chart-type';
 	import { valueLabel, type UsageDimension } from '$lib/features/usage/group';
@@ -17,7 +17,8 @@
 		metric,
 		type,
 		highlighted = null,
-		hidden = []
+		hidden = [],
+		active = $bindable(null)
 	}: {
 		/** what is drawn, e.g. "Spend per day by model" */
 		label: string;
@@ -32,16 +33,19 @@
 		highlighted?: string | null;
 		/** keys left out of the chart and the scale */
 		hidden?: string[];
+		/** the bucket pointed at */
+		active?: number | null;
 	} = $props();
 
 	const values = $derived(valueMatrix(series, buckets.length, metric));
+	const colours = $derived(seriesColours(dim, series));
 	// A series keeps the rank of the full list: hiding one must not repaint the others.
 	const drawn = $derived(
 		series
 			.map((s, rank) => ({
 				key: s.key,
 				label: valueLabel(dim, s.key, s.label),
-				color: colorForSeries(dim, s.key, rank),
+				color: colours.get(s.key) ?? OTHERS_COLOR,
 				values: values[rank] ?? []
 			}))
 			.filter((s) => !hidden.includes(s.key))
@@ -56,5 +60,6 @@
 	figure={metric}
 	{type}
 	{highlighted}
+	bind:active
 	emptyText="No {metric === 'cost' ? 'spend' : metric} in this range."
 />

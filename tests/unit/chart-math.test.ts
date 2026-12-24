@@ -12,7 +12,6 @@ import {
 	segmentHeights,
 	stackEdges,
 	tickEvery,
-	topSegmentIndex,
 	valueMatrix
 } from '$lib/features/usage/chart-math';
 
@@ -85,8 +84,12 @@ describe('axisScale', () => {
 	});
 
 	it('never puts a fraction on an axis that counts', () => {
-		expect(axisScale([9], 'requests').ticks).toEqual([12, 9, 6, 3, 0]);
-		expect(axisScale([1], 'requests').ticks).toEqual([4, 3, 2, 1, 0]);
+		expect(axisScale([9], 'requests').ticks).toEqual([9, 6, 3, 0]);
+		expect(axisScale([1], 'requests').ticks).toEqual([1, 0]);
+	});
+
+	it('leaves little room above the data', () => {
+		expect(axisScale([21], 'cost').ticks).toEqual([25, 20, 15, 10, 5, 0]);
 	});
 
 	it('still produces a usable axis when everything is zero', () => {
@@ -94,7 +97,7 @@ describe('axisScale', () => {
 	});
 });
 
-describe('segmentHeights / topSegmentIndex', () => {
+describe('segmentHeights', () => {
 	const values = [
 		[2, 0],
 		[2, 4]
@@ -105,15 +108,6 @@ describe('segmentHeights / topSegmentIndex', () => {
 			[25, 0],
 			[25, 50]
 		]);
-	});
-
-	it('finds the topmost non-empty segment', () => {
-		const h = [
-			[10, 5],
-			[0, 0]
-		];
-		expect(topSegmentIndex(h, 0)).toBe(0);
-		expect(topSegmentIndex([[0], [0]], 0)).toBe(-1);
 	});
 });
 

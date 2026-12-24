@@ -1,6 +1,5 @@
 /** The data of the overview page once there is traffic. */
-import { budgetWarnings, type BudgetWarning } from '$lib/features/budget/budget';
-import { NULL_VALUE, type UsageDimension } from '$lib/features/usage/group';
+import { budgetWarnings, startOfUtcMonth, type BudgetWarning } from '$lib/features/budget/budget';
 import type { Streamed } from '$lib/features/usage/types';
 import type { Scope } from '$lib/permissions';
 import type { Access } from '$lib/server/access';
@@ -11,64 +10,52 @@ import { listRequestPage } from '$lib/server/request-queries';
 import { getSettings } from '$lib/server/settings';
 import { listTokens, type TokenView } from '$lib/server/tokens';
 import { streamed } from '$lib/server/usage-analysis';
-import { orgUsageByDimension } from '$lib/server/usage-queries/by-dimension';
-import { orgUsageSeries } from '$lib/server/usage-queries/series';
+import { overviewUsage } from '$lib/server/usage-queries/overview-cells';
 import { orgUsageTotals } from '$lib/server/usage-queries/totals';
 import type { Visibility } from '$lib/server/visibility';
 import { attentionRows, expiringTokens, type AttentionRow } from './attention';
-import { changePct, monthToDate } from './month';
+import type { OverviewRange, OverviewUsage, Second } from './usage-cells';
 
-const TOP = 5;
-const LATEST = 5;
+const LATEST = 7;
 const HOUR_MS = 3_600_000;
 
-export interface MonthFigures {
-	spendUsd: number;
-	/** percent against the same days last month */
-	change: number | null;
-	requests: number;
-	failed: number;
-	refused: number;
-	days: { bucket: string; costUsd: number }[];
+export interface MonthSpend {
+	spentUsd: number;
+	/** the monthly budget of the organization; null without one, or when the reader may not see it */
+	budgetUsd: number | null;
+	/** share of the budget from which it asks for attention */
+	warnAt: number;
 }
 
-export interface TopRow {
-	/** the model name, or the id of a project or token */
-	key: string;
-	label: string;
-	requests: number;
-	costUsd: number;
-}
-
-async function monthFigures(visibility: Visibility, now: Date): Promise<MonthFigures> {
-	const { current, previous } = monthToDate(now);
-	const [totals, before, series] = await Promise.all([
-		orgUsageTotals(visibility, current, { latency: false }),
-		orgUsageTotals(visibility, previous, { latency: false }),
-		orgUsageSeries(visibility, current, { unit: 'day' })
+/** A budget is measured with the counters the gateway enforces it with. */
+async function monthSpend(visibility: Visibility, now: Date): Promise<MonthSpend> {
+	const [[organization], settings] = await Promise.all([
+		budgetStatuses(visibility, { only: { scope: 'organization', id: 'organization' }, now }),
+		getSettings()
 	]);
-	return {
-		spendUsd: totals.costUsd,
-		change: changePct(totals.costUsd, before.costUsd),
-		requests: totals.requests,
-		failed: totals.errors,
-		refused: totals.denied,
-		days: series.points.map(({ bucket, costUsd }) => ({ bucket, costUsd }))
-	};
+	const warnAt = settings.budgetAlertThresholdPct / 100;
+	if (organization?.monthly) return { ...organization.monthly, warnAt };
+	const month = { key: 'this-month', start: startOfUtcMonth(now) } as const;
+	const { costUsd } = await orgUsageTotals(visibility, month, { latency: false });
+	return { spentUsd: costUsd, budgetUsd: null, warnAt };
 }
 
-async function topRows(
+export interface OverviewFigures {
+	usage: OverviewUsage;
+	month: MonthSpend;
+}
+
+async function figures(
 	visibility: Visibility,
-	dimension: UsageDimension,
+	range: OverviewRange,
+	second: Second,
 	now: Date
-): Promise<TopRow[]> {
-	const { current } = monthToDate(now);
-	// one more, because requests that never got a model or token are left out
-	const rows = await orgUsageByDimension(visibility, current, dimension, { limit: TOP + 1 });
-	return rows
-		.filter((r) => r.key !== NULL_VALUE)
-		.slice(0, TOP)
-		.map(({ key, label, requests, costUsd }) => ({ key, label, requests, costUsd }));
+): Promise<OverviewFigures> {
+	const [usage, month] = await Promise.all([
+		overviewUsage(visibility, range, second, now),
+		monthSpend(visibility, now)
+	]);
+	return { usage, month };
 }
 
 /** Whether the reader may change the limit behind a warning, on its real scope. */
@@ -123,13 +110,16 @@ async function attention(access: Access, showTeams: boolean, now: Date): Promise
 export async function loadOverview(
 	access: Access,
 	show: { showTeams: boolean; showProjects: boolean },
+	range: OverviewRange,
 	now = new Date()
 ) {
 	const usage = access.visibility('usage.read');
-	const second = show.showProjects ? ('project' as const) : ('token' as const);
-	const month = streamed<MonthFigures | null>(monthFigures(usage, now), null, 'overview month');
-	const models = streamed(topRows(usage, 'model', now), [], 'overview models');
-	const others = streamed(topRows(usage, second, now), [], 'overview projects');
+	const second: Second = show.showProjects ? 'project' : 'token';
+	const main = streamed<OverviewFigures | null>(
+		figures(usage, range, second, now),
+		null,
+		'overview figures'
+	);
 	const latest = streamed(
 		listRequestPage(access.visibility('requests.read'), {}, LATEST).then((p) => p.entries),
 		[],
@@ -140,5 +130,5 @@ export async function loadOverview(
 		[],
 		'overview attention'
 	);
-	return { attention: needsAttention, month, models, others, latest, second };
+	return { attention: needsAttention, figures: main, latest, second, range: range.key };
 }

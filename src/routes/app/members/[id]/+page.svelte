@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
+	import PersonMark from '$lib/components/brand/person-mark.svelte';
+	import ProjectMark from '$lib/components/brand/project-mark.svelte';
 	import type { Column } from '$lib/components/data/data-table';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
@@ -11,7 +13,7 @@
 	import PageShell from '$lib/components/layout/page-shell.svelte';
 	import Section from '$lib/components/layout/section.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import AbilityTable from '$lib/features/members/ability-table.svelte';
+	import AbilityList from '$lib/features/members/ability-list.svelte';
 	import AddRoleDialog from '$lib/features/members/add-role-dialog.svelte';
 	import { capitalize, placeName, placeValue } from '$lib/features/members/places';
 	import RemoveRoleDialog from '$lib/features/members/remove-role-dialog.svelte';
@@ -52,7 +54,10 @@
 <svelte:head><title>{member.name} · Members · uprox</title></svelte:head>
 
 {#snippet where(b: MemberBinding)}
-	<span class="font-medium break-words">
+	<span class="flex min-w-0 items-center gap-3 text-base font-medium break-words">
+		{#if b.scope.type === 'project' && b.scopeName}
+			<ProjectMark name={b.scopeName} class="size-7" />
+		{/if}
 		{capitalize(placeName(b.scope, b.scopeName, data.showTeams))}
 	</span>
 {/snippet}
@@ -66,6 +71,7 @@
 
 <PageShell>
 	<PageHeader title={member.name} back={{ href: resolve('/app/members'), label: 'Members' }}>
+		{#snippet mark()}<PersonMark name={member.name} class="size-12 text-lg" />{/snippet}
 		{#snippet meta()}
 			<span class="break-all">{member.email}</span>
 			<span>Joined <RelativeTime value={member.createdAt} /></span>
@@ -125,7 +131,7 @@
 				? undefined
 				: `You only see roles in ${data.places.map((p) => (p.label.toLowerCase().startsWith('whole') ? p.label : p.label.charAt(0).toLowerCase() + p.label.slice(1))).join(', ')}. This person may have more.`}
 		>
-			<AbilityTable bindings={member.bindings} roles={data.roles} showTeams={data.showTeams} />
+			<AbilityList bindings={member.bindings} roles={data.roles} showTeams={data.showTeams} />
 		</Section>
 	{/if}
 </PageShell>

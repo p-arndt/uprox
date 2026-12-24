@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import TeamMark from '$lib/components/brand/team-mark.svelte';
 	import RelativeTime from '$lib/components/data/relative-time.svelte';
 	import RowMenu, { type RowAction } from '$lib/components/data/row-menu.svelte';
 	import EmptyState from '$lib/components/layout/empty-state.svelte';
@@ -47,13 +48,14 @@
 	><title>{team.name} · {data.showTeams ? 'Teams' : 'Projects'} · uprox</title></svelte:head
 >
 
-<PageShell width={data.tab === 'usage' ? 'wide' : 'default'}>
+<PageShell>
 	<PageHeader
 		title={team.name}
 		back={data.showTeams
 			? { href: resolve('/app/teams'), label: 'Teams' }
 			: { href: resolve('/app/projects'), label: 'Projects' }}
 	>
+		{#snippet mark()}<TeamMark projects={data.projectNames} class="size-12" />{/snippet}
 		{#snippet meta()}<span>Created <RelativeTime value={team.createdAt} /></span>{/snippet}
 		{#snippet action()}
 			{#if data.projects?.create}

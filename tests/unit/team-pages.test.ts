@@ -6,6 +6,7 @@ const row = (name: string, spend: number | null): TeamRow => ({
 	id: name,
 	name,
 	projects: 1,
+	split: [],
 	requests: null,
 	spend,
 	budget: null

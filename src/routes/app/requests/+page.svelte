@@ -198,7 +198,7 @@
 	<Sheet.Title class="text-base font-semibold">{title}</Sheet.Title>
 {/snippet}
 
-<PageShell width="wide">
+<PageShell>
 	<PageHeader title="Requests">
 		{#snippet action()}
 			<div class="flex min-h-9 items-center gap-2.5 pr-2">

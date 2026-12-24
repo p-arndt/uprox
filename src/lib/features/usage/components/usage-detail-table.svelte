@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { projectColours } from '$lib/components/brand/project-colours';
 	import type { Column } from '$lib/components/data/data-table';
 	import DataTable from '$lib/components/data/data-table.svelte';
 	import RowMenu from '$lib/components/data/row-menu.svelte';
 	import { formatCost } from '$lib/features/requests/money';
-	import { colorForSeries } from '$lib/features/usage/colors';
+	import { OTHERS_COLOR } from '$lib/features/usage/colors';
 	import {
 		dimensionLabel,
 		isDerivedDimension,
@@ -14,11 +15,13 @@
 	import type { DimensionUsageRow } from '$lib/features/usage/types';
 	import { formatCount, formatPct, formatTokens, formatUsdRate } from '$lib/format';
 	import { createTableState } from '$lib/state/table.svelte';
+	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
 	let {
 		rows,
 		dim,
+		colours,
 		total,
 		rowLabel,
 		requestsHref,
@@ -27,6 +30,8 @@
 	}: {
 		rows: DimensionUsageRow[];
 		dim: UsageDimension;
+		/** the chart's colours by key, so a row is the colour it has in the chart */
+		colours: Map<string, string>;
 		/** spend of all traffic, so the shares are right past the last row */
 		total: number;
 		/** replaces the name and its link */
@@ -37,14 +42,14 @@
 		limit?: number;
 	} = $props();
 
-	// The rank is taken before sorting: a row keeps the colour it has in the chart.
-	type Ranked = DimensionUsageRow & { rank: number };
 	const share = (r: DimensionUsageRow) => (total > 0 ? r.costUsd / total : 0);
 	const perRequestCost = (r: DimensionUsageRow) => (r.requests > 0 ? r.costUsd / r.requests : 0);
-	const by = (of: (r: Ranked) => number) => (a: Ranked, b: Ranked) => of(a) - of(b);
+	const by =
+		(of: (r: DimensionUsageRow) => number) => (a: DimensionUsageRow, b: DimensionUsageRow) =>
+			of(a) - of(b);
 
-	const table = createTableState<Ranked>({
-		rows: () => rows.map((r, rank) => ({ ...r, rank })),
+	const table = createTableState<DimensionUsageRow>({
+		rows: () => rows,
 		sorters: {
 			name: (a, b) =>
 				valueLabel(dim, a.key, a.label).localeCompare(valueLabel(dim, b.key, b.label)),
@@ -61,7 +66,11 @@
 		dirFor: (key) => (key === 'name' ? 'asc' : 'desc')
 	});
 
-	const figure = (key: string, label: string, text: (r: Ranked) => string): Column<Ranked> => ({
+	const figure = (
+		key: string,
+		label: string,
+		text: (r: DimensionUsageRow) => string
+	): Column<DimensionUsageRow> => ({
 		key,
 		label,
 		text,
@@ -72,9 +81,9 @@
 	// One request has several token types, so nothing can be said per request for these.
 	const splitsRequests = $derived(isDerivedDimension(dim));
 	const hasRate = $derived(rows.some((r) => r.ratePerMtok != null));
-	const columns = $derived<Column<Ranked>[]>([
+	const columns = $derived<Column<DimensionUsageRow>[]>([
 		{ key: 'name', label: dimensionLabel(dim), cell: name, sortable: true },
-		figure('spend', 'Spend', (r) => formatCost(r.costUsd)),
+		{ key: 'spend', label: 'Spend', cell: spendCell, numeric: true, sortable: true },
 		{ key: 'share', label: 'Share', cell: shareCell, numeric: true, sortable: true },
 		...(splitsRequests ? [] : [figure('requests', 'Requests', (r) => formatCount(r.requests))]),
 		figure('input', 'Input', (r) => formatTokens(r.inputTokens)),
@@ -84,37 +93,43 @@
 			: [figure('perRequest', 'Cost per request', (r) => formatCost(perRequestCost(r)))]),
 		...(hasRate ? [figure('rate', 'Per 1M tokens', (r) => formatUsdRate(r.ratePerMtok))] : [])
 	]);
+	const largest = $derived(Math.max(...rows.map(share)) || 1);
 	const linked = $derived(rows.some((r) => requestsHref?.(r)));
+	const marks = $derived(projectColours(rows.map((r) => r.label)));
 </script>
 
-{#snippet name(row: Ranked)}
-	<span class="flex min-w-0 items-center gap-2.5">
-		<span
-			class="size-2.5 shrink-0 rounded-[3px]"
-			style:background-color={colorForSeries(dim, row.key, row.rank)}
-			aria-hidden="true"
-		></span>
-		<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+{#snippet name(row: DimensionUsageRow)}
+	<span class="flex min-w-0 items-center gap-3.5 text-base">
+		<UsageRowMark {dim} value={row.key} label={row.label} colour={marks.get(row.label)} large />
+		<span class="flex min-w-0 flex-col">
 			{#if rowLabel}
 				{@render rowLabel(row, dim)}
 			{:else}
 				<UsageRowName {dim} value={row.key} label={row.label} />
 			{/if}
 			{#if row.hint}
-				<span class="truncate text-xs text-muted-foreground">{row.hint}</span>
+				<span class="truncate text-sm text-muted-foreground">{row.hint}</span>
 			{/if}
 		</span>
 	</span>
 {/snippet}
-{#snippet shareCell(row: Ranked)}
+{#snippet spendCell(row: DimensionUsageRow)}
+	<span class="text-lg font-semibold tracking-tight">{formatCost(row.costUsd)}</span>
+{/snippet}
+<!-- The bar has the colour of the row in the chart, so the table explains it too. -->
+{#snippet shareCell(row: DimensionUsageRow)}
 	<span class="inline-flex items-center justify-end gap-2.5">
-		<span class="h-1.5 w-16 overflow-hidden rounded-full bg-border rows:hidden" aria-hidden="true">
-			<span class="block h-full rounded-full bg-primary" style:width="{share(row) * 100}%"></span>
+		<span class="h-1.5 w-20 overflow-hidden rounded-full bg-border rows:w-12" aria-hidden="true">
+			<span
+				class="block h-full rounded-full"
+				style:width="{(share(row) / largest) * 100}%"
+				style:background-color={colours.get(row.key) ?? OTHERS_COLOR}
+			></span>
 		</span>
 		<span class="w-12 rows:w-auto">{formatPct(share(row))}</span>
 	</span>
 {/snippet}
-{#snippet menu(row: Ranked)}
+{#snippet menu(row: DimensionUsageRow)}
 	{@const href = requestsHref?.(row)}
 	{#if href}
 		<RowMenu
@@ -129,6 +144,7 @@
 	{columns}
 	rows={table.visible}
 	rowKey={(r) => r.key}
+	tall
 	sort={{ key: table.sortKey, dir: table.sortDir }}
 	onSort={table.toggleSort}
 	actions={linked ? menu : undefined}

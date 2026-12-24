@@ -45,12 +45,3 @@ export function placeName(
 }
 
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** One line of the member list: "Admin, whole organization", or only the role. */
-export function roleLine(
-	binding: { roleName: string; scope: Pick<Scope, 'type'>; scopeName: string | null },
-	show: { showTeams: boolean; showProjects: boolean }
-): string {
-	if (!show.showTeams && !show.showProjects) return binding.roleName;
-	return `${binding.roleName}, ${placeName(binding.scope, binding.scopeName, show.showTeams)}`;
-}
