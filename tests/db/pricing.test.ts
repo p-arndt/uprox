@@ -10,8 +10,11 @@ import {
 	invalidatePriceCache,
 	seedDefaultModelPrices
 } from '$lib/server/pricing';
+import { createActor } from '../fixtures/traffic';
 import { loadRateCards, ratesFor } from '$lib/server/usage-queries/rate-cards';
 import { DEFAULT_MODEL_PRICES } from '$lib/server/providers';
+
+const actor = () => createActor(['prices.write']);
 
 const insertDefault = (model: string, input: number, output: number) =>
 	db.execute(sql`
@@ -28,7 +31,10 @@ describe('effective price map (real SQL)', () => {
 	it('layers custom rows over defaults and keys by lower-cased model', async () => {
 		await insertDefault('gpt-test', 1, 2);
 		await insertDefault('GPT-UPPER', 3, 4);
-		await createOrgModelPrice({ model: 'gpt-test', inputPerMtok: 10, outputPerMtok: 20 });
+		await createOrgModelPrice(
+			{ model: 'gpt-test', inputPerMtok: 10, outputPerMtok: 20 },
+			await actor()
+		);
 
 		const map = await getEffectivePriceMap();
 
@@ -49,11 +55,14 @@ describe('effective price map (real SQL)', () => {
 		await insertDefault('gpt-test', 1, 2);
 		expect((await estimateCost('gpt-test', 1_000_000, 0)).costUsd).toBe(1);
 
-		const row = await createOrgModelPrice({ model: 'gpt-test', inputPerMtok: 5, outputPerMtok: 2 });
+		const row = await createOrgModelPrice(
+			{ model: 'gpt-test', inputPerMtok: 5, outputPerMtok: 2 },
+			await actor()
+		);
 		expect((await estimateCost('gpt-test', 1_000_000, 0)).costUsd).toBe(5);
 		expect(ratesFor(await loadRateCards(), 'gpt-test', null)?.inputPerMtok).toBe(5);
 
-		await deleteOrgModelPrice(row!.id);
+		await deleteOrgModelPrice(row!.id, await actor());
 		expect(ratesFor(await loadRateCards(), 'gpt-test', null)?.inputPerMtok).toBe(1);
 	});
 });
@@ -96,7 +105,10 @@ describe('default price seeding (real SQL)', () => {
 
 	it('update mode overwrites defaults but never custom overrides', async () => {
 		await seedDefaultModelPrices({ 'gpt-synced': { in: 1, out: 2 } });
-		await createOrgModelPrice({ model: 'gpt-synced', inputPerMtok: 50, outputPerMtok: 60 });
+		await createOrgModelPrice(
+			{ model: 'gpt-synced', inputPerMtok: 50, outputPerMtok: 60 },
+			await actor()
+		);
 		await seedDefaultModelPrices({ 'gpt-synced': { in: 5, out: 6 } });
 		const rows = (await db.execute(
 			sql`select is_default, input_per_mtok from model_price where model = 'gpt-synced' order by is_default`
@@ -113,7 +125,10 @@ describe('default price seeding (real SQL)', () => {
 			'gpt-litellm-only': { in: 1, out: 2 }
 		});
 		expect(await hasSyncedDefaultPrices()).toBe(true);
-		await createOrgModelPrice({ model: 'my-custom', inputPerMtok: 1, outputPerMtok: 1 });
+		await createOrgModelPrice(
+			{ model: 'my-custom', inputPerMtok: 1, outputPerMtok: 1 },
+			await actor()
+		);
 
 		await seedDefaultModelPrices();
 		const map = await getEffectivePriceMap();
@@ -121,5 +136,46 @@ describe('default price seeding (real SQL)', () => {
 		expect(map['my-custom']).toMatchObject({ in: 1 });
 		expect(map['claude-haiku-5-5']).toMatchObject({ longMinPromptTokens: 100_001 });
 		expect(await hasSyncedDefaultPrices()).toBe(false);
+	});
+});
+
+describe('model output limits (real SQL)', () => {
+	beforeEach(async () => {
+		await db.execute(sql`delete from model_price`);
+		invalidatePriceCache();
+	});
+
+	it('stores the built-in limit unless the list names its own', async () => {
+		await seedDefaultModelPrices({
+			'claude-opus-5-5': { in: 1, out: 1 },
+			'gpt-6-sol': { in: 1, out: 1, maxOutputTokens: 7 },
+			'acme-unknown': { in: 1, out: 1 }
+		});
+		const map = await getEffectivePriceMap();
+		expect(map['claude-opus-5-5']?.maxOutputTokens).toBe(128_000);
+		expect(map['gpt-6-sol']?.maxOutputTokens).toBe(7);
+		expect(map['acme-unknown']?.maxOutputTokens).toBeUndefined();
+	});
+
+	it('keeps the limit when a custom price overrides the rates', async () => {
+		await seedDefaultModelPrices({ 'gpt-6-sol': { in: 1, out: 1 } });
+		const row = await createOrgModelPrice(
+			{ model: 'gpt-6-sol', inputPerMtok: 2, outputPerMtok: 2 },
+			await actor()
+		);
+		expect(row?.maxOutputTokens).toBe(128_000);
+		expect((await getEffectivePriceMap())['gpt-6-sol']).toMatchObject({
+			in: 2,
+			maxOutputTokens: 128_000
+		});
+	});
+
+	it('refuses a price change without the permission', async () => {
+		await expect(
+			createOrgModelPrice(
+				{ model: 'acme', inputPerMtok: 1, outputPerMtok: 1 },
+				await createActor(['usage.read'])
+			)
+		).rejects.toMatchObject({ status: 403 });
 	});
 });

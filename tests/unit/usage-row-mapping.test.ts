@@ -28,7 +28,7 @@ describe('mapTotalsRow', () => {
 			inputTokens: 0,
 			outputTokens: 0,
 			savedInputTokens: 0,
-			providerCachedTokens: 0,
+			cacheReadTokens: 0,
 			embeddingInputTokens: 0,
 			embeddingOutputTokens: 0
 		});
@@ -44,7 +44,7 @@ describe('mapTotalsRow', () => {
 				inputTokens: '1000',
 				outputTokens: '200',
 				savedInputTokens: '50',
-				providerCachedTokens: '300',
+				cacheReadTokens: '300',
 				embeddingInputTokens: '10',
 				embeddingOutputTokens: '0'
 			},
@@ -59,7 +59,7 @@ describe('mapTotalsRow', () => {
 			errors: 1,
 			inputTokens: 1000,
 			outputTokens: 200,
-			providerCachedTokens: 300,
+			cacheReadTokens: 300,
 			latencyP50: 200,
 			latencyP95: 290
 		});
@@ -68,10 +68,10 @@ describe('mapTotalsRow', () => {
 
 describe('mapOrgStats', () => {
 	it('handles an instance without traffic', () => {
-		const stats = mapOrgStats({ services: 2, providers: '1', activeTokens: null }, undefined);
+		const stats = mapOrgStats({ projects: 2, connections: '1', activeTokens: null }, undefined);
 		expect(stats).toMatchObject({
-			services: 2,
-			providers: 1,
+			projects: 2,
+			connections: 1,
 			activeTokens: 0,
 			requests: 0,
 			cacheHitRate: 0,
@@ -82,7 +82,7 @@ describe('mapOrgStats', () => {
 
 	it('computes request and token cache rates', () => {
 		const stats = mapOrgStats(
-			{ services: 1, providers: 1, activeTokens: 3 },
+			{ projects: 1, connections: 1, activeTokens: 3 },
 			{
 				total: '10',
 				cost: '2.5',
@@ -93,7 +93,7 @@ describe('mapOrgStats', () => {
 				outputTokens: '100',
 				savedInputTokens: '100',
 				savedOutputTokens: '10',
-				providerCachedTokens: '100',
+				cacheReadTokens: '100',
 				embeddingInputTokens: '0'
 			}
 		);

@@ -7,7 +7,7 @@ describe('cacheRate', () => {
 			inputTokens: 1000,
 			embeddingInputTokens: 0,
 			savedInputTokens: 0,
-			providerCachedTokens: 750
+			cacheReadTokens: 750
 		});
 		expect(rate).toBeCloseTo(0.75);
 	});
@@ -19,7 +19,7 @@ describe('cacheRate', () => {
 			inputTokens: 4000,
 			embeddingInputTokens: 3000,
 			savedInputTokens: 0,
-			providerCachedTokens: 750
+			cacheReadTokens: 750
 		});
 		expect(cacheableInput).toBe(1000);
 		expect(rate).toBeCloseTo(0.75);
@@ -31,7 +31,7 @@ describe('cacheRate', () => {
 			inputTokens: 800,
 			embeddingInputTokens: 0,
 			savedInputTokens: 300,
-			providerCachedTokens: 200
+			cacheReadTokens: 200
 		});
 		expect(cachedInput).toBe(500);
 		expect(cacheableInput).toBe(1100);
@@ -44,7 +44,7 @@ describe('cacheRate', () => {
 				inputTokens: 0,
 				embeddingInputTokens: 0,
 				savedInputTokens: 0,
-				providerCachedTokens: 0
+				cacheReadTokens: 0
 			}).rate
 		).toBe(0);
 		// pure embedding traffic — denominator collapses to 0, not negative
@@ -53,7 +53,7 @@ describe('cacheRate', () => {
 				inputTokens: 5000,
 				embeddingInputTokens: 5000,
 				savedInputTokens: 0,
-				providerCachedTokens: 0
+				cacheReadTokens: 0
 			}).rate
 		).toBe(0);
 	});

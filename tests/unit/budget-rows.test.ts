@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { budgetRows, type BudgetStatus } from '$lib/features/budget/budget';
 
 const status = (over: Partial<BudgetStatus>): BudgetStatus => ({
-	serviceId: 's1',
-	serviceName: 'Support',
-	policyName: 'Default',
+	scope: 'project',
+	id: 's1',
+	name: 'Support',
+	context: null,
 	daily: null,
 	monthly: null,
 	...over
@@ -20,16 +21,18 @@ describe('budgetRows', () => {
 		]);
 		expect(rows).toEqual([
 			{
-				key: 's1-daily',
-				serviceName: 'Support',
+				key: 'project-s1-daily',
+				scope: 'project',
+				name: 'Support',
 				window: 'daily',
 				spentUsd: 5,
 				budgetUsd: 10,
 				fraction: 0.5
 			},
 			{
-				key: 's1-monthly',
-				serviceName: 'Support',
+				key: 'project-s1-monthly',
+				scope: 'project',
+				name: 'Support',
 				window: 'monthly',
 				spentUsd: 120,
 				budgetUsd: 100,

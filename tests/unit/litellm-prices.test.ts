@@ -50,7 +50,14 @@ describe('parseLiteLLMPrices — filtering', () => {
 
 describe('parseLiteLLMPrices — mapping', () => {
 	it('converts per-token to per-1M and strips the gemini/ prefix', () => {
-		expect(prices['gemini-4-carbon']).toEqual({ in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2 });
+		expect(prices['gemini-4-carbon']).toMatchObject({
+			in: 2,
+			out: 10,
+			cacheRead: 0.1,
+			cacheWrite: 2
+		});
+		expect(prices['gpt-4o']?.maxOutputTokens).toBe(16_384);
+		expect(prices['text-embedding-3-small']).not.toHaveProperty('maxOutputTokens');
 		expect(prices['gpt-4o']).toMatchObject({ in: 2.5, out: 10, cacheRead: 1.25 });
 	});
 
@@ -59,6 +66,7 @@ describe('parseLiteLLMPrices — mapping', () => {
 		expect(prices['gpt-4o']?.cacheWrite).toBe(2.5);
 		// the pro tier lists neither → both = in, on both cards
 		expect(prices['gpt-5.5-pro']).toEqual({
+			maxOutputTokens: 128_000,
 			in: 30,
 			out: 180,
 			cacheRead: 30,
@@ -73,6 +81,7 @@ describe('parseLiteLLMPrices — mapping', () => {
 
 	it('anthropic: uses listed cache rates and leaves missing ones unset', () => {
 		expect(prices['claude-sonnet-5-5']).toEqual({
+			maxOutputTokens: 128_000,
 			in: 2,
 			out: 10,
 			cacheRead: 0.1,
@@ -111,6 +120,7 @@ describe('parseLiteLLMPrices — mapping', () => {
 describe('parseLiteLLMPrices — long-context card', () => {
 	it('maps the 272k card with an inclusive threshold', () => {
 		expect(prices['gpt-6.2-astra']).toEqual({
+			maxOutputTokens: 128_000,
 			in: 8,
 			out: 40,
 			cacheRead: 0.4,
@@ -127,6 +137,7 @@ describe('parseLiteLLMPrices — long-context card', () => {
 
 	it('maps other thresholds (gemini 200k, anthropic 100k)', () => {
 		expect(prices['gemini-2.5-pro']).toEqual({
+			maxOutputTokens: 65_536,
 			in: 1.25,
 			out: 10,
 			cacheRead: 0.125,
@@ -138,6 +149,7 @@ describe('parseLiteLLMPrices — long-context card', () => {
 			longMinPromptTokens: 200_001
 		});
 		expect(prices['claude-haiku-5-5']).toEqual({
+			maxOutputTokens: 128_000,
 			in: 0.1,
 			out: 0.5,
 			cacheRead: 0.01,

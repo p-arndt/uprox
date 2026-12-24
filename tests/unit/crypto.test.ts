@@ -1,5 +1,5 @@
 import { assert, describe, it, expect } from 'vitest';
-import { encrypt, decrypt, sha256, safeEqualHex } from '$lib/server/crypto';
+import { encrypt, decrypt, sha256 } from '$lib/server/crypto';
 
 describe('encrypt / decrypt', () => {
 	it('round-trips plaintext', () => {
@@ -60,20 +60,5 @@ describe('sha256', () => {
 
 	it('returns 64 lowercase hex chars', () => {
 		expect(sha256('anything')).toMatch(/^[0-9a-f]{64}$/);
-	});
-});
-
-describe('safeEqualHex', () => {
-	it('is true for identical digests', () => {
-		const h = sha256('token');
-		expect(safeEqualHex(h, h)).toBe(true);
-	});
-
-	it('is false for different digests of equal length', () => {
-		expect(safeEqualHex(sha256('a'), sha256('b'))).toBe(false);
-	});
-
-	it('is false for digests of differing length instead of throwing', () => {
-		expect(safeEqualHex('aabb', 'aa')).toBe(false);
 	});
 });

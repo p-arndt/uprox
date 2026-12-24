@@ -1,19 +1,6 @@
+import { isPublicAuthRoute } from '$lib/server/auth-config';
 import { describe, expect, it } from 'vitest';
-import { mayCreateAccount, oauthErrorMessage, safeRedirect } from '$lib/server/auth-config';
-
-describe('safeRedirect', () => {
-	it('keeps internal single-slash paths', () => {
-		expect(safeRedirect('/app/usage?range=7d')).toBe('/app/usage?range=7d');
-	});
-
-	it('falls back to /app for missing, external or protocol-relative targets', () => {
-		expect(safeRedirect(null)).toBe('/app');
-		expect(safeRedirect(undefined)).toBe('/app');
-		expect(safeRedirect('')).toBe('/app');
-		expect(safeRedirect('https://evil.example')).toBe('/app');
-		expect(safeRedirect('//evil.example')).toBe('/app');
-	});
-});
+import { mayCreateAccount, oauthErrorMessage } from '$lib/server/auth-config';
 
 describe('mayCreateAccount', () => {
 	const closed = { ssoSignupEnabled: false, isFirstAccount: false, isInvited: false };
@@ -39,5 +26,24 @@ describe('oauthErrorMessage', () => {
 		expect(oauthErrorMessage('oauth_code_verification_failed')).toBe(
 			'SSO sign-in failed. Please try again.'
 		);
+	});
+});
+
+describe('isPublicAuthRoute', () => {
+	it('opens the SSO callback only', () => {
+		expect(isPublicAuthRoute('GET', '/api/auth/oauth2/callback/oidc')).toBe(true);
+		expect(isPublicAuthRoute('GET', '/api/auth/error')).toBe(true);
+		for (const path of [
+			'/api/auth/sign-in/email',
+			'/api/auth/sign-in/email/',
+			'/api/auth//sign-in/email',
+			'/api/auth/%73ign-in/email',
+			'/api/auth/sign-up/email',
+			'/api/auth/oauth2/callback/oidc/../../../sign-in/email',
+			'/api/auth/verify-password'
+		]) {
+			expect(isPublicAuthRoute('POST', path)).toBe(false);
+			expect(isPublicAuthRoute('GET', path)).toBe(false);
+		}
 	});
 });

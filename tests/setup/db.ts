@@ -27,9 +27,20 @@ vi.mock('$lib/server/db', async () => {
 	// The app uses the postgres-js driver, whose `db.execute` resolves to the
 	// row array. The PGlite driver resolves to `{ rows, fields }`, so adapt it
 	// to keep raw-SQL helpers such as `orgDailyStats` working unchanged.
-	const execute = db.execute.bind(db);
+	const adapt = (executor: Pick<typeof db, 'execute'>) => {
+		const execute = executor.execute.bind(executor);
+		Object.assign(executor, {
+			execute: async (query: Parameters<typeof execute>[0]) => (await execute(query)).rows
+		});
+	};
+	adapt(db);
+	const transaction = db.transaction.bind(db);
 	Object.assign(db, {
-		execute: async (query: Parameters<typeof execute>[0]) => (await execute(query)).rows
+		transaction: ((run, config) =>
+			transaction((tx) => {
+				adapt(tx);
+				return run(tx);
+			}, config)) as typeof transaction
 	});
 
 	return { db, client };

@@ -14,7 +14,7 @@ const base = {
 	bucket: 'auto',
 	customFrom: null,
 	customTo: null,
-	groupBy: 'service' as const,
+	groupBy: 'project' as const,
 	filters: [],
 	ranges
 };

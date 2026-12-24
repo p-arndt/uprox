@@ -15,10 +15,18 @@ if (process.env.VITEST) {
 	process.env.POSTGRES_USER ??= 'uprox';
 	process.env.POSTGRES_PASSWORD ??= 'uprox';
 	process.env.POSTGRES_DB ??= 'uprox_test';
+	// Not a default: a developer's .env must not make the tests send mail.
+	process.env.SMTP_HOST = '';
 }
+
+// Traefik routes these paths to the Go gateway in production.
+const gateway = process.env.GATEWAY_URL ?? 'http://127.0.0.1:8080';
+const proxy = { '^/v1(beta)?/': { target: gateway, changeOrigin: false } };
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	server: { proxy },
+	preview: { proxy },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

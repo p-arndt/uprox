@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { auditLog } from '$lib/server/db/schema';
+import { requestLog } from '$lib/server/db/schema';
+import { createOwner, request } from '../fixtures/traffic';
 import { orgDailyStats } from '$lib/server/usage-queries/overview';
 
 /** A `created_at` value `days` whole days before now, computed by the database clock. */
@@ -9,28 +10,27 @@ const daysAgo = (days: number) => sql`now() - make_interval(days => ${days})`;
 
 describe('orgDailyStats (real SQL)', () => {
 	beforeEach(async () => {
-		await db.delete(auditLog);
+		await db.delete(requestLog);
 	});
 
 	it('returns one zero-filled row per day when there is no traffic', async () => {
-		const stats = await orgDailyStats(7);
+		const stats = await orgDailyStats({ all: true }, 7);
 
 		expect(stats).toHaveLength(7);
 		expect(stats.every((d) => d.requests === 0 && d.denied === 0 && d.costUsd === 0)).toBe(true);
 	});
 
-	it('counts gateway requests per day and ignores other actions and old rows', async () => {
-		await db.insert(auditLog).values([
-			{ action: 'gateway.chat', status: 'ok', costUsd: '0.500000', createdAt: daysAgo(0) },
-			{ action: 'gateway.chat', status: 'deny', costUsd: '0.250000', createdAt: daysAgo(0) },
-			{ action: 'gateway.embeddings', status: 'ok', costUsd: '0.100000', createdAt: daysAgo(2) },
-			// not gateway traffic
-			{ action: 'token.create', status: 'ok', createdAt: daysAgo(0) },
+	it('counts requests per day and ignores old rows', async () => {
+		const owner = await createOwner('smoke');
+		await db.insert(requestLog).values([
+			{ ...request(owner, { costUsd: '0.5' }), createdAt: daysAgo(0) },
+			{ ...request(owner, { status: 'deny', costUsd: '0.25' }), createdAt: daysAgo(0) },
+			{ ...request(owner, { costUsd: '0.1' }), createdAt: daysAgo(2) },
 			// outside the 14-day window
-			{ action: 'gateway.chat', status: 'ok', costUsd: '9.000000', createdAt: daysAgo(30) }
+			{ ...request(owner, { costUsd: '9' }), createdAt: daysAgo(30) }
 		]);
 
-		const stats = await orgDailyStats(14);
+		const stats = await orgDailyStats({ all: true }, 14);
 
 		expect(stats).toHaveLength(14);
 		// oldest-first, ISO dates
