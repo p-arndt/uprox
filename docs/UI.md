@@ -380,11 +380,11 @@ Question: which model names do we define ourselves, and what is behind them?
 
 Question: what drives our costs? No primary action; "Export CSV" is in the header. Needs `usage.read`. The logic of today's workbench stays (`loadUsageAnalysis`, `url.ts`, remembered window).
 
-1. **Toolbar,** sticky: Range (the presets and a custom range), Group by, "Add filter", active filters as chips, "Refresh". URL as today: `range, from, to, bucket, group, f, metric`, plus `view`.
+1. **Toolbar,** sticky: Range (the presets and a custom range), Group by, "Add filter", active filters as chips, "Refresh". URL as today: `range, from, to, bucket, group, f, metric`, plus `chart` and `view`.
 2. **Figures** in one row, separated by rules: Spend, Requests, Failed and refused, Input tokens, Output tokens, "Saved by provider cache" (share of input). Each with its change against the previous window, exact dates in the tooltip. Neutral colour, because more spend is not an error.
 3. **Budgets** in view, only if any: one row per budget "Organization, monthly: $120 of $500", a bar, "resets in 8 days". Its period is its own, not the selected range, and the caption says so.
-4. **Chart:** stacked bars by group with the metrics Spend, Requests, Tokens; bucket size in the chart header; top groups plus "Others". Below it a visually hidden table with the same data.
-5. **Tabs** (`view`): "Breakdown" (default; Name, Spend, Share, Requests, Input, Output, Cost per request, sorted by spend), "Changes", "Composition" as ranked bars instead of rings, "Model efficiency" (cost per request and per 1K tokens, output ratio, cache share, median and 95th percentile duration), "Token types".
+4. **Chart:** by group with the metrics Spend, Requests, Tokens, drawn as stacked "Bars" (default), stacked "Area" or "Lines"; interval in the chart header; top groups plus "Others". Below it a visually hidden table with the same data.
+5. **Tabs** (`view`): "Breakdown" (default; Name, Spend, Share, Requests, Input, Output, Cost per request, sorted by spend), "Peak hours" (weekdays by hours as a heat map of the chart's metric; busiest hour, weekday and time of day, weekend share, most requests in a minute; the only place that uses the reader's time zone instead of UTC, and it says so), "Speed and errors" (response time, time to first byte, output speed, shares of failed and refused requests, uprox cache hits; response time over time; failed and refused by status), "Changes", "Composition" as ranked bars instead of rings, "Model efficiency" (cost per request and per 1K tokens, output ratio, cache share, median and 95th percentile duration), "Token types".
 
 - Dimensions that have only one value are not offered. Names link to their detail page, "Show requests" opens the Requests page with the matching filter.
 - **Empty:** "No requests in {range}." / "Last request: {time}." / "Show last 7 days", "Show last 30 days" and "Clear filters".

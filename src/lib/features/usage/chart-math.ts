@@ -3,8 +3,14 @@
  * tested without a DOM.
  */
 import type { SeriesBucket } from '$lib/features/usage/range';
-import { formatCountCompact, formatTokens } from '$lib/format';
-import { metricValue, type MetricPoint, type UsageMetric } from './metric';
+import { formatCountCompact, formatDuration, formatTokens } from '$lib/format';
+import { formatMetric, metricValue, type MetricPoint, type UsageMetric } from './metric';
+
+/** What a time chart can put on its axis: a usage metric, or a duration in milliseconds. */
+export type ChartFigure = UsageMetric | 'duration';
+
+export const formatFigure = (v: number, figure: ChartFigure): string =>
+	figure === 'duration' ? formatDuration(v) : formatMetric(v, figure);
 
 /** Number of gridline intervals; 4 gives 5 labels including zero. */
 export const CHART_TICKS = 4;
@@ -70,7 +76,7 @@ export interface AxisScale {
  * The tallest stack is rounded up to a whole number of nice steps, so every gridline lands on
  * a round value. Counts never get a step below one.
  */
-export function axisScale(totals: number[], metric: UsageMetric): AxisScale {
+export function axisScale(totals: number[], metric: ChartFigure): AxisScale {
 	const dataMax = Math.max(0, ...totals);
 	const raw = niceStep((dataMax > 0 ? dataMax : 1) / CHART_TICKS);
 	// half a request does not exist, so a step of 2.5 would print a rounded, wrong label
@@ -89,6 +95,44 @@ export function segmentHeights(values: number[][], peak: number): number[][] {
 export function topSegmentIndex(heights: number[][], bucketIdx: number): number {
 	for (let i = heights.length - 1; i >= 0; i--) if ((heights[i]?.[bucketIdx] ?? 0) > 0) return i;
 	return -1;
+}
+
+const pathPoint = (i: number, count: number, height: number) =>
+	`${+bucketCenterPct(i, count).toFixed(3)} ${+(100 - height).toFixed(3)}`;
+
+/**
+ * An SVG path through heights in percent, in a 100 by 100 box. A null interrupts the line, and
+ * a point without neighbours becomes a line of no length, which round caps draw as a dot.
+ */
+export function linePath(heights: readonly (number | null)[]): string {
+	let path = '';
+	heights.forEach((height, i) => {
+		if (height === null) return;
+		const joined = i > 0 && heights[i - 1] !== null;
+		path += `${joined ? 'L' : 'M'}${pathPoint(i, heights.length, height)}`;
+		if (!joined && (heights[i + 1] ?? null) === null) path += 'h0';
+	});
+	return path;
+}
+
+/** Every series' lower and upper edge in the stack, in the order of the series. */
+export function stackEdges(heights: number[][], bucketCount: number) {
+	let lower = Array<number>(bucketCount).fill(0);
+	return heights.map((row) => {
+		const edge = { lower, upper: lower.map((v, i) => v + (row[i] ?? 0)) };
+		lower = edge.upper;
+		return edge;
+	});
+}
+
+/** The closed shape between two edges of a stack. */
+export function areaPath({ lower, upper }: { lower: number[]; upper: number[] }): string {
+	const count = upper.length;
+	const points = [
+		...upper.map((v, i) => pathPoint(i, count, v)),
+		...lower.map((v, i) => pathPoint(i, count, v)).reverse()
+	];
+	return points.length ? `M${points.join('L')}Z` : '';
 }
 
 /** Label every n-th bucket, so that at most `maxLabels` share the axis. */
@@ -118,8 +162,12 @@ export function axisUsd(v: number): string {
  * Axis-tick text: the shortest label that still identifies the level, which is
  * why the compact formatters are used rather than the exact headline ones.
  */
-export function axisLabel(v: number, metric: UsageMetric): string {
+export function axisLabel(v: number, metric: ChartFigure): string {
 	if (metric === 'cost') return axisUsd(v);
+	// Ticks are round numbers, so "30s" says as much as "30.00s".
+	if (metric === 'duration') {
+		return v === 0 ? '0' : v < 1000 ? `${v}ms` : `${Number((v / 1000).toFixed(2))}s`;
+	}
 	if (metric === 'requests') return formatCountCompact(v);
 	return formatTokens(v);
 }

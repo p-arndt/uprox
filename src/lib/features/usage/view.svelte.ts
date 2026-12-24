@@ -18,6 +18,7 @@ import {
 	type UsageUrlState
 } from '$lib/features/usage/url';
 import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
+import { normalizeChartType, type ChartType } from '$lib/features/usage/chart-type';
 import { normalizeMetric, type UsageMetric } from '$lib/features/usage/metric';
 import { formatDayRange } from '$lib/features/usage/date-range';
 import { normalizeUsageView, type UsageViewKey } from '$lib/features/usage/views';
@@ -67,6 +68,9 @@ export interface UsageView {
 	/** true when any dimension filter is active */
 	readonly filtered: boolean;
 	setMetric(metric: UsageMetric): void;
+	/** bars, area or lines, round-tripped through `?chart=` */
+	readonly chart: ChartType;
+	setChart(chart: ChartType): void;
 	/** the open tab below the chart, round-tripped through `?view=` */
 	readonly tab: UsageViewKey;
 	setTab(tab: UsageViewKey): void;
@@ -90,6 +94,7 @@ export function createUsageView(opts: {
 	// the chart, so it updates the address bar shallowly instead of navigating,
 	// which would re-run the whole load for a change the server never sees.
 	let metric = $state<UsageMetric>(normalizeMetric(page.url.searchParams.get('metric')));
+	let chart = $state<ChartType>(normalizeChartType(page.url.searchParams.get('chart')));
 	let tab = $state<UsageViewKey>(normalizeUsageView(page.url.searchParams.get('view')));
 	const rangeLabel = $derived(usageRangeLabel(opts.data()));
 
@@ -103,6 +108,7 @@ export function createUsageView(opts: {
 			groupBy: d.groupBy,
 			filters: d.filters,
 			metric,
+			chart,
 			view: tab
 		};
 	}
@@ -126,6 +132,13 @@ export function createUsageView(opts: {
 		},
 		setMetric(next) {
 			metric = next;
+			replaceState(hrefWith({}), page.state);
+		},
+		get chart() {
+			return chart;
+		},
+		setChart(next) {
+			chart = next;
 			replaceState(hrefWith({}), page.state);
 		},
 		get tab() {

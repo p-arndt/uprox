@@ -9,6 +9,8 @@
 	import UsageDetailTable from './usage-detail-table.svelte';
 	import UsageModelEfficiency from './usage-model-efficiency.svelte';
 	import UsageMovers from './usage-movers.svelte';
+	import UsagePeakHours from './usage-peak-hours.svelte';
+	import UsagePerformance from './usage-performance.svelte';
 	import UsageStreamedPanel from './usage-streamed-panel.svelte';
 	import UsageTokenTypes from './usage-token-types.svelte';
 
@@ -30,6 +32,8 @@
 	const donuts = latest(() => analysis.donuts);
 	const efficiency = latest(() => analysis.efficiency);
 	const meters = latest(() => analysis.meters);
+	const rhythm = latest(() => analysis.rhythm);
+	const performance = latest(() => analysis.performance);
 </script>
 
 <Tabs.Root
@@ -59,6 +63,22 @@
 			truncated={analysis.breakdownTruncated}
 			limit={analysis.breakdownLimit}
 		/>
+	</Tabs.Content>
+	<Tabs.Content value="peaks">
+		<UsageStreamedPanel state={rhythm.current} name="the peak hours">
+			{#snippet children(value)}
+				{#if value}
+					<UsagePeakHours rhythm={value} metric={view.metric} window={analysis.window} />
+				{/if}
+			{/snippet}
+		</UsageStreamedPanel>
+	</Tabs.Content>
+	<Tabs.Content value="speed">
+		<UsageStreamedPanel state={performance.current} name="speed and errors">
+			{#snippet children(value)}
+				{#if value}<UsagePerformance performance={value} totals={analysis.totals} />{/if}
+			{/snippet}
+		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="changes">
 		<UsageStreamedPanel state={movers.current} name="the changes">

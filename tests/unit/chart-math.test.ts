@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
+	areaPath,
 	axisLabel,
 	axisScale,
 	bucketCenterPct,
 	bucketLabel,
 	bucketTotals,
 	hoverRows,
+	linePath,
 	niceStep,
 	segmentHeights,
+	stackEdges,
 	tickEvery,
 	topSegmentIndex,
 	valueMatrix
@@ -114,6 +117,24 @@ describe('segmentHeights / topSegmentIndex', () => {
 	});
 });
 
+describe('paths', () => {
+	it('interrupts a line where nothing was measured and keeps a lone point', () => {
+		expect(linePath([0, 50, null, 100])).toBe('M12.5 100L37.5 50M87.5 0h0');
+	});
+
+	it('closes each area on top of the one below', () => {
+		const edges = stackEdges(
+			[
+				[10, 20],
+				[30, 0]
+			],
+			2
+		);
+		expect(edges[1]).toEqual({ lower: [10, 20], upper: [40, 20] });
+		expect(areaPath(edges[1]!)).toBe('M25 60L75 80L75 80L25 90Z');
+	});
+});
+
 describe('layout helpers', () => {
 	it('labels roughly one bucket in eight', () => {
 		expect(tickEvery(0)).toBe(1);
@@ -138,6 +159,8 @@ describe('axisLabel', () => {
 		expect(axisLabel(2_500, 'requests')).toBe('2,500');
 		expect(axisLabel(25_000, 'requests')).toBe('25K');
 		expect(axisLabel(1_500_000, 'tokens')).toBe('1.5M');
+		expect(axisLabel(500, 'duration')).toBe('500ms');
+		expect(axisLabel(2_500, 'duration')).toBe('2.5s');
 	});
 });
 

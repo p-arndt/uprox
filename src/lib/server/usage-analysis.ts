@@ -9,6 +9,8 @@ import { orgUsageSeries } from '$lib/server/usage-queries/series';
 import { orgTokenMeters } from '$lib/server/usage-queries/meters';
 import { orgTopMovers } from '$lib/server/usage-queries/movers';
 import { orgModelEfficiency } from '$lib/server/usage-queries/efficiency';
+import { orgPerformance } from '$lib/server/usage-queries/performance';
+import { orgUsageRhythm } from '$lib/server/usage-queries/rhythm';
 import { lastRequestAt } from '$lib/server/usage-queries/last-request';
 import type { DimensionUsageRow, Streamed, UsageAnalysis } from '$lib/features/usage/types';
 import {
@@ -17,7 +19,8 @@ import {
 	resolveSeriesBucket,
 	normalizeBucket,
 	shiftRangeBack,
-	type ResolvedRange
+	type ResolvedRange,
+	type SeriesBucket
 } from '$lib/features/usage/range';
 import {
 	USAGE_DIMENSIONS,
@@ -29,6 +32,7 @@ import {
 } from '$lib/features/usage/group';
 import { MAX_SERIES } from '$lib/features/usage/colors';
 import { logError } from '$lib/server/log';
+import { readTimeZone } from '$lib/server/time-zone';
 import { readUsageWindow, writeUsageWindow } from '$lib/server/usage-window-pref';
 import { cacheWindow, usageCache, usageCacheKey } from '$lib/server/usage-cache';
 import type { ScopeOpts, UsageScope } from '$lib/server/usage-queries/predicates';
@@ -135,7 +139,7 @@ function cachedQueries(opts: {
 	return <T>(
 		query: string,
 		r: ResolvedRange,
-		parts: { dim?: string; filters?: UsageFilter[]; bucket?: string },
+		parts: { dim?: string; filters?: UsageFilter[]; bucket?: string; extra?: unknown },
 		load: () => Promise<T>
 	): Promise<T> => {
 		const window = windows.get(r)!;
@@ -177,6 +181,33 @@ function rankingLoader(
 		return rows;
 	};
 	return ranked;
+}
+
+/** The panels about when requests come and how they fare. */
+function behaviourPanels(
+	visibility: Visibility,
+	range: ResolvedRange,
+	opts: ScopeOpts & { unit: SeriesBucket },
+	timeZone: string,
+	cached: ReturnType<typeof cachedQueries>
+) {
+	const { filters, unit } = opts;
+	return {
+		rhythm: streamed(
+			cached('rhythm', range, { filters, extra: timeZone }, () =>
+				orgUsageRhythm(visibility, range, timeZone, opts)
+			),
+			null,
+			'rhythm'
+		),
+		performance: streamed(
+			cached('performance', range, { filters, bucket: unit }, () =>
+				orgPerformance(visibility, range, opts)
+			),
+			null,
+			'performance'
+		)
+	};
 }
 
 /** A resolved window as ISO instants; rolling windows end at `now`. */
@@ -232,6 +263,7 @@ export async function loadUsageAnalysis(
 	const cached = cachedQueries({ visibility, range, prevRange, scope, fresh: request.fresh });
 
 	const ranked = rankingLoader(visibility, scope, cached);
+	const timeZone = readTimeZone(event.cookies);
 
 	// First-paint queries are dispatched before the secondary ones, so they are
 	// first in line for pooled connections when the pool is contended.
@@ -317,7 +349,8 @@ export async function loadUsageAnalysis(
 			),
 			[],
 			'efficiency'
-		)
+		),
+		...behaviourPanels(visibility, range, { ...scope, filters, unit }, timeZone, cached)
 	};
 
 	const [totals, grouped, breakdown, series] = await firstPaint;

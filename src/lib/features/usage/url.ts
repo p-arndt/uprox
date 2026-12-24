@@ -14,6 +14,7 @@ import {
 	type UsageDimension,
 	type UsageFilter
 } from '$lib/features/usage/group';
+import { DEFAULT_CHART_TYPE, type ChartType } from '$lib/features/usage/chart-type';
 import { DEFAULT_METRIC, type UsageMetric } from '$lib/features/usage/metric';
 import { DEFAULT_USAGE_VIEW, type UsageViewKey } from '$lib/features/usage/views';
 
@@ -30,6 +31,8 @@ export interface UsageUrlState {
 	filters?: UsageFilter[];
 	/** the chart's plotted figure; client-only, the loader never reads it */
 	metric?: UsageMetric;
+	/** how the chart draws it; client-only as well */
+	chart?: ChartType;
 	/** the open tab below the chart; client-only as well */
 	view?: UsageViewKey;
 }
@@ -43,6 +46,7 @@ export interface UsageUrlOverrides {
 	/** replaces the whole filter set — pass `[]` to clear it */
 	filters?: UsageFilter[];
 	metric?: UsageMetric;
+	chart?: ChartType;
 	view?: UsageViewKey;
 }
 
@@ -80,6 +84,7 @@ export function buildUsageHref(
 	for (const entry of serializeFilters(filters ?? [])) p.append('f', entry);
 
 	set('metric', overrides.metric ?? current.metric, DEFAULT_METRIC);
+	set('chart', overrides.chart ?? current.chart, DEFAULT_CHART_TYPE);
 	set('view', overrides.view ?? current.view, DEFAULT_USAGE_VIEW);
 
 	return `${basePath}?${p}`;

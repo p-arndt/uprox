@@ -125,6 +125,47 @@ export interface ModelEfficiency {
 	latencyP95: number | null;
 }
 
+/** The traffic of one hour of the week, summed over the window. */
+export interface RhythmCell {
+	/** 0 is Monday */
+	weekday: number;
+	/** 0 to 23 */
+	hour: number;
+	requests: number;
+	costUsd: number;
+	tokens: number;
+}
+
+export interface UsageRhythm {
+	/** IANA name of the zone that weekdays and hours are in */
+	timeZone: string;
+	/** hours without traffic are left out */
+	cells: RhythmCell[];
+	/** the most requests that arrived within one minute */
+	peakMinute: { at: string; requests: number } | null;
+}
+
+export interface UsagePerformance {
+	latencyP50: number | null;
+	latencyP95: number | null;
+	/** of streamed answers */
+	firstByteP50: number | null;
+	/** output tokens per second of streamed answers, after their first byte */
+	tokensPerSecond: number | null;
+	/** requests answered from the uprox cache, and what they would have cost */
+	cacheHits: number;
+	savedUsd: number;
+	unit: SeriesBucket;
+	points: {
+		bucket: string;
+		latencyP50: number | null;
+		latencyP95: number | null;
+		firstByteP50: number | null;
+	}[];
+	/** requests that failed or were refused, most frequent first */
+	problems: { status: string; statusCode: number; requests: number }[];
+}
+
 /** One composition ring: a dimension and its top rows. */
 export interface UsageDonutPanel {
 	dim: UsageDimension;
@@ -183,4 +224,7 @@ export interface UsageAnalysis {
 	meters: Promise<Streamed<TokenMeterBreakdown | null>>;
 	movers: Promise<Streamed<UsageMover[]>>;
 	efficiency: Promise<Streamed<ModelEfficiency[]>>;
+	/** null when the query failed */
+	rhythm: Promise<Streamed<UsageRhythm | null>>;
+	performance: Promise<Streamed<UsagePerformance | null>>;
 }

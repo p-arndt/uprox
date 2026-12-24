@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SelectField from '$lib/components/form/select-field.svelte';
+	import { CHART_TYPES, type ChartType } from '$lib/features/usage/chart-type';
 	import {
 		dimensionLabel,
 		isDerivedDimension,
@@ -18,7 +19,9 @@
 		bucket,
 		onBucket,
 		metric: picked,
-		onMetric
+		onMetric,
+		chart,
+		onChart
 	}: {
 		grouped: GroupedSeriesResult;
 		groupBy: UsageDimension;
@@ -26,6 +29,8 @@
 		onBucket: (bucket: string) => void;
 		metric: UsageMetric;
 		onMetric: (metric: UsageMetric) => void;
+		chart: ChartType;
+		onChart: (chart: ChartType) => void;
 	} = $props();
 
 	const METRICS = [
@@ -63,8 +68,9 @@
 		<h2 {id} class="text-base font-semibold">{title}</h2>
 		<div class="flex flex-wrap items-center gap-2">
 			<SegmentedControl label="Metric" value={metric} options={metrics} onchange={onMetric} />
+			<SegmentedControl label="Chart type" value={chart} options={CHART_TYPES} onchange={onChart} />
 			<SelectField
-				aria-label="Bar width"
+				aria-label="Interval"
 				value={bucket}
 				options={BUCKETS}
 				onValueChange={onBucket}
@@ -79,6 +85,7 @@
 		unit={grouped.unit}
 		dim={groupBy}
 		{metric}
+		type={chart}
 		{highlighted}
 		{hidden}
 	/>

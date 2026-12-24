@@ -14,6 +14,8 @@ import { orgUsageSeries } from '$lib/server/usage-queries/series';
 import { orgTokenMeters } from '$lib/server/usage-queries/meters';
 import { orgTopMovers } from '$lib/server/usage-queries/movers';
 import { orgModelEfficiency } from '$lib/server/usage-queries/efficiency';
+import { orgPerformance } from '$lib/server/usage-queries/performance';
+import { orgUsageRhythm } from '$lib/server/usage-queries/rhythm';
 import { lastRequestAt } from '$lib/server/usage-queries/last-request';
 import { orgDailyStats, orgStats } from '$lib/server/usage-queries/overview';
 import { createOwner, request, type Owner } from '../fixtures/traffic';
@@ -153,6 +155,18 @@ describe('dimensions', () => {
 		expect(model?.latencyP50).toBe(200);
 	});
 
+	it('sorts traffic into weekdays and hours of the given time zone', async () => {
+		const { cells, peakMinute } = await orgUsageRhythm(ALL, range, 'Europe/Berlin');
+		// Sunday 23:30 UTC is already Monday in Berlin
+		expect(cells.map((c) => [c.weekday, c.hour, c.requests, c.costUsd])).toEqual([
+			[0, 0, 1, 1],
+			[0, 1, 1, 0],
+			[0, 11, 1, 4]
+		]);
+		expect(peakMinute?.requests).toBe(1);
+		expect((await orgUsageRhythm(NOTHING, range, 'UTC')).cells).toEqual([]);
+	});
+
 	it('compares with a previous window under the same visibility', async () => {
 		const previous: ResolvedRange = {
 			key: 'custom',
@@ -172,5 +186,39 @@ describe('dimensions', () => {
 			cacheHits: 1
 		});
 		expect(await lastRequestAt(onlyA())).toBe('2026-03-02T00:30:00.000Z');
+	});
+	it('measures speed on streamed answers and counts problems and cache hits', async () => {
+		const c = await createOwner('c');
+		const day: ResolvedRange = {
+			key: 'custom',
+			start: new Date('2026-04-01T00:00:00Z'),
+			end: new Date('2026-04-02T00:00:00Z')
+		};
+		const createdAt = new Date('2026-04-01T08:00:00Z');
+		await db.insert(requestLog).values([
+			request(c, {
+				createdAt,
+				streamed: true,
+				firstByteMs: 500,
+				latencyMs: 2500,
+				outputTokens: 100
+			}),
+			request(c, { createdAt, firstByteMs: 900, latencyMs: 900, outputTokens: 100 }),
+			request(c, { createdAt, savedUsd: '2', savedInputTokens: 5, latencyMs: 1 }),
+			request(c, { createdAt, status: 'deny', statusCode: 402, latencyMs: 1 })
+		]);
+		const result = await orgPerformance(ALL, day, { tokenId: c.tokenId, unit: 'hour' });
+		expect(result).toMatchObject({
+			latencyP50: 1700,
+			firstByteP50: 500,
+			tokensPerSecond: 50,
+			cacheHits: 1,
+			savedUsd: 2,
+			problems: [{ status: 'deny', statusCode: 402, requests: 1 }]
+		});
+		expect(result.points[7]?.latencyP50).toBeNull();
+		expect(result.points[8]?.latencyP50).toBe(1700);
+		const hidden = await orgPerformance(NOTHING, day);
+		expect(hidden).toMatchObject({ latencyP50: null, cacheHits: 0, problems: [] });
 	});
 });

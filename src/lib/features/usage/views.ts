@@ -1,6 +1,8 @@
 /** The tabs below the chart, addressed by `?view=`. */
 export const USAGE_VIEWS = [
 	{ key: 'breakdown', label: 'Breakdown' },
+	{ key: 'peaks', label: 'Peak hours' },
+	{ key: 'speed', label: 'Speed and errors' },
 	{ key: 'changes', label: 'Changes' },
 	{ key: 'composition', label: 'Composition' },
 	{ key: 'efficiency', label: 'Model efficiency' },

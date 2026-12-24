@@ -103,6 +103,8 @@
 				onBucket={view.setBucket}
 				metric={view.metric}
 				onMetric={view.setMetric}
+				chart={view.chart}
+				onChart={view.setChart}
 			/>
 		{:else}
 			<UsageEmpty {analysis} {view} />
