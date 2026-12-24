@@ -87,6 +87,7 @@ client format ──► same format as the provider? ──yes──► passthro
 - **Cost:** each format needs one decoder and one encoder, not one translator per pair.
 - **Native formats:** OpenAI and Azure speak Responses and Chat. Anthropic speaks Messages. Gemini speaks its own API. Ollama and custom endpoints speak Chat, and Responses if the connection is marked so.
 - **Passthrough is the default whenever it is possible.** New provider fields then work without a uprox release.
+- **Exception: function tools in Chat Completions.** From GPT-5.4 on, OpenAI refuses them while the model reasons, which GPT-5.6 and later do by default. uprox sends such a request to the Responses API and translates the answer back. Requests that Chat accepts, such as `reasoning_effort: "none"` where the model offers it, stay on passthrough.
 
 ### 2.6 What cannot be translated
 

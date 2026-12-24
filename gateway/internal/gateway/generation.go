@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"github.com/p-arndt/uprox/gateway/internal/domain"
 	"github.com/p-arndt/uprox/gateway/internal/gateway/rawjson"
 	"github.com/p-arndt/uprox/gateway/internal/llm"
+	"github.com/p-arndt/uprox/gateway/internal/llm/responses"
 	"github.com/p-arndt/uprox/gateway/internal/pricing"
 	"github.com/p-arndt/uprox/gateway/internal/provider"
 	"github.com/p-arndt/uprox/gateway/internal/routing"
@@ -102,7 +104,26 @@ func (g *generation) plan(t routing.Target) (*plan, error) {
 	if !slices.Contains(formats, g.call.Format) {
 		return g.translate(t, formats[0])
 	}
+	if g.call.Format == llm.FormatChat && slices.Contains(formats, llm.FormatResponses) && chatRefusesTools(g.doc, t.Model) {
+		return g.translate(t, llm.FormatResponses)
+	}
 	return g.passThrough(t)
+}
+
+// chatRefusesTools is true for a Chat request whose function tools the model
+// takes only through the Responses API.
+func chatRefusesTools(doc *rawjson.Object, model string) bool {
+	effort, _ := doc.String("reasoning_effort")
+	if !responses.ChatRefusesTools(model, llm.Effort(effort)) {
+		return false
+	}
+	raw, _ := doc.Get("tools")
+	// Malformed tools are the provider's to refuse.
+	tools, err := rawjson.Elements(raw)
+	return err == nil && slices.ContainsFunc(tools, func(tool json.RawMessage) bool {
+		kind, _ := rawjson.Lookup(tool, "type")
+		return kind == "function"
+	})
 }
 
 // base fills what both ways of serving a target share.

@@ -65,6 +65,8 @@ Alias fallback happens when the provider cannot be reached or answers 408, 429 o
 
 If the connection speaks the client's format, uprox forwards the body with the model name rewritten. Streaming Chat requests also get `stream_options.include_usage`; the extra usage chunk is removed if you did not ask for it. New provider fields work without a uprox update. Only these client headers are forwarded: `anthropic-version` and `anthropic-beta` to Anthropic, `openai-beta` to OpenAI and Azure.
 
+One exception: from GPT-5.4 on, OpenAI refuses function tools in Chat Completions while the model reasons, which GPT-5.6 and later do by default. uprox translates such a request to the Responses API, so the limits below apply to it. Azure deployments are recognised only if their name starts with the model name, such as `gpt-6.2-sol`.
+
 Otherwise the request is translated through a common form. A request that carries reasoning from another provider is also rebuilt this way when possible, so that the foreign blocks can be left out.
 
 ## What cannot be translated

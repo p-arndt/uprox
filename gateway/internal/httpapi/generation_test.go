@@ -173,6 +173,46 @@ func TestTranslation(t *testing.T) {
 	}
 }
 
+// The newest GPT models take function tools only through the Responses API.
+func TestChatToolsReachModelsThatRefuseThem(t *testing.T) {
+	t.Parallel()
+	const (
+		function = `,"tools":[{"type":"function","function":{"name":"f","parameters":{"type":"object"}}}]`
+		custom   = `,"tools":[{"type":"custom","custom":{"name":"f"}}]`
+	)
+	for _, tt := range []struct {
+		name, model, extra, path, kind, answer, sign string
+	}{
+		{"buffered", "gpt-6", function, "/v1/responses", "application/json", responsesAnswer, `"object":"chat.completion"`},
+		{"streamed", "gpt-6", function + `,"stream":true`, "/v1/responses", "text/event-stream", responsesStream, "data: [DONE]"},
+		{"without reasoning", "gpt-6-luna", function + `,"reasoning_effort":"none"`, "/v1/chat/completions", "application/json", chatAnswer, chatAnswer},
+		{"other tools", "gpt-6", custom, "/v1/chat/completions", "application/json", chatAnswer, chatAnswer},
+		{"no speaker of Responses", "local/gpt-6", function, "/v1/chat/completions", "application/json", chatAnswer, chatAnswer},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			h := newHarness(t)
+			h.answers(http.StatusOK, tt.kind, tt.answer)
+			model := tt.model
+			if !strings.Contains(model, "/") {
+				model = "openai/" + model
+			}
+			got := h.post("/v1/chat/completions", bodyFor("/v1/chat/completions", model, tt.extra))
+			if got.status != http.StatusOK || !strings.Contains(got.body, answer) || !strings.Contains(got.body, tt.sign) {
+				t.Fatalf("%d %s", got.status, got.body)
+			}
+			if up := h.requests()[0]; up.path != tt.path || !strings.Contains(up.body, `"tools"`) {
+				t.Errorf("provider got %s %s", up.path, up.body)
+			}
+			rec := h.lastRecord()
+			checkBilled(t, rec)
+			if rec.Translated != (tt.path == "/v1/responses") {
+				t.Errorf("translated = %v", rec.Translated)
+			}
+		})
+	}
+}
+
 func TestAnthropicGetsAnOutputLimit(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

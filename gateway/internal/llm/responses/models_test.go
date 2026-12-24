@@ -32,6 +32,34 @@ func TestClampEffort(t *testing.T) {
 	}
 }
 
+func TestChatRefusesTools(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		model  string
+		effort llm.Effort
+		want   bool
+	}{
+		{"gpt-6.2-sol", "", true},
+		{"gpt-6.2-sol", "low", true},
+		{"gpt-6.2-sol", "none", true}, // cannot turn reasoning off
+		{"gpt-6-luna", "", true},
+		{"gpt-6-luna", "none", false},
+		{"gpt-7", "", true},
+		{"gpt-5.10", "", true},
+		{"gpt-5.5", "", false},
+		{"gpt-5.4-2026-03-05", "low", true},
+		{"gpt-5.4", "none", false},
+		{"gpt-5.2", "low", false},
+		{"gpt-4o", "", false},
+		{"o3", "high", false},
+		{"my-deployment", "high", false},
+	} {
+		if got := ChatRefusesTools(tc.model, tc.effort); got != tc.want {
+			t.Errorf("ChatRefusesTools(%s, %q) = %v", tc.model, tc.effort, got)
+		}
+	}
+}
+
 // Claude Code probes a model with one token and sends stop sequences, thinking
 // switches and default sampling values that OpenAI models may refuse.
 func TestEncodeRequestFitsTheModel(t *testing.T) {

@@ -2,6 +2,7 @@ package responses
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/p-arndt/uprox/gateway/internal/llm"
@@ -69,6 +70,47 @@ func effortsOf(model string) []llm.Effort {
 		}
 	}
 	return unknownEfforts
+}
+
+// ChatRefusesTools reports whether OpenAI refuses function tools for the model in
+// Chat Completions at this reasoning level, "" being the model's default. From
+// GPT-5.4 on, Chat takes tools only while the model does not reason. Measured
+// against the API on 2026-12-24; newer versions are assumed to behave the same.
+func ChatRefusesTools(model string, effort llm.Effort) bool {
+	version, ok := gptVersion(model)
+	if !ok || slices.Compare(version, []int{5, 4}) < 0 {
+		return false
+	}
+	switch effort {
+	case "":
+		// Up to GPT-5.5 the default is not to reason.
+		return slices.Compare(version, []int{5, 6}) >= 0
+	case llm.EffortNone:
+		return listed(model) && !slices.Contains(effortsOf(model), llm.EffortNone)
+	case llm.EffortMinimal, llm.EffortLow, llm.EffortMedium, llm.EffortHigh, llm.EffortXHigh, llm.EffortMax:
+	}
+	return true
+}
+
+// gptVersion reads the major and minor version of a name such as "gpt-6.2-sol".
+func gptVersion(model string) ([]int, bool) {
+	rest, ok := strings.CutPrefix(model, "gpt-")
+	if !ok {
+		return nil, false
+	}
+	number, _, _ := strings.Cut(rest, "-")
+	first, second, hasMinor := strings.Cut(number, ".")
+	major, err := strconv.Atoi(first)
+	if err != nil {
+		return nil, false
+	}
+	minor := 0
+	if hasMinor {
+		if minor, err = strconv.Atoi(second); err != nil {
+			return nil, false
+		}
+	}
+	return []int{major, minor}, true
 }
 
 // clampEffort returns the nearest level the model supports, the lower one on a
