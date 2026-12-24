@@ -204,3 +204,7 @@ const response = await client.responses.create({ model: 'claude-opus-5-6', input
 | [Configuration](docs/CONFIGURATION.md)                                   | All environment variables                      |
 | [Security](docs/SECURITY.md)                                             | What is stored, and how                        |
 | [Development](docs/DEVELOPMENT.md), [Architecture](docs/ARCHITECTURE.md) | Running from source, and how the code is built |
+
+## License
+
+[MIT](LICENSE)
