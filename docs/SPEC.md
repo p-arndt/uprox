@@ -233,17 +233,18 @@ Budgets are checked against recorded and reserved spend. One request may still e
 
 ### 4.3 Import from 0.32
 
-v1 cannot migrate a 0.x database. With `IMPORT_POSTGRES_DB` set, the first console start on an empty v1 database reads a 0.32 database on the same server and copies its configuration in one transaction. The old database is only read. Both installations need the same `ENCRYPTION_KEY`.
+v1 cannot migrate a 0.x database. With `IMPORT_POSTGRES_DB` set, the first console start on an empty v1 database reads a 0.32 database on the same server and copies its configuration in one transaction, then the request log in a second one. The old database is only read. Both installations need the same `ENCRYPTION_KEY`.
 
 - **Copied:** users with their passwords and SSO links, pending invitations, provider keys, services, tokens, own prices, settings, and the spend of the current day and month. Tokens and provider keys keep working.
-- **Left behind:** sessions, the request log, the response cache, deleted services and revoked tokens.
+- **Request log:** every request that belongs to a service, with its original cost and time. Its route reads `0.32 chat`, because 0.32 did not store the route. Deleted services and revoked tokens come along as deleted projects and revoked tokens, so that the log can name them. Budgets do not count the log again.
+- **Left behind:** sessions, the response cache, the old audit entries of the console and requests without a valid token.
 - **Names:** a service becomes a project in the team "Default". Owners and admins keep their role. Members become developers if members could manage tokens or services, otherwise viewers.
 - **Limits:** presets are merged into the project or token that used them. An empty list allowed everything and becomes "not set"; `0` meant unlimited and becomes "not set".
 - **Rate limits:** a token could go above its service. Then the project sets no rate and each of its tokens carries its own.
 - **Providers:** allowed providers become the connections that exist at that moment. A pinned key excludes the other connections of the same provider. The old order of choice becomes the connections' priority.
 - **What v1 cannot express** is written to the log and the audit log, by project.
 
-The import never runs on an installation that is in use, so the variable may stay set.
+The configuration is never imported into an installation that is in use. The request log follows once, also later: an installation that 1.0.0-rc.1 imported without it catches up on the next start with the variable set. After that the variable has no effect.
 
 ## 5. Permissions
 

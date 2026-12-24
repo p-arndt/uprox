@@ -3,8 +3,9 @@
  * database is only read. Users, provider keys and tokens keep working, because both
  * versions hash passwords and tokens and encrypt keys the same way.
  *
- * Left behind: sessions, the request log, cached answers, and revoked tokens and
- * deleted services. Of the spend only the current day and month move, so that
+ * Left behind: sessions and cached answers. The request log follows in a step of its
+ * own (see legacy-history), together with the deleted services and revoked tokens it
+ * names. The spend of the current day and month moves with the configuration, so that
  * budgets do not start again at zero.
  */
 import postgres from 'postgres';
@@ -30,6 +31,7 @@ import {
 	user
 } from '#lib/server/db/schema.ts';
 import { slugFor, slugify } from '#lib/server/input.ts';
+import { importHistory, isHistoryMissing } from '#lib/server/legacy-history.ts';
 import {
 	convertLimits,
 	convertRates,
@@ -486,24 +488,35 @@ async function isUnused(): Promise<boolean> {
 }
 
 /**
- * Imports from `database` on the same server unless this installation is in use, so
- * the variable may stay set. Runs under the migration lock.
+ * Imports from `database` on the same server: the configuration into an installation
+ * nobody uses yet, and the request log once after it. Later runs do nothing, so the
+ * variable may stay set. Runs under the migration lock.
  */
 export async function importLegacyDatabase(database: string): Promise<void> {
-	if (!(await isUnused())) {
-		console.log('[import] Skipped: this database is already in use. Remove IMPORT_POSTGRES_DB.');
+	const fresh = await isUnused();
+	if (!fresh && !(await isHistoryMissing())) {
+		console.log('[import] Skipped: there is nothing left to import. Remove IMPORT_POSTGRES_DB.');
 		return;
 	}
 	const client = postgres({ ...connectionOptions, database, max: 1 });
-	try {
-		const report = await client.begin('isolation level repeatable read read only', async (sql) => {
-			const legacy: LegacyQuery = async <T>(statement: string) =>
-				[...(await sql.unsafe(statement))] as T[];
+	const readLegacy = <T>(run: (legacy: LegacyQuery) => Promise<T>) =>
+		client.begin('isolation level repeatable read read only', async (sql) => {
+			const legacy: LegacyQuery = async <R>(statement: string) =>
+				[...(await sql.unsafe(statement))] as R[];
 			await requireLegacyVersion(legacy, database);
-			return importLegacy(legacy);
-		});
-		console.log(`[import] Imported from "${database}": ${summary(report)}`);
-		for (const { name, text } of report.notes) console.warn(`[import] Project "${name}": ${text}`);
+			return run(legacy);
+		}) as Promise<T>;
+	try {
+		if (fresh) {
+			const report = await readLegacy(importLegacy);
+			console.log(`[import] Imported from "${database}": ${summary(report)}`);
+			for (const { name, text } of report.notes) {
+				console.warn(`[import] Project "${name}": ${text}`);
+			}
+		}
+		console.log('[import] Copying the request log, which can take a few minutes');
+		const requests = await readLegacy(importHistory);
+		console.log(`[import] Imported ${requests} requests from "${database}"`);
 	} finally {
 		await client.end({ timeout: 5 });
 	}

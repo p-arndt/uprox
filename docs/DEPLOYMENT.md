@@ -32,7 +32,7 @@ To update without an interruption, replace one replica after the other:
 
 ## Upgrading to v1
 
-**v1 needs a new, empty database**, because the console refuses to start on a 0.x one. It can import the configuration of a 0.32 installation on its first start. The old database is only read, so going back means starting the old version on it again.
+**v1 needs a new, empty database**, because the console refuses to start on a 0.x one. It can import the configuration and the request log of a 0.32 installation on its first start. The old database is only read, so going back means starting the old version on it again.
 
 1. Update to 0.32.0 if you run an older version, then stop uprox and back up the database.
 2. Create a database next to the old one:
@@ -45,7 +45,7 @@ To update without an interruption, replace one replica after the other:
 4. Start v1 and read the `[import]` lines in the console's log. They name what needs a look, and the audit log keeps them.
 5. Remove `IMPORT_POSTGRES_DB`.
 
-Users, provider keys and tokens keep working. A service becomes a project, and presets are merged into the projects and tokens that used them. The request history, sessions, revoked tokens and deleted services stay behind. [docs/SPEC.md](SPEC.md) (4.3) lists every rule.
+Users, provider keys and tokens keep working. A service becomes a project, and presets are merged into the projects and tokens that used them. Usage and Requests show the old requests too; copying a long history can take a few minutes, and the console answers only afterwards. Sessions and the old audit log stay behind. [docs/SPEC.md](SPEC.md) (4.3) lists every rule.
 
 One thing is stricter in v1: where a budget applies, a model without a price is refused. Add missing prices under Models. To start without the import, leave `IMPORT_POSTGRES_DB` unset.
 
