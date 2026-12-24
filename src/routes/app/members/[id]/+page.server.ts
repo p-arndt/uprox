@@ -1,0 +1,42 @@
+import { error, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { lastOwnerId } from '$lib/features/members/member-list';
+import { placeOptions } from '$lib/features/members/place-options.server';
+import { requireAccess, requireActor } from '$lib/server/access';
+import { actionFailure } from '$lib/server/input';
+import { listMembers, listRoles, removeMember } from '$lib/server/members';
+import { hierarchy } from '$lib/server/teams';
+import { listTokens } from '$lib/server/tokens';
+
+export const load: PageServerLoad = async (event) => {
+	const access = requireAccess(event);
+	if (!access.canAnywhere('members.write')) error(403, 'members.write is required');
+	const { id } = event.params;
+	const [members, roles, places, tokens] = await Promise.all([
+		listMembers(access),
+		listRoles(),
+		hierarchy().then((show) => placeOptions(access, show)),
+		listTokens(access)
+	]);
+	const member = members.find((m) => m.userId === id);
+	if (!member) error(404, 'Member not found');
+	return {
+		member,
+		roles,
+		places,
+		isLastOwner: lastOwnerId(members) === id,
+		activeTokens: tokens.filter((t) => t.createdByUserId === id && t.status === 'active').length
+	};
+};
+
+export const actions: Actions = {
+	remove: async (event) => {
+		const actor = requireActor(event);
+		try {
+			await removeMember(actor, event.params.id);
+		} catch (err) {
+			return actionFailure(err);
+		}
+		redirect(303, '/app/members');
+	}
+};

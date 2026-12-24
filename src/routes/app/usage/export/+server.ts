@@ -1,21 +1,27 @@
-import type { RequestHandler } from './$types';
-import { requireOrgApi } from '$lib/server/org';
+import { csvRow } from '$lib/features/usage/csv';
+import {
+	dimensionLabel,
+	normalizeGroupBy,
+	parseFilters,
+	valueLabel
+} from '$lib/features/usage/group';
+import { normalizeBucket, resolveUsageRange } from '$lib/features/usage/range';
+import { forbidden, requireActor } from '$lib/server/access';
 import { orgUsageByDimension, orgUsageSeriesGrouped } from '$lib/server/usage-queries/by-dimension';
-import { resolveUsageRange, normalizeBucket } from '$lib/features/usage/range';
-import { normalizeGroupBy, parseFilters, dimensionLabel } from '$lib/features/usage/group';
+import type { RequestHandler } from './$types';
+
+/** Without a byte order mark Excel reads the file in the local code page. */
+const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 
 /**
- * CSV export of whatever the usage page is currently showing. The query string
- * is the same one the page uses, so "Export" is literally "this view, as a
- * file" — no second set of parameters to keep in sync, and a shared page URL and
- * its export can never disagree.
- *
- * Two shapes:
- *   ?shape=breakdown (default) — one row per series, the detail table
- *   ?shape=timeseries          — one row per (bucket, series), for a pivot table
+ * What the usage page shows, as a file. It takes the query string of the page, so a view and
+ * its export cannot disagree. `shape=timeseries` has one row per time and series, everything
+ * else one row per series.
  */
 export const GET: RequestHandler = async (event) => {
-	await requireOrgApi(event);
+	const { access } = requireActor(event);
+	if (!access.canAnywhere('usage.read')) forbidden();
+	const visibility = access.visibility('usage.read');
 
 	const params = event.url.searchParams;
 	const range = resolveUsageRange(params.get('range'), {
@@ -24,91 +30,54 @@ export const GET: RequestHandler = async (event) => {
 	});
 	const groupBy = normalizeGroupBy(params.get('group'));
 	const filters = parseFilters(params.getAll('f'));
-	const shape = params.get('shape') === 'timeseries' ? 'timeseries' : 'breakdown';
+	const name = dimensionLabel(groupBy);
+	const usd = (value: number) => Number(value.toFixed(6));
+	const lines: (string | number)[][] = [];
 
-	const dimHeader = dimensionLabel(groupBy);
-	let csv: string;
-
-	if (shape === 'timeseries') {
-		const grouped = await orgUsageSeriesGrouped(range, groupBy, {
+	if (params.get('shape') === 'timeseries') {
+		const grouped = await orgUsageSeriesGrouped(visibility, range, groupBy, {
 			unit: normalizeBucket(params.get('bucket')),
 			filters
 		});
-		const rows: string[][] = [['Bucket', dimHeader, 'Spend (USD)', 'Requests', 'Denied', 'Tokens']];
-		for (const s of grouped.series) {
+		lines.push(['Time (UTC)', name, 'Spend (USD)', 'Requests', 'Refused', 'Tokens']);
+		for (const series of grouped.series) {
+			const label = valueLabel(groupBy, series.key, series.label);
 			grouped.buckets.forEach((bucket, i) => {
-				const p = s.points[i];
-				if (!p) return;
-				rows.push([
-					bucket,
-					s.label,
-					p.costUsd.toFixed(6),
-					String(p.requests),
-					String(p.denied),
-					String(p.tokens)
-				]);
+				const p = series.points[i];
+				if (p) lines.push([bucket, label, usd(p.costUsd), p.requests, p.denied, p.tokens]);
 			});
 		}
-		csv = rows.map(toCsvRow).join('\r\n');
 	} else {
-		const breakdown = await orgUsageByDimension(range, groupBy, { filters });
-		const rows: string[][] = [
-			[
-				dimHeader,
-				'Detail',
-				'Spend (USD)',
-				'Requests',
-				'Denied',
-				'Input tokens',
-				'Output tokens',
-				// Empty for every grouping but `line`, where one row is one rate card
-				// entry and the unit price is the whole point of exporting it.
-				'USD per Mtok'
-			]
-		];
-		for (const r of breakdown) {
-			rows.push([
-				r.label,
+		lines.push([
+			name,
+			'Detail',
+			'Spend (USD)',
+			'Requests',
+			'Refused',
+			'Input tokens',
+			'Output tokens',
+			'USD per 1M tokens'
+		]);
+		for (const r of await orgUsageByDimension(visibility, range, groupBy, { filters })) {
+			lines.push([
+				valueLabel(groupBy, r.key, r.label),
 				r.hint ?? '',
-				r.costUsd.toFixed(6),
-				String(r.requests),
-				String(r.denied),
-				String(r.inputTokens),
-				String(r.outputTokens),
-				r.ratePerMtok == null ? '' : r.ratePerMtok.toFixed(6)
+				usd(r.costUsd),
+				r.requests,
+				r.denied,
+				r.inputTokens,
+				r.outputTokens,
+				r.ratePerMtok == null ? '' : usd(r.ratePerMtok)
 			]);
 		}
-		csv = rows.map(toCsvRow).join('\r\n');
 	}
 
-	const stamp = new Date().toISOString().slice(0, 10);
-	return new Response(
-		// UTF-8 BOM: without it Excel decodes the file as the local ANSI codepage
-		// and mangles any non-ASCII service or model name.
-		'\ufeff' + csv,
-		{
-			headers: {
-				'content-type': 'text/csv; charset=utf-8',
-				'content-disposition': `attachment; filename="uprox-usage-${groupBy}-${range.key}-${stamp}.csv"`,
-				'cache-control': 'no-store'
-			}
+	const day = new Date().toISOString().slice(0, 10);
+	return new Response(BYTE_ORDER_MARK + lines.map(csvRow).join('\r\n'), {
+		headers: {
+			'content-type': 'text/csv; charset=utf-8',
+			'content-disposition': `attachment; filename="uprox-usage-${groupBy}-${range.key}-${day}.csv"`,
+			'cache-control': 'no-store'
 		}
-	);
+	});
 };
-
-/**
- * RFC 4180 quoting: wrap any field containing a delimiter, quote, or newline and
- * double its inner quotes. Fields opening with =/+/-/@ are quoted too — that
- * alone does not stop a spreadsheet evaluating them, so the real defence is that
- * every value here is a name or a number the gateway recorded, never free text.
- */
-function toCsvRow(fields: string[]): string {
-	return fields
-		.map((f) => {
-			const v = f ?? '';
-			const risky = /^[=+\-@]/.test(v);
-			if (risky || /["\r\n,]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
-			return v;
-		})
-		.join(',');
-}

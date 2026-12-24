@@ -1,0 +1,34 @@
+/** Reads the token form. */
+import { InputError } from '$lib/server/input';
+import { parseExpiry } from '$lib/server/tokens';
+import { ENDPOINT_BUNDLES, endpointSelectionError } from '$lib/scopes';
+
+/** undefined keeps the current expiry. A chosen day counts until it ends, in UTC. */
+export function expiryFrom(data: FormData, now = Date.now()): Date | null | undefined {
+	if (data.get('expires') !== 'date') return parseExpiry(data.get('expires'), now);
+	const day = data.get('expiresOn')?.toString() ?? '';
+	const end = new Date(`${day}T23:59:59.999Z`);
+	// a rolled over day such as February 30 is not the day that was asked for
+	if (Number.isNaN(end.getTime()) || end.toISOString().slice(0, 10) !== day) {
+		throw new InputError('Choose a date', 400, 'expiresAt');
+	}
+	return end;
+}
+
+/** The bundle decides, so ticks left over from "Only selected" do not count. */
+export function endpointsFrom(data: FormData): string[] | undefined {
+	const bundle = data.get('bundle')?.toString();
+	if (bundle === undefined) return undefined;
+	const named = ENDPOINT_BUNDLES.find((b) => b.id === bundle);
+	if (named) return [...named.endpoints];
+	const endpoints = data.getAll('endpoints').map(String);
+	const problem = endpointSelectionError('selected', endpoints);
+	if (problem) throw new InputError(problem, 400, 'endpoints');
+	return endpoints;
+}
+
+export function nameFrom(data: FormData): string {
+	const name = data.get('name')?.toString().trim() ?? '';
+	if (!name) throw new InputError('Enter a name', 400, 'name');
+	return name;
+}

@@ -1,83 +1,68 @@
 <script lang="ts">
-	import type { GroupedSeries } from '$lib/features/usage/types';
+	import { Button } from '$lib/components/ui/button/index.js';
 	import { colorForSeries } from '$lib/features/usage/colors';
+	import { valueLabel, type UsageDimension } from '$lib/features/usage/group';
 	import { formatMetric, metricValue, type UsageMetric } from '$lib/features/usage/metric';
+	import type { GroupedSeries } from '$lib/features/usage/types';
 
-	// Always present whenever the chart carries two or more series: three of the
-	// light-mode palette slots sit below 3:1 against the card, so these text
-	// labels are what makes the chart legible rather than a nicety.
-	//
-	// Hovering an entry highlights that band; clicking toggles it out of the
-	// chart, which also rescales the axis — the usual way to read a small series
-	// that a dominant one flattens against the baseline.
-
+	// Pointing at an entry brings its bars forward; choosing it takes them out, which rescales
+	// the axis and makes small series readable.
 	let {
 		series,
 		dim,
-		metric = 'cost',
-		highlighted = $bindable(null),
+		metric,
+		onhighlight,
 		hidden = $bindable([])
 	}: {
 		series: GroupedSeries[];
-		dim: string;
-		metric?: UsageMetric;
-		highlighted?: string | null;
-		/** series keys toggled off, owned by the parent so the chart sees them too */
+		dim: UsageDimension;
+		metric: UsageMetric;
+		/** the series pointed at, or null */
+		onhighlight: (key: string | null) => void;
 		hidden?: string[];
 	} = $props();
 
 	function toggle(key: string) {
-		// Never hide the last visible series: an empty plot reads as broken rather
-		// than filtered, and the axis would have nothing to scale against.
-		if (!hidden.includes(key) && hidden.length >= series.length - 1) return;
-		hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
+		const off = hidden.includes(key);
+		// the last one stays: an empty chart looks broken, not filtered
+		if (!off && hidden.length >= series.length - 1) return;
+		hidden = off ? hidden.filter((k) => k !== key) : [...hidden, key];
 	}
 </script>
 
-<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-	<ul class="flex flex-wrap gap-x-4 gap-y-1.5">
+<div class="mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+	<ul class="-ml-1.5 flex flex-wrap gap-x-1 gap-y-0.5" aria-label="Series in the chart">
 		{#each series as s, i (s.key)}
 			{@const off = hidden.includes(s.key)}
 			{@const color = colorForSeries(dim, s.key, i)}
-			<!-- Hovering a hidden entry deliberately leaves `highlighted` null: there
-			     is no band to bring forward, so the only visible effect would be
-			     dimming every other series and washing out the whole chart. -->
-			<li>
+			<li class="min-w-0">
 				<button
 					type="button"
-					onclick={() => toggle(s.key)}
-					onmouseenter={() => (highlighted = off ? null : s.key)}
-					onmouseleave={() => (highlighted = null)}
-					onfocus={() => (highlighted = off ? null : s.key)}
-					onblur={() => (highlighted = null)}
 					aria-pressed={!off}
-					title={off ? `Show ${s.label}` : `Hide ${s.label}`}
-					class="flex items-center gap-1.5 rounded px-1 py-0.5 text-xs transition-opacity hover:bg-muted/60"
-					style="opacity: {off ? 0.45 : highlighted && highlighted !== s.key ? 0.45 : 1}"
+					onclick={() => toggle(s.key)}
+					onpointerenter={() => onhighlight(off ? null : s.key)}
+					onpointerleave={() => onhighlight(null)}
+					onfocus={() => onhighlight(off ? null : s.key)}
+					onblur={() => onhighlight(null)}
+					class="flex min-h-7 max-w-full items-center gap-2 rounded-md px-1.5 hover:bg-muted pointer-coarse:min-h-11"
 				>
-					<!-- Hollow swatch + strikethrough when off, so "hidden" doesn't rely
-					     on opacity alone — the hover-dim state uses that too. -->
 					<span
-						class="size-2.5 shrink-0 rounded-[3px] border"
-						style="background-color: {off ? 'transparent' : color}; border-color: {color}"
+						class="size-2.5 shrink-0 rounded-[3px] border-2"
+						style:background-color={off ? 'transparent' : color}
+						style:border-color={color}
 						aria-hidden="true"
 					></span>
-					<span class="max-w-56 truncate {off ? 'line-through' : ''}">{s.label}</span>
-					<span class="text-muted-foreground tabular-nums"
-						>{formatMetric(metricValue(s, metric), metric)}</span
-					>
+					<span class="min-w-0 truncate {off ? 'text-muted-foreground line-through' : ''}">
+						{valueLabel(dim, s.key, s.label)}
+					</span>
+					<span class="text-muted-foreground tabular-nums">
+						{formatMetric(metricValue(s, metric), metric)}
+					</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
-
-	{#if hidden.length > 0}
-		<button
-			type="button"
-			class="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-			onclick={() => (hidden = [])}
-		>
-			Show all
-		</button>
+	{#if hidden.length}
+		<Button variant="ghost" size="sm" onclick={() => (hidden = [])}>Show all</Button>
 	{/if}
 </div>

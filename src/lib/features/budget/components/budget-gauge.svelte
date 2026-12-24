@@ -1,78 +1,68 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { budgetLevel, budgetRows, type BudgetStatus } from '$lib/features/budget/budget';
-	import { formatUsd } from '$lib/format';
+	import { page } from '$app/state';
+	import RelativeTime from '$lib/components/data/relative-time.svelte';
+	import UsageBar from '$lib/components/data/usage-bar.svelte';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import {
+		budgetReset,
+		budgetRows,
+		type BudgetRow,
+		type BudgetStatus
+	} from '$lib/features/budget/budget';
+	import { levelName } from '$lib/features/limits/limit-text';
 
-	// Always-on spend-vs-ceiling gauges (cf. the OpenAI "June spend $2.44 / $10.00"
-	// card). Distinct from budget-alert.svelte, which only shouts once a service is
-	// at/over the warn threshold — this stays visible for any service carrying a
-	// daily or monthly ceiling, so the headroom is glanceable before it's a problem.
-	// Renders nothing when no ceilings are configured.
-
+	// Renders nothing while no budget is set.
 	let {
 		statuses,
-		threshold,
-		showServiceName = true,
-		title = 'Budgets',
-		description = 'Spend against policy ceilings this period'
+		threshold
 	}: {
 		statuses: BudgetStatus[];
-		/** matches the org's configured alert threshold; defaults to the shared 80% */
+		/** 0-1, from which share a bar asks for attention */
 		threshold?: number;
-		/** drop the service name when the surrounding page already identifies it */
-		showServiceName?: boolean;
-		/** card heading + subtext, so the same gauge serves service & instance scopes */
-		title?: string;
-		description?: string;
 	} = $props();
 
-	const rows = $derived(budgetRows(statuses));
-
-	// Healthy → calm green; approaching → amber; over → destructive, matching the
-	// alert banner's semantics so a service reads the same in both places.
-	const FILL: Record<string, string> = {
-		ok: 'bg-emerald-500',
-		warn: 'bg-amber-500',
-		over: 'bg-destructive'
-	};
+	const SHOWN = 5;
+	const rows = $derived(budgetRows(statuses).sort((a, b) => b.fraction - a.fraction));
+	const nameOf = (row: BudgetRow) =>
+		`${levelName(row.scope, row.name, page.data.showTeams !== false)}, ${row.window}`;
+	let all = $state(false);
+	const id = $props.id();
 </script>
 
-{#if rows.length > 0}
-	<Card.Root>
-		<Card.Header class="pb-3">
-			<Card.Title class="text-base">{title}</Card.Title>
-			<Card.Description>{description}</Card.Description>
-		</Card.Header>
-		<Card.Content class="space-y-3">
-			{#each rows as r (r.key)}
-				{@const level = budgetLevel(r.fraction, threshold)}
-				{@const pct = Math.min(100, Math.round(r.fraction * 100))}
-				<div>
-					<div class="flex items-baseline justify-between gap-2 text-sm">
-						<span class="flex min-w-0 items-baseline gap-2">
-							{#if showServiceName}
-								<span class="truncate font-medium">{r.serviceName}</span>
-							{/if}
-							<span class="shrink-0 text-xs text-muted-foreground capitalize">{r.window}</span>
-						</span>
-						<span class="shrink-0 tabular-nums">
-							<span
-								class={level === 'over'
-									? 'font-semibold text-destructive'
-									: level === 'warn'
-										? 'font-semibold text-amber-600 dark:text-amber-400'
-										: 'font-medium'}
-							>
-								{formatUsd(r.spentUsd)}
-							</span>
-							<span class="text-muted-foreground">/ {formatUsd(r.budgetUsd)}</span>
-						</span>
-					</div>
-					<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-						<div class="h-full rounded-full {FILL[level]}" style="width: {Math.max(2, pct)}%"></div>
-					</div>
-				</div>
+{#if rows.length}
+	<section aria-labelledby={id}>
+		<h2 {id} class="text-base font-semibold">Budgets</h2>
+		<p class="mt-1 text-muted-foreground">
+			Spend in the current UTC day or month, whatever range is selected.
+		</p>
+		<ul class="mt-3">
+			{#each all ? rows : rows.slice(0, SHOWN) as row (row.key)}
+				<li
+					class="grid items-center gap-x-8 gap-y-1 border-b py-2.5 first:border-t sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_10rem]"
+				>
+					<span class="min-w-0 truncate font-medium" title={nameOf(row)}>{nameOf(row)}</span>
+					<UsageBar
+						compact
+						label={nameOf(row)}
+						used={row.spentUsd}
+						limit={row.budgetUsd}
+						warnAt={threshold}
+					/>
+					<span class="text-xs text-muted-foreground sm:text-right">
+						{#if row.fraction >= 1}
+							<span class="text-alarm">Used up,</span> resets
+						{:else}
+							Resets
+						{/if}
+						<RelativeTime value={budgetReset(row.window)} />
+					</span>
+				</li>
 			{/each}
-		</Card.Content>
-	</Card.Root>
+		</ul>
+		{#if rows.length > SHOWN}
+			<Button variant="ghost" size="sm" class="mt-2 -ml-3" onclick={() => (all = !all)}>
+				{all ? 'Show fewer' : `Show all ${rows.length} budgets`}
+			</Button>
+		{/if}
+	</section>
 {/if}

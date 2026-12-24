@@ -1,5 +1,5 @@
 /**
- * Shared URL-state controller for the usage pages (org-wide usage, service
+ * Shared URL-state controller for the usage pages (org-wide usage, project
  * detail, token detail). Each of them round-trips its analysis window through
  * the query string; this owns the bookkeeping that was copy-pasted into all
  * three: the range label, href building, custom-range apply, group-by/filter
@@ -20,6 +20,7 @@ import {
 import type { UsageDimension, UsageFilter } from '$lib/features/usage/group';
 import { normalizeMetric, type UsageMetric } from '$lib/features/usage/metric';
 import { formatDayRange } from '$lib/features/usage/date-range';
+import { normalizeUsageView, type UsageViewKey } from '$lib/features/usage/views';
 
 /** The slice of a usage page's load data the controller reads. */
 export interface UsageViewData {
@@ -33,6 +34,8 @@ export interface UsageViewData {
 }
 
 export type UsageExportShape = 'breakdown' | 'timeseries';
+
+const REPLACE = { replaceState: true, noScroll: true, keepFocus: true } as const;
 
 /** Query param that makes the usage loader skip its query cache (the refresh button). */
 export const FRESH_PARAM = 'fresh';
@@ -64,9 +67,13 @@ export interface UsageView {
 	/** true when any dimension filter is active */
 	readonly filtered: boolean;
 	setMetric(metric: UsageMetric): void;
+	/** the open tab below the chart, round-tripped through `?view=` */
+	readonly tab: UsageViewKey;
+	setTab(tab: UsageViewKey): void;
 	hrefWith(overrides: UsageUrlOverrides): ResolvedPathname;
 	applyCustom(from: string, to: string): void;
 	setGroupBy(dim: UsageDimension): void;
+	setBucket(bucket: string): void;
 	setFilters(filters: UsageFilter[]): void;
 	refresh(): Promise<void>;
 	exportHref(exportPath: ResolvedPathname, shape: UsageExportShape): ResolvedPathname;
@@ -83,6 +90,7 @@ export function createUsageView(opts: {
 	// the chart, so it updates the address bar shallowly instead of navigating,
 	// which would re-run the whole load for a change the server never sees.
 	let metric = $state<UsageMetric>(normalizeMetric(page.url.searchParams.get('metric')));
+	let tab = $state<UsageViewKey>(normalizeUsageView(page.url.searchParams.get('view')));
 	const rangeLabel = $derived(usageRangeLabel(opts.data()));
 
 	function current(): UsageUrlState {
@@ -94,7 +102,8 @@ export function createUsageView(opts: {
 			customTo: d.customTo,
 			groupBy: d.groupBy,
 			filters: d.filters,
-			metric
+			metric,
+			view: tab
 		};
 	}
 
@@ -119,17 +128,26 @@ export function createUsageView(opts: {
 			metric = next;
 			replaceState(hrefWith({}), page.state);
 		},
+		get tab() {
+			return tab;
+		},
+		setTab(next) {
+			tab = next;
+			replaceState(hrefWith({}), page.state);
+		},
 		hrefWith,
 		applyCustom(from, to) {
-			goto(hrefWith({ range: 'custom', from, to }), { noScroll: true });
+			goto(hrefWith({ range: 'custom', from, to }), REPLACE);
 		},
-		// Group-by and filters are URL state, so every change is a navigation —
-		// which also makes Back walk the analysis history rather than leaving the page.
+		// Filters are state of the page, not places to go back to.
 		setGroupBy(dim) {
-			goto(hrefWith({ groupBy: dim }), { noScroll: true, keepFocus: true });
+			goto(hrefWith({ groupBy: dim }), REPLACE);
+		},
+		setBucket(bucket) {
+			goto(hrefWith({ bucket }), REPLACE);
 		},
 		setFilters(filters) {
-			goto(hrefWith({ filters }), { noScroll: true, keepFocus: true });
+			goto(hrefWith({ filters }), REPLACE);
 		},
 		// Re-runs the page load without a full reload. `fresh=1` tells the loader
 		// to skip its query cache, so a refresh always shows current figures; the

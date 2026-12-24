@@ -1,0 +1,156 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import PageHeader from '$lib/components/layout/page-header.svelte';
+	import PageShell from '$lib/components/layout/page-shell.svelte';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import { settled } from '$lib/features/connect/settled.svelte';
+	import ConnectDialog from '$lib/features/connections/connect-dialog.svelte';
+	import ProviderList from '$lib/features/connections/provider-list.svelte';
+	import { fetchRequestPage } from '$lib/features/requests/fetch-page';
+	import { startPolling } from '$lib/features/requests/poller';
+	import TokenCreated from '$lib/features/tokens/token-created.svelte';
+	import type { TokenSecret } from '$lib/features/tokens/token-form';
+	import { connectedText, currentStep } from './first-run';
+	import type { FirstRunData } from './first-run.server';
+	import FirstTokenForm from './first-token-form.svelte';
+	import LostToken from './lost-token.svelte';
+	import SetupStep from './setup-step.svelte';
+
+	let { data }: { data: FirstRunData } = $props();
+
+	const models = settled(() => data.models);
+	// The secret stays in this component. A reload forgets it, see LostToken.
+	let secret = $state.raw<(TokenSecret & { rotated: boolean }) | null>(null);
+	let provider = $state<string | null>(null);
+	let connecting = $state(false);
+	let justConnected = $state(false);
+	let arrived = $state(false);
+
+	const step = $derived(
+		currentStep({
+			connection: data.connections.length > 0,
+			token: secret !== null || data.token !== null
+		})
+	);
+	const stateOf = (number: number, finished: boolean) =>
+		number === step ? 'current' : finished ? 'done' : 'later';
+	const tokenName = $derived(secret?.name ?? data.token?.name);
+
+	async function created(token: TokenSecret) {
+		secret = { ...token, rotated: false };
+		await invalidateAll();
+	}
+
+	onMount(() => {
+		// Any successful request ends the setup, whichever token it came with.
+		const stop = startPolling({
+			intervalMs: 2_000,
+			maxMs: 60 * 60_000,
+			maxFailures: Infinity,
+			run: async (signal) => {
+				const { entries } = await fetchRequestPage({ status: 'ok' }, signal);
+				if (entries.length === 0) return;
+				arrived = true;
+				stop();
+			}
+		});
+		return stop;
+	});
+</script>
+
+<PageShell width="narrow">
+	<PageHeader title="Send your first request">
+		{#snippet action()}
+			{#if !arrived}
+				<Button variant="ghost" href="{resolve('/app')}?overview=1">Skip to overview</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
+
+	<div>
+		<ol>
+			<SetupStep
+				number={1}
+				title="Connect a provider"
+				state={stateOf(1, data.connections.length > 0)}
+				result={data.connections.length
+					? connectedText(
+							data.connections.map((c) => c.label),
+							models.current
+						)
+					: undefined}
+			>
+				{#if data.providers}
+					<p class="mb-4 text-muted-foreground">uprox forwards requests with your provider key.</p>
+					<ProviderList
+						providers={data.providers}
+						onselect={(id) => {
+							provider = id;
+							connecting = true;
+						}}
+					/>
+				{:else}
+					<p class="text-muted-foreground">No provider is connected yet. Ask an owner or admin.</p>
+				{/if}
+			</SetupStep>
+
+			<SetupStep
+				number={2}
+				title="Create a token"
+				state={stateOf(2, tokenName !== undefined)}
+				result="{tokenName} created"
+			>
+				{#if data.projects.length}
+					<p class="mb-4 text-muted-foreground">
+						Your app uses this token instead of the provider key.
+					</p>
+					<FirstTokenForm projects={data.projects} focus={justConnected} oncreated={created} />
+				{:else}
+					<p class="text-muted-foreground">Ask someone with the Developer role to create one.</p>
+				{/if}
+			</SetupStep>
+
+			<SetupStep number={3} title="Send a request" state={stateOf(3, false)}>
+				<div class="pt-3">
+					{#if secret}
+						{#key secret.plaintext}
+							<TokenCreated
+								token={secret}
+								title={secret.rotated ? `New token for ${secret.name}` : 'Token created'}
+								recopyable={secret.rotated ? (data.token?.recopyable ?? false) : data.recopyable}
+								connect={data.connect}
+								inline
+							/>
+						{/key}
+					{:else if data.token}
+						<LostToken
+							token={data.token}
+							connect={data.connect}
+							onrotated={(token) => (secret = { ...token, rotated: true })}
+						/>
+					{/if}
+				</div>
+			</SetupStep>
+		</ol>
+		<div role="status">
+			{#if arrived}
+				<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5">
+					<p class="text-base font-semibold">Your first request went through.</p>
+					<Button href="{resolve('/app')}?overview=1">Go to overview</Button>
+				</div>
+			{/if}
+		</div>
+	</div>
+</PageShell>
+
+{#if data.providers}
+	<ConnectDialog
+		bind:open={connecting}
+		bind:provider
+		providers={data.providers}
+		existing={data.connections}
+		onconnected={() => (justConnected = true)}
+	/>
+{/if}

@@ -1,77 +1,32 @@
-/** Client-side machine-token types and helpers for the Tokens page. */
+/** Token rows and the decisions the token pages make about them. */
+import { endpointBadges } from '$lib/scopes';
+import type { TokenView } from '$lib/server/tokens';
 
-/** A machine token row as listed on the tokens page. */
-export interface Token {
-	id: string;
-	name: string;
-	display: string;
-	scopes: string[];
-	allowedModels: string[];
-	serviceId: string;
-	serviceName: string;
-	policyId: string | null;
-	policyName: string | null;
-	/** the owning service's preset, which applies when the token has none */
-	servicePolicyName?: string | null;
-	// inline overrides (NULL = inherit); surfaced so the edit form can prefill them
-	allowedProviders: string[] | null;
-	preferredProvider: string | null;
-	rateLimitPerMinute: number | null;
-	dailyBudgetUsd: string | null;
-	monthlyBudgetUsd: string | null;
-	cacheTtlSeconds: number | null;
-	recopyable: boolean;
-	lastUsedAt: Date | string | null;
-	expiresAt: Date | string | null;
-	revokedAt: Date | string | null;
-	createdAt: Date | string;
+/** Limits stay behind on the server: only the token's own Limits tab needs them. */
+export type TokenRow = Omit<TokenView, 'limits'>;
+
+const DAY_MS = 86_400_000;
+
+/** Whether an active token stops working within a week. */
+export function expiresSoon(t: Pick<TokenRow, 'status' | 'expiresAt'>, now = Date.now()): boolean {
+	return t.status === 'active' && t.expiresAt !== null && t.expiresAt.getTime() - now < 7 * DAY_MS;
 }
 
-/** The one-time (or re-copyable) plaintext secret surfaced after create/reveal. */
-export interface RevealedSecret {
-	name: string;
-	plaintext: string;
-	/** true when the secret is stored encrypted and can be revealed again */
-	recopyable?: boolean;
+export function usedWithinDay(t: Pick<TokenRow, 'lastUsedAt'>, now = Date.now()): boolean {
+	return t.lastUsedAt !== null && now - t.lastUsedAt.getTime() < DAY_MS;
 }
 
-export interface TokenStatus {
-	label: string;
-	/** tailwind bg class for the status dot */
-	dot: string;
-	/** animate the dot when the token is live */
-	pulse?: boolean;
-}
+/** "Text generation", or the endpoints one by one. */
+export const endpointsText = (endpoints: readonly string[]): string =>
+	endpointBadges(endpoints).join(', ');
 
-/** A token's lifecycle state, derived from its revoked/expiry timestamps. */
-export function tokenStatus(t: Pick<Token, 'revokedAt' | 'expiresAt'>): TokenStatus {
-	if (t.revokedAt) return { label: 'revoked', dot: 'bg-red-500' };
-	if (t.expiresAt && new Date(t.expiresAt).getTime() < Date.now())
-		return { label: 'expired', dot: 'bg-amber-500' };
-	return { label: 'active', dot: 'bg-emerald-500', pulse: true };
-}
+export const REVOKE_CONSEQUENCE =
+	"Apps that use this token get a 401 within 30 seconds. This can't be undone. Its requests stay in the log.";
 
-export interface TokenStats {
-	total: number;
-	active: number;
-	inactive: number;
-	/** epoch ms of the most recent use across all tokens, or null */
-	lastUsed: number | null;
-}
+const MAX_NAMES = 10;
 
-/** Headline counts for the stat cards: live vs. dead tokens, and when one was last used. */
-export function tokenStats(tokens: Token[]): TokenStats {
-	const now = Date.now();
-	let active = 0;
-	let inactive = 0;
-	let lastUsed: number | null = null;
-	for (const t of tokens) {
-		if (t.revokedAt || (t.expiresAt && new Date(t.expiresAt).getTime() < now)) inactive++;
-		else active++;
-		if (t.lastUsedAt) {
-			const ts = new Date(t.lastUsedAt).getTime();
-			if (lastUsed === null || ts > lastUsed) lastUsed = ts;
-		}
-	}
-	return { total: tokens.length, active, inactive, lastUsed };
+/** The names in a bulk confirmation, cut so the dialog stays readable. */
+export function nameList(names: readonly string[]): string {
+	const more = names.length - MAX_NAMES;
+	return names.slice(0, MAX_NAMES).join(', ') + (more > 0 ? ` and ${more} more` : '');
 }

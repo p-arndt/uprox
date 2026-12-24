@@ -1,0 +1,139 @@
+<script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { Column } from '$lib/components/data/data-table';
+	import DataTable from '$lib/components/data/data-table.svelte';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import { can, ORGANIZATION, type Scope } from '$lib/permissions';
+	import type { EffectiveLimits, GatewayResult, LimitSource } from '$lib/server/gateway-client';
+	import {
+		effectiveRows,
+		levelName,
+		type ConnectionName,
+		type EffectiveKind,
+		type EffectiveRow
+	} from './limit-text';
+
+	// The table only; the page puts it in a Section titled "In effect".
+	let {
+		result,
+		connections,
+		only,
+		subject = 'token',
+		scope
+	}: {
+		result: GatewayResult<EffectiveLimits>;
+		connections: ConnectionName[];
+		/** one kind of rule, for the request that broke it */
+		only?: EffectiveKind;
+		/** what the limits belong to */
+		subject?: 'token' | 'project';
+		/** the project's scope; without it, people with rights on one team get fewer links */
+		scope?: Extract<Scope, { type: 'project' }>;
+	} = $props();
+
+	let retrying = $state(false);
+	const bindings = $derived(page.data.bindings ?? []);
+	const showTeams = $derived(page.data.showTeams !== false);
+	const rows = $derived(
+		result.status === 'ok' ? effectiveRows(result.data, connections, only) : []
+	);
+
+	function hrefOf(source: LimitSource): string | null {
+		const { scope: level, id } = source;
+		const inProject: Scope = {
+			type: 'project',
+			projectId: level === 'project' ? id : (scope?.projectId ?? ''),
+			teamId: scope?.teamId ?? ''
+		};
+		const target: Scope =
+			level === 'organization'
+				? ORGANIZATION
+				: level === 'team'
+					? { type: 'team', teamId: id }
+					: inProject;
+		if (!can(bindings, 'limits.write', target)) return null;
+		switch (level) {
+			case 'organization':
+				return resolve('/app/settings');
+			case 'team':
+				return `${resolve('/app/teams/[id]', { id })}?tab=limits`;
+			case 'project':
+				return `${resolve('/app/projects/[id]', { id })}?tab=limits`;
+			default:
+				return `${resolve('/app/tokens/[id]', { id })}?tab=limits`;
+		}
+	}
+
+	async function retry() {
+		retrying = true;
+		await invalidateAll();
+		retrying = false;
+	}
+
+	const columns: Column<EffectiveRow>[] = $derived([
+		{ key: 'limit', label: 'Limit', cell: limit, class: 'sm:w-52' },
+		{ key: 'value', label: 'Value', cell: value },
+		{ key: 'source', label: 'Set by', cell: source, class: 'sm:w-52' }
+	]);
+</script>
+
+{#snippet limit(row: EffectiveRow)}<span class="font-medium">{row.limit}</span>{/snippet}
+{#snippet value(row: EffectiveRow)}
+	<span
+		class="break-words tabular-nums {row.blocks
+			? 'text-alarm'
+			: row.source
+				? ''
+				: 'text-muted-foreground'}">{row.value}</span
+	>
+{/snippet}
+{#snippet source(row: EffectiveRow)}
+	{#if row.source}
+		{@const href = hrefOf(row.source)}
+		{@const name = levelName(row.source.scope, row.source.name, showTeams)}
+		{#if href}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in hrefOf -->
+			<a {href} class="text-primary underline-offset-2 hover:underline">{name}</a>
+		{:else}
+			{name}
+		{/if}
+	{:else}
+		<span class="text-muted-foreground" aria-hidden="true">–</span>
+		<span class="sr-only">No level</span>
+	{/if}
+{/snippet}
+
+{#snippet problem(text: string, reason?: string)}
+	<div role="status">
+		<p class="max-w-[68ch]">{text}</p>
+		{#if reason}<p class="mt-1 text-muted-foreground">{reason}.</p>{/if}
+		<Button
+			variant="outline"
+			size="sm"
+			class="mt-3"
+			aria-disabled={retrying}
+			onclick={() => !retrying && retry()}
+		>
+			{retrying ? 'Trying…' : 'Try again'}
+		</Button>
+	</div>
+{/snippet}
+
+{#if result.status === 'unavailable'}
+	{@render problem(
+		"The gateway is not answering, so the limits in effect can't be shown. Saved limits still apply.",
+		can(bindings, 'connections.write') ? result.reason : undefined
+	)}
+{:else if result.status === 'not_found'}
+	{@render problem(`The gateway has not loaded this ${subject} yet.`)}
+{:else if !only && rows.every((r) => r.source === null)}
+	<p>
+		{subject === 'token'
+			? 'No limits apply. This token can spend without a cap.'
+			: 'No limits apply. A token in this project can spend without a cap.'}
+	</p>
+{:else}
+	<DataTable caption="Limits in effect" {columns} {rows} rowKey={(r) => r.key} collapse="sm" />
+{/if}

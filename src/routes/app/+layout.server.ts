@@ -1,24 +1,27 @@
+import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { requireOrg } from '$lib/server/org';
-import { getSettings } from '$lib/server/settings';
-// The running build's version, straight from the manifest that `pnpm version`
-// bumps — so it can never drift from a hand-maintained copy. Imported in a
-// server load, so the rest of package.json (scripts, dependency list) is read at
-// build time and never shipped to the browser.
+import { gatewayState } from '$lib/features/shell/gateway-state.server';
+import { organizationName } from '$lib/server/email';
+import { publicGatewayUrl } from '$lib/server/gateway-client';
+import { hierarchy } from '$lib/server/teams';
+// Read at build time, so the rest of the manifest is never shipped to the browser.
 import { version } from '../../../package.json';
 
 export const load: LayoutServerLoad = async (event) => {
-	const ctx = await requireOrg(event);
-	const settings = await getSettings();
-
+	const { user, access } = event.locals;
+	if (!user || !access) {
+		const target = event.url.pathname + event.url.search;
+		redirect(302, `/login?redirectTo=${encodeURIComponent(target)}`);
+	}
+	const [{ showTeams, showProjects }, gateway] = await Promise.all([hierarchy(), gatewayState()]);
 	return {
 		version,
-		user: { name: event.locals.user!.name, email: event.locals.user!.email },
-		role: ctx.role,
-		// member-permission toggles, so pages can show/hide controls via `can()`
-		memberPermissions: {
-			membersCanManageTokens: settings.membersCanManageTokens,
-			membersCanManageServices: settings.membersCanManageServices
-		}
+		user: { id: user.id, name: user.name, email: user.email },
+		organizationName: organizationName(),
+		bindings: [...access.bindings],
+		showTeams,
+		showProjects,
+		gatewayUrl: publicGatewayUrl(event.url.origin),
+		gateway
 	};
 };

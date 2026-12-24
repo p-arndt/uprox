@@ -28,7 +28,7 @@ export interface UsageTotals {
 	inputTokens: number;
 	outputTokens: number;
 	savedInputTokens: number;
-	providerCachedTokens: number;
+	cacheReadTokens: number;
 	/** subset of input/output tokens attributable to embedding models */
 	embeddingInputTokens: number;
 	embeddingOutputTokens: number;
@@ -147,7 +147,7 @@ export interface UsageWindow {
 }
 
 /**
- * The cost-analysis payload shared by the usage, service and token pages. The
+ * The cost-analysis payload shared by the usage, project and token pages. The
  * fields the first paint needs are plain values; the secondary panels arrive
  * as promises that SvelteKit streams in.
  */

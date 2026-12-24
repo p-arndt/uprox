@@ -1,0 +1,137 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import FormError from '$lib/components/form/form-error.svelte';
+	import FormField from '$lib/components/form/form-field.svelte';
+	import SubmitButton from '$lib/components/form/submit-button.svelte';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import { Input } from '$lib/components/ui/input/index.js';
+	import { FormState } from '$lib/features/shell/form-state.svelte';
+	import { can } from '$lib/permissions';
+	import { bundleForEndpoints, endpointSelectionError } from '$lib/scopes';
+	import EndpointField from './endpoint-field.svelte';
+	import EnvironmentField from './environment-field.svelte';
+	import ExpiryField from './expiry-field.svelte';
+	import ProjectField from './project-field.svelte';
+	import SwitchRow from './switch-row.svelte';
+	import { EXPIRY_OPTIONS, formatDay, type TokenProject } from './token-form';
+	import type { TokenRow } from './tokens';
+
+	// Mounted per opening, so the fields start from the token as it is now.
+	let {
+		token,
+		projects,
+		environments,
+		onclose
+	}: {
+		token: TokenRow;
+		projects: TokenProject[];
+		environments: string[];
+		onclose: () => void;
+	} = $props();
+
+	const form = new FormState();
+	const start = untrack(() => token);
+	let name = $state(start.name);
+	let projectId = $state(start.projectId);
+	let environment = $state(start.environment);
+	let expires = $state(start.expiresAt ? 'keep' : 'never');
+	let expiresOn = $state('');
+	let bundle = $state(bundleForEndpoints(start.endpoints));
+	let endpoints = $state([...start.endpoints]);
+	let showAgain = $state(start.recopyable);
+
+	const expiryOptions = start.expiresAt
+		? [
+				{ value: 'keep', label: `Keep: ${formatDay(start.expiresAt.toISOString().slice(0, 10))}` },
+				...EXPIRY_OPTIONS
+			]
+		: EXPIRY_OPTIONS;
+
+	// Someone who may only change their own tokens can move them where the same holds.
+	const targets = $derived(
+		projects.filter((p) => {
+			const scope = { type: 'project', projectId: p.id, teamId: p.teamId } as const;
+			return (
+				p.id === start.projectId ||
+				can(page.data.bindings, 'tokens.write.any', scope) ||
+				start.createdByUserId === page.data.user.id
+			);
+		})
+	);
+	const target = $derived(targets.find((p) => p.id === projectId));
+	const nameProblem = () => (name.trim() ? undefined : 'Enter a name');
+
+	const validate = () => ({
+		name: nameProblem(),
+		expiresAt: expires === 'date' && !expiresOn ? 'Choose a date' : undefined,
+		endpoints: endpointSelectionError(bundle === 'custom' ? 'selected' : 'all', endpoints)
+	});
+
+	async function onSuccess() {
+		await invalidateAll();
+		onclose();
+	}
+</script>
+
+<Dialog.Title class="pr-8 text-base leading-6 font-semibold">Edit {start.name}</Dialog.Title>
+<form
+	method="post"
+	action="/app/tokens?/update"
+	class="grid min-w-0 gap-5"
+	novalidate
+	use:enhance={form.submit({ validate, onSuccess })}
+>
+	<input type="hidden" name="id" value={start.id} />
+	<FormField label="Name" error={form.errors.name}>
+		{#snippet children(control)}
+			<Input
+				{...control}
+				name="name"
+				bind:value={name}
+				maxlength={100}
+				autocomplete="off"
+				data-1p-ignore
+				onblur={() => form.set('name', nameProblem())}
+			/>
+		{/snippet}
+	</FormField>
+	{#if page.data.showProjects}
+		<ProjectField
+			bind:value={projectId}
+			projects={targets}
+			showTeams={page.data.showTeams}
+			error={form.errors.projectId}
+			hint={target && projectId !== start.projectId
+				? `The limits of ${target.name} apply from now on.`
+				: undefined}
+		/>
+	{/if}
+	<EnvironmentField bind:value={environment} {environments} error={form.errors.environment} />
+	<ExpiryField
+		bind:value={expires}
+		bind:day={expiresOn}
+		options={expiryOptions}
+		error={form.errors.expiresAt}
+	/>
+	<EndpointField bind:bundle bind:selected={endpoints} error={form.errors.endpoints} />
+	{#if start.recopyable}
+		<SwitchRow
+			name="showAgain"
+			label="Allow showing the token again"
+			hint={showAgain
+				? 'An encrypted copy is stored.'
+				: "Deletes the stored copy. This can't be undone."}
+			bind:checked={showAgain}
+		/>
+		{#if !showAgain}<input type="hidden" name="forget" value="true" />{/if}
+	{/if}
+	<FormError message={form.message} />
+	<div class="flex flex-wrap justify-end gap-2">
+		<Button variant="outline" class="border-edge" onclick={onclose}>Cancel</Button>
+		<SubmitButton pending={form.pending}>Save token</SubmitButton>
+	</div>
+</form>

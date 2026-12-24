@@ -1,0 +1,56 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { enhance } from '$app/forms';
+	import FormError from '$lib/components/form/form-error.svelte';
+	import SubmitButton from '$lib/components/form/submit-button.svelte';
+	import UnsavedGuard from '$lib/features/limits/unsaved-guard.svelte';
+	import { FormState } from '$lib/features/shell/form-state.svelte';
+
+	// One settings section: its fields, "Save", and "Saved" until something changes again.
+	let {
+		action,
+		values,
+		validate,
+		children
+	}: {
+		/** form action, e.g. '?/alerts' */
+		action: string;
+		/** what the fields hold; compared with what was last saved */
+		values: Record<string, string | number | boolean>;
+		validate?: () => Record<string, string | undefined>;
+		/** receives the errors by field name */
+		children: Snippet<[errors: Record<string, string | undefined>]>;
+	} = $props();
+
+	const form = new FormState();
+	const current = $derived(JSON.stringify(values));
+	// svelte-ignore state_referenced_locally
+	let stored = $state(current);
+	let saved = $state(false);
+	const dirty = $derived(current !== stored);
+</script>
+
+<form
+	method="post"
+	{action}
+	novalidate
+	class="grid max-w-xl gap-5"
+	use:enhance={(input) => {
+		const sent = current;
+		return form.submit({
+			validate,
+			onSuccess: () => {
+				stored = sent;
+				saved = true;
+			}
+		})(input);
+	}}
+>
+	{@render children(form.errors)}
+	<FormError message={form.message} />
+	<div class="flex items-center gap-3 [&_[data-slot=button]]:border-edge">
+		<SubmitButton variant="outline" pending={form.pending}>Save</SubmitButton>
+		<p role="status" class="text-muted-foreground">{saved && !dirty ? 'Saved' : ''}</p>
+	</div>
+</form>
+<UnsavedGuard {dirty} />

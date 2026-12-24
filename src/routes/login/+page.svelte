@@ -1,76 +1,75 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import type { ActionData, PageData } from './$types';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import FormError from '$lib/components/form/form-error.svelte';
+	import FormField from '$lib/components/form/form-field.svelte';
+	import SubmitButton from '$lib/components/form/submit-button.svelte';
 	import { Input } from '$lib/components/ui/input/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import Loader2 from '@lucide/svelte/icons/loader-circle';
 	import AuthShell from '$lib/features/auth/components/auth-shell.svelte';
-	import OidcSignInForm from '$lib/features/auth/components/oidc-sign-in-form.svelte';
+	import PasswordField from '$lib/features/auth/components/password-field.svelte';
+	import SsoSignIn from '$lib/features/auth/components/sso-sign-in.svelte';
+	import { accountErrors } from '$lib/features/auth/account-form';
+	import { FormState } from '$lib/features/shell/form-state.svelte';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
-	let loading = $state(false);
+	let { data, form } = $props();
 
-	const providers = $derived(data.enabledProviders);
+	const sent = untrack(() => form);
+	const submission = new FormState(sent);
+	let email = $state(sent && 'email' in sent ? String(sent.email) : '');
+	let password = $state('');
+
+	const validate = () => ({
+		...accountErrors({ email }),
+		password: password ? undefined : 'Enter your password'
+	});
 </script>
 
 <svelte:head><title>Sign in · uprox</title></svelte:head>
 
-<AuthShell title="Welcome back">
-	{#snippet description()}Sign in to manage your services and tokens.{/snippet}
+<AuthShell title="Sign in to uprox">
+	{#if !submission.message}<FormError message={data.ssoError} />{/if}
 
-	{#if data.oauthError}
-		<p class="text-sm text-destructive">{data.oauthError}</p>
-	{/if}
-
-	{#if providers.oidc}
-		<OidcSignInForm
-			label={data.oidcLabel ?? 'SSO'}
+	{#if data.providers.oidc}
+		<SsoSignIn
+			label={data.ssoLabel}
 			redirectTo={data.redirectTo}
-			divider={providers.email ? 'after' : undefined}
+			divided={data.providers.email}
+			primary={!data.providers.email}
 		/>
 	{/if}
 
-	{#if providers.email}
+	{#if data.providers.email}
 		<form
 			method="post"
 			action="?/signIn"
-			use:enhance={() => {
-				loading = true;
-				return async ({ update }) => {
-					await update();
-					loading = false;
-				};
-			}}
-			class="space-y-4"
+			class="grid gap-5"
+			novalidate
+			oninput={submission.typed}
+			use:enhance={submission.submit({ validate })}
 		>
 			<input type="hidden" name="redirectTo" value={data.redirectTo} />
-			<div class="space-y-2">
-				<Label for="email">Email</Label>
-				<Input
-					id="email"
-					name="email"
-					type="email"
-					placeholder="you@company.com"
-					value={form && 'email' in form ? form.email : ''}
-					required
-				/>
-			</div>
-			<div class="space-y-2">
-				<Label for="password">Password</Label>
-				<Input id="password" name="password" type="password" placeholder="••••••••" required />
-			</div>
-
-			{#if form?.message}
-				<p class="text-sm text-destructive">{form.message}</p>
-			{/if}
-
-			<Button type="submit" class="w-full" disabled={loading}>
-				{#if loading}<Loader2 class="size-4 animate-spin" />{/if}
-				Sign in
-			</Button>
+			<FormField label="Email" error={submission.errors.email}>
+				{#snippet children(control)}
+					<Input
+						{...control}
+						name="email"
+						type="email"
+						autocomplete="username"
+						bind:value={email}
+						onblur={() => email && submission.set('email', accountErrors({ email }).email)}
+					/>
+				{/snippet}
+			</FormField>
+			<PasswordField
+				bind:value={password}
+				autocomplete="current-password"
+				error={submission.errors.password}
+			/>
+			<FormError message={submission.message} />
+			<div class="grid"><SubmitButton pending={submission.pending}>Sign in</SubmitButton></div>
 		</form>
-	{:else if form?.message}
-		<p class="text-sm text-destructive">{form.message}</p>
+		<p class="text-muted-foreground">Forgot your password? Ask an owner or admin.</p>
+	{:else if !data.providers.oidc}
+		<p>No sign-in method is enabled. Set up email sign-in or SSO in the environment.</p>
 	{/if}
 </AuthShell>

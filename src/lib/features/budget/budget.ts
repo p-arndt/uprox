@@ -2,8 +2,8 @@
  * Client-safe budget presentation helpers, shared by the overview and usage
  * pages. Pure functions only — no DB access — so they're trivially testable and
  * usable in components. The spend/ceiling numbers come from the server (see
- * `orgBudgetStatus` in `$lib/server/budget-status`); this module only decides *how close*
- * a service is to its ceiling and turns that into a display warning.
+ * `budgetStatuses` in `$lib/server/budget-status`); this module only decides *how close*
+ * a budget is to its ceiling and turns that into a display warning.
  */
 
 /**
@@ -20,20 +20,30 @@ export function startOfUtcMonth(now = new Date()): Date {
 	return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
-/** One spend window (daily or monthly) for a service: ceiling and spend-so-far. */
+/** When the budget window that contains `now` starts over. */
+export function budgetReset(window: 'daily' | 'monthly', now = new Date()): Date {
+	if (window === 'daily') return new Date(startOfUtcDay(now).getTime() + 86_400_000);
+	return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+/** One spend window (daily or monthly): ceiling and spend-so-far. */
 export interface BudgetWindow {
 	budgetUsd: number;
 	spentUsd: number;
 }
 
-/** A service's current standing against its policy's spend ceilings. */
+/** The levels of the hierarchy that own a budget pool. */
+export type BudgetScope = 'organization' | 'team' | 'project' | 'token';
+
+/** The current standing of one budget pool. */
 export interface BudgetStatus {
-	serviceId: string;
-	serviceName: string;
-	policyName: string;
-	/** the instance-wide ceiling rather than a service's (see instanceBudgetStatus) */
-	instance?: boolean;
-	// null when that window has no ceiling (0 = unlimited)
+	scope: BudgetScope;
+	/** the team, project or token id, or 'organization' */
+	id: string;
+	name: string;
+	/** the level above: a project's team, a token's project */
+	context: string | null;
+	// null when that window has no ceiling
 	daily: BudgetWindow | null;
 	monthly: BudgetWindow | null;
 }
@@ -41,14 +51,14 @@ export interface BudgetStatus {
 export type BudgetLevel = 'ok' | 'warn' | 'over';
 
 /**
- * A service flagged as approaching or past a spend ceiling, already reduced to
- * the single most-utilized window so the UI can render one line per service.
+ * A budget flagged as approaching or past its ceiling, already reduced to the
+ * single most-utilized window so the UI can render one line per pool.
  */
 export interface BudgetWarning {
-	serviceId: string;
-	serviceName: string;
-	policyName: string;
-	instance: boolean;
+	scope: BudgetScope;
+	id: string;
+	name: string;
+	context: string | null;
 	level: 'warn' | 'over';
 	window: 'daily' | 'monthly';
 	budgetUsd: number;
@@ -57,7 +67,7 @@ export interface BudgetWarning {
 	fraction: number;
 }
 
-/** Default soft-warning threshold: flag a service once it crosses 80% of a ceiling. */
+/** Default soft-warning threshold: flag a budget once it crosses 80% of a ceiling. */
 export const BUDGET_WARN_THRESHOLD = 0.8;
 
 /**
@@ -77,10 +87,11 @@ function fractionOf(w: BudgetWindow | null): number {
 	return w.spentUsd / w.budgetUsd;
 }
 
-/** One gauge row: a single capped window of one service. */
+/** One gauge row: a single capped window of one pool. */
 export interface BudgetRow {
 	key: string;
-	serviceName: string;
+	scope: BudgetScope;
+	name: string;
 	window: 'daily' | 'monthly';
 	spentUsd: number;
 	budgetUsd: number;
@@ -90,7 +101,7 @@ export interface BudgetRow {
 
 /**
  * Flatten standings into one row per window that actually has a ceiling, daily
- * before monthly within a service. Uncapped windows are skipped.
+ * before monthly within a pool. Uncapped windows are skipped.
  */
 export function budgetRows(statuses: BudgetStatus[]): BudgetRow[] {
 	return statuses.flatMap((s) =>
@@ -99,8 +110,9 @@ export function budgetRows(statuses: BudgetStatus[]): BudgetRow[] {
 			if (!w || w.budgetUsd <= 0) return [];
 			return [
 				{
-					key: `${s.serviceId}-${window}`,
-					serviceName: s.serviceName,
+					key: `${s.scope}-${s.id}-${window}`,
+					scope: s.scope,
+					name: s.name,
 					window,
 					spentUsd: w.spentUsd,
 					budgetUsd: w.budgetUsd,
@@ -112,8 +124,7 @@ export function budgetRows(statuses: BudgetStatus[]): BudgetRow[] {
 }
 
 /**
- * Reduce per-service budget standings to the set worth surfacing. For each
- * service we take whichever window (daily or monthly) is closest to its ceiling
+ * Reduce budget standings to the set worth surfacing. For each pool we take whichever window (daily or monthly) is closest to its ceiling
  * and emit a warning when that window is at/over the threshold. Result is sorted
  * most-utilized first, so the loudest alert leads.
  */
@@ -132,10 +143,10 @@ export function budgetWarnings(
 		const level = budgetLevel(fraction, threshold);
 		if (level === 'ok') continue;
 		warnings.push({
-			serviceId: s.serviceId,
-			serviceName: s.serviceName,
-			policyName: s.policyName,
-			instance: s.instance === true,
+			scope: s.scope,
+			id: s.id,
+			name: s.name,
+			context: s.context,
 			level,
 			window: useDaily ? 'daily' : 'monthly',
 			budgetUsd: window.budgetUsd,
@@ -144,23 +155,4 @@ export function budgetWarnings(
 		});
 	}
 	return warnings.sort((a, b) => b.fraction - a.fraction);
-}
-
-/**
- * The budget banner's heading, derived from what it lists so it never says
- * "Service over budget" above an instance ceiling, or names one service when
- * three are listed. Leads with the worst news: the instance ceiling blocks every
- * service at once, so it outranks any number of individual ones.
- */
-export function budgetAlertTitle(warnings: BudgetWarning[]): string {
-	const over = warnings.filter((w) => w.level === 'over');
-	const pool = over.length > 0 ? over : warnings;
-	const [first] = pool;
-	if (!first) return '';
-	const verb = over.length > 0 ? 'over budget' : 'approaching budget';
-	if (pool.some((w) => w.instance)) {
-		return over.length > 0 ? 'Instance budget exceeded' : 'Instance approaching budget';
-	}
-	if (pool.length === 1) return `Service ${first.serviceName} ${verb}`;
-	return `${pool.length} services ${verb}`;
 }

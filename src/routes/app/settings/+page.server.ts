@@ -1,94 +1,72 @@
-import { fail } from '@sveltejs/kit';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { requireOrg, requirePermission } from '$lib/server/org';
+import { onlyLimits } from '$lib/features/limits/limit-draft';
+import { limitsEditorData } from '$lib/features/limits/limits-editor.server';
+import { requireAccess, requireActor } from '$lib/server/access';
+import { getOidcConfig } from '$lib/server/auth-config';
+import { smtpConfigured } from '$lib/server/email';
+import { isOn } from '$lib/server/form';
+import { actionFailure } from '$lib/server/input';
+import { parseLimits } from '$lib/server/limits';
 import { getSettings, updateSettings } from '$lib/server/settings';
-import { isOn, parseOptionalPrice } from '$lib/server/form';
-import { isOidcEnabled } from '$lib/server/auth-config';
 
 export const load: PageServerLoad = async (event) => {
-	await requireOrg(event);
-	return { settings: await getSettings(), oidcEnabled: isOidcEnabled() };
+	const access = requireAccess(event);
+	const maySetLimits = access.can('limits.write');
+	const mayChangeSettings = access.can('settings.write');
+	if (!maySetLimits && !mayChangeSettings) {
+		// rights on a single team or project: the audit log is all there is here
+		if (access.canAnywhere('members.write')) redirect(302, '/app/settings/audit');
+		error(403, 'settings.write is required');
+	}
+	const [settings, editor] = await Promise.all([
+		getSettings(),
+		maySetLimits ? limitsEditorData(access, { type: 'organization' }) : null
+	]);
+	return {
+		organization: editor && { limits: onlyLimits(settings), editor },
+		switches: mayChangeSettings
+			? {
+					tokensRecopyableDefault: settings.tokensRecopyableDefault,
+					budgetAlertsEnabled: settings.budgetAlertsEnabled,
+					budgetAlertThresholdPct: settings.budgetAlertThresholdPct,
+					budgetAlertEmail: settings.budgetAlertEmail,
+					ssoSignupEnabled: settings.ssoSignupEnabled
+				}
+			: null,
+		mailConfigured: smtpConfigured(),
+		ssoName: getOidcConfig()?.providerName ?? null
+	};
 };
 
-export const actions: Actions = {
-	updateSsoSignup: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		await updateSettings({ ssoSignupEnabled: isOn(data.get('ssoSignupEnabled')) });
-		return { success: true, action: 'updateSsoSignup' };
-	},
-	updateCache: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		const ttl = Number(data.get('cacheTtlSeconds'));
-		if (!Number.isFinite(ttl) || ttl < 0) {
-			return fail(400, {
-				action: 'updateCache',
-				message: 'Cache TTL must be a non-negative number'
-			});
-		}
-		await updateSettings({ cacheTtlSeconds: ttl });
-		return { success: true, action: 'updateCache' };
-	},
-	updateMemberPermissions: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		const membersCanManageTokens = isOn(data.get('membersCanManageTokens'));
-		const membersCanManageServices = isOn(data.get('membersCanManageServices'));
-		await updateSettings({
-			membersCanManageTokens,
-			membersCanManageServices
-		});
-		return { success: true, action: 'updateMemberPermissions' };
-	},
-	updateTokenSecurity: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		await updateSettings({
-			tokensRecopyableDefault: isOn(data.get('tokensRecopyableDefault'))
-		});
-		return { success: true, action: 'updateTokenSecurity' };
-	},
-	updateInstanceBudget: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		// blank = clear (unlimited); otherwise must be a non-negative number
-		const daily = parseOptionalPrice(data.get('dailyBudgetUsd'));
-		const monthly = parseOptionalPrice(data.get('monthlyBudgetUsd'));
-		if (daily === null || monthly === null) {
-			return fail(400, {
-				action: 'updateInstanceBudget',
-				message: 'Budgets must be non-negative numbers'
-			});
-		}
-		await updateSettings({ dailyBudgetUsd: daily ?? null, monthlyBudgetUsd: monthly ?? null });
-		return { success: true, action: 'updateInstanceBudget' };
-	},
-	updateBudgetAlerts: async (event) => {
-		await requirePermission(event, 'settings:manage');
-		const data = await event.request.formData();
-		const enabled = isOn(data.get('budgetAlertsEnabled'));
-		const pct = Number(data.get('budgetAlertThresholdPct'));
-		if (enabled && (!Number.isFinite(pct) || pct < 1 || pct > 100)) {
-			return fail(400, {
-				action: 'updateBudgetAlerts',
-				message: 'Alert threshold must be between 1 and 100'
-			});
-		}
-		const email = String(data.get('budgetAlertEmail') ?? '').trim();
-		if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-			return fail(400, {
-				action: 'updateBudgetAlerts',
-				message: 'Notification email is not a valid address'
-			});
-		}
-		await updateSettings({
-			budgetAlertsEnabled: enabled,
-			// the threshold input is disabled (so not submitted) while alerts are
-			// off; keep the stored value instead of overwriting it with 0
-			budgetAlertThresholdPct: enabled ? pct : undefined,
-			budgetAlertEmail: email
-		});
-		return { success: true, action: 'updateBudgetAlerts' };
+type Patch = Parameters<typeof updateSettings>[1];
+
+async function save(event: RequestEvent, read: (data: FormData) => Patch) {
+	const actor = requireActor(event);
+	try {
+		await updateSettings(actor, read(await event.request.formData()));
+	} catch (err) {
+		return actionFailure(err);
 	}
+	return {};
+}
+
+export const actions: Actions = {
+	limits: (event) => save(event, (data) => ({ limits: parseLimits(data) })),
+
+	/** Threshold and address are not in the form while alerts are off, and then stay as they are. */
+	alerts: (event) =>
+		save(event, (data) => ({
+			budgetAlertsEnabled: isOn(data.get('budgetAlertsEnabled')),
+			budgetAlertThresholdPct: data.has('budgetAlertThresholdPct')
+				? Number(data.get('budgetAlertThresholdPct') || NaN)
+				: undefined,
+			budgetAlertEmail: data.get('budgetAlertEmail')?.toString()
+		})),
+
+	security: (event) =>
+		save(event, (data) => ({
+			tokensRecopyableDefault: isOn(data.get('tokensRecopyableDefault')),
+			ssoSignupEnabled: data.has('hasSsoSignup') ? isOn(data.get('ssoSignupEnabled')) : undefined
+		}))
 };

@@ -1,12 +1,12 @@
 /**
  * Token-based cache rate, shared by every usage view (overview tile, usage page,
- * and the per-service / per-token detail pages) so the definition lives in one
+ * and the per-project / per-token detail pages) so the definition lives in one
  * place.
  *
  * The rate combines both caching layers:
  *  - uprox's own response cache (`savedInputTokens`) — replayed requests that
  *    never reached the provider.
- *  - the provider's prompt cache (`providerCachedTokens`) — the cache-read subset
+ *  - the provider's prompt cache (`cacheReadTokens`) — the cache-read subset
  *    of input that did go upstream.
  *
  * The denominator is the input that's actually *eligible* for caching: upstream
@@ -22,7 +22,7 @@ export interface CacheRateInput {
 	/** input tokens uprox's response cache saved (replayed from the stored miss) */
 	savedInputTokens: number;
 	/** input tokens the provider served from its own prompt cache (cache reads) */
-	providerCachedTokens: number;
+	cacheReadTokens: number;
 }
 
 export interface CacheRate {
@@ -36,7 +36,7 @@ export interface CacheRate {
 
 export function cacheRate(t: CacheRateInput): CacheRate {
 	const cacheableInput = t.inputTokens - t.embeddingInputTokens + t.savedInputTokens;
-	const cachedInput = t.providerCachedTokens + t.savedInputTokens;
+	const cachedInput = t.cacheReadTokens + t.savedInputTokens;
 	return {
 		cacheableInput,
 		cachedInput,
