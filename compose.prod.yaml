@@ -1,0 +1,89 @@
+# Production stack: console, gateway and Postgres behind an existing Traefik on
+# the external network "proxy". Copy .env.example to .env and fill it in.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+
+  console:
+    image: ghcr.io/p-arndt/uprox:${UPROX_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      GATEWAY_INTERNAL_URL: http://gateway:8081
+      # Traefik is the one proxy in front. Without this every visitor shares its
+      # address, and one attacker uses up the sign-in attempts of everybody.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: '1'
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [internal, proxy]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: proxy
+      traefik.http.routers.uprox.rule: Host(`${UPROX_HOST:?}`)
+      traefik.http.routers.uprox.entrypoints: websecure
+      traefik.http.routers.uprox.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.services.uprox.loadbalancer.server.port: '3000'
+
+  gateway:
+    image: ghcr.io/p-arndt/uprox-gateway:${UPROX_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Listed one by one: the gateway has no use for the console's secrets.
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_SSLMODE: disable
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?}
+      INTERNAL_ADDR: ':8081'
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      BLOCK_PRIVATE_UPSTREAMS: ${BLOCK_PRIVATE_UPSTREAMS:-false}
+    # Longer than SHUTDOWN_TIMEOUT, so open streams can finish.
+    stop_grace_period: 130s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [internal, proxy]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: proxy
+      # Port 8081 is never routed: only the console may reach it.
+      traefik.http.routers.uprox-gateway.rule: Host(`${UPROX_HOST:?}`) && (PathPrefix(`/v1`) || PathPrefix(`/v1beta`))
+      traefik.http.routers.uprox-gateway.priority: '100'
+      traefik.http.routers.uprox-gateway.entrypoints: websecure
+      traefik.http.routers.uprox-gateway.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.services.uprox-gateway.loadbalancer.server.port: '8080'
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+  proxy:
+    external: true
