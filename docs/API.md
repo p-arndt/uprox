@@ -1,277 +1,133 @@
-# Admin REST API
+# Gateway API
 
-The dashboard's resources (services, tokens, provider keys, policies, pricing, audit) can be
-managed over a JSON API under `/api`. This is the **admin** API; the gateway surface that
-applications call with a machine token (`/v1/*`, `/openai/*`, Gemini) is documented in the
-README.
-
-A runnable end-to-end example is [`examples/provision.mjs`](../examples/provision.mjs).
+The public API of the Go gateway. The base URL is your uprox origin: `https://uprox.example.com/v1`, or `/v1beta` for Gemini's format.
 
 ## Authentication
 
-The admin API uses the same **session cookie** as the dashboard (better-auth). Machine tokens
-(`uprox_live_…`) are not accepted here.
+Send a uprox token (`uprox_live_…`) in one of these headers, checked in this order:
 
-1. Sign in with `POST /api/auth/sign-in/email` (or `POST /api/auth/sign-up/email`) and a JSON body
-   `{ "email", "password" }` (sign-up also takes `name`).
-2. Send the returned `Set-Cookie` values back as `Cookie` on every request.
-3. Send an `Origin` header matching the instance URL (`ORIGIN`) on mutating requests.
+- `Authorization: Bearer <token>`
+- `x-api-key: <token>`
+- `x-goog-api-key: <token>`
 
-### Permissions
-
-Every endpoint requires a signed-in user (`401` otherwise). Reads (`GET`) are open to every role.
-Writes require a capability; missing it is a `403`.
-
-| Capability         | owner | admin | member                                    |
-| ------------------ | ----- | ----- | ----------------------------------------- |
-| `providers:manage` | yes   | yes   | no                                        |
-| `policies:manage`  | yes   | yes   | no                                        |
-| `pricing:manage`   | yes   | yes   | no                                        |
-| `services:manage`  | yes   | yes   | only if "members can manage services" set |
-| `tokens:manage`    | yes   | yes   | only if "members can manage tokens" set   |
+A token in the query string is ignored. A revoked or changed token takes effect at once, and after about 30 seconds at the latest while the database is reachable.
 
-## Conventions
+## Routes
+
+| Route                                                   | Endpoint permission    | Providers             |
+| ------------------------------------------------------- | ---------------------- | --------------------- |
+| `POST /v1/responses`                                    | generate               | all                   |
+| `POST /v1/messages`                                     | generate               | all                   |
+| `POST /v1/chat/completions`                             | generate               | all                   |
+| `POST /v1/messages/count_tokens`                        | generate               | Anthropic             |
+| `GET /v1/models`, `GET /v1/model/info`                  | models                 | all                   |
+| `POST /v1/embeddings`                                   | embeddings             | all but Anthropic     |
+| `POST /v1/images/generations`, `POST /v1/images/edits`  | images                 | OpenAI, Azure, custom |
+| `POST /v1/audio/transcriptions`                         | audio                  | OpenAI, Azure, custom |
+| `POST /v1/realtime/client_secrets`                      | realtime               | OpenAI, Azure, custom |
+| `GET`, `POST /v1/files`; `GET`, `DELETE /v1/files/{id}` | files                  | OpenAI                |
+| `GET /v1/files/{id}/content`                            | files                  | OpenAI                |
+| `GET /v1beta/models`, `GET /v1beta/models/{model}`      | models                 | Gemini                |
+| `POST /v1beta/models/{model}:{method}`                  | generate or embeddings | Gemini                |
+| `GET /healthz` (gateway port only)                      | no token               | none                  |
 
-- **Bodies** are JSON objects. Invalid JSON or a non-object body is a `400`.
-- **Unknown fields are ignored.** Each endpoint reads an explicit list of fields (below); anything
-  else, including read-only columns such as `id` or `createdAt`, is silently dropped.
-- **Tri-state fields** (marked _nullable_): omit the key to leave the value unchanged (or use the
-  default on create), send `null` to clear it (for inline limits: inherit from the policy or the
-  instance default), send a value to set it. For scalar fields `""` is treated like `null`.
-- **Numbers** may be sent as JSON numbers or numeric strings. Prices, budgets, rate limits and
-  TTLs must be `>= 0`; fields marked _integer_ reject fractions.
-- **Arrays of strings**: entries are trimmed and blank entries dropped. `[]` is a real value
-  ("allow all"), distinct from `null`.
-- **Ids** are UUIDs. A malformed id in the path is a `404`; a malformed id in a body field is a
-  `400`. A syntactically valid id that references nothing (e.g. an unknown `policyId`) is a `400`.
-- **PATCH** updates only the fields sent. A PATCH body containing none of the accepted fields is a
-  `400` (`No updatable fields provided`).
-- **Status codes**: list `200` (JSON array), create `201` (created row), update `200` (updated
-  row), delete `204` (no body; idempotent, also for ids that no longer exist). Exception: token
-  revocation, see below.
+A token without an endpoint restriction may use all of them. A custom or Ollama endpoint must actually implement what you call.
 
-### Errors
+- **`/v1/models`** answers in the OpenAI shape, or in the Anthropic shape when the request has an `anthropic-version` header. It lists aliases, each bare model name once, and also `slug/model` for models that several connections serve.
+- **`/v1/model/info`** returns prices per token in LiteLLM's `/model/info` shape. Long-context prices are not included.
+- **`count_tokens`** is free. For a model that no Anthropic connection serves it answers `400`.
+- **`/v1beta`** forwards Gemini's format unchanged. Methods: `generateContent`, `streamGenerateContent`, `countTokens`, `embedContent`, `batchEmbedContents`.
+- **Embeddings for Gemini** are translated. Input must be a string or an array of strings.
+- **Images edits and transcription** take `multipart/form-data`. Send the `model` field before large files.
+- **Realtime** needs `session.model` (or the transcription model). The session then runs directly against the provider: **it is not logged in detail and does not count against budgets.**
+- **Files** belong to the project that uploaded them. Other projects get `404`, and a text request that names another project's `file_id` on an OpenAI connection gets `400`. Files created outside uprox are not visible. Uploads and downloads use the OpenAI connection with the highest priority that the token may use.
 
-Every error response has a JSON body:
+## Model names
 
-```json
-{ "error": "rateLimitPerMinute must be a non-negative integer", "field": "rateLimitPerMinute" }
-```
+| Form                   | Meaning                                                                   |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `smart`                | An alias; checked first. Its targets are tried in order.                  |
+| `azure-eu/gpt-6.2-sol` | Connection slug and model. The model does not have to be listed.          |
+| `gpt-6.2-sol`          | The connection with the highest priority that serves it, the oldest wins. |
 
-| Status | Meaning                                                                              |
-| ------ | ------------------------------------------------------------------------------------ |
-| `400`  | Invalid body or field (`field` names the offending key when there is one)            |
-| `401`  | Not signed in                                                                        |
-| `403`  | Signed in but missing the capability                                                 |
-| `404`  | Unknown or malformed id                                                              |
-| `409`  | Conflicts with an existing record                                                    |
-| `500`  | Unexpected server error (`{ "error": "Internal server error" }`), logged server-side |
+A connection serves a model if it lists it, or if the name has one of its provider's prefixes: `gpt-`, `o1`, `o3`, `o4`, `chatgpt`, `text-embedding-`, `dall-e`, `whisper` (OpenAI, Azure), `claude-` (Anthropic), `gemini-`, `gemma-` (Gemini). Names that nothing claims can go to Azure connections, and to Ollama or custom connections whose model list could not be read.
 
-`401` and `403` responses also carry `message` (same text as `error`) for clients written against
-the earlier SvelteKit error shape.
+Alias fallback happens when the provider cannot be reached or answers 408, 429 or 5xx, and only before the first byte reaches the client.
 
-## Services
+## Passthrough and translation
 
-A service is a machine identity that owns tokens and may carry limits of its own.
+| Connection     | Speaks natively                                |
+| -------------- | ---------------------------------------------- |
+| OpenAI, Azure  | Responses, Chat Completions                    |
+| Anthropic      | Messages                                       |
+| Gemini         | Gemini (`/v1beta`)                             |
+| Ollama, custom | Chat Completions; Responses if marked that way |
 
-### `GET /api/services`
+If the connection speaks the client's format, uprox forwards the body with the model name rewritten. Streaming Chat requests also get `stream_options.include_usage`; the extra usage chunk is removed if you did not ask for it. New provider fields work without a uprox update. Only these client headers are forwarded: `anthropic-version` and `anthropic-beta` to Anthropic, `openai-beta` to OpenAI and Azure.
 
-Active (non-retired) services, newest first.
+Otherwise the request is translated through a common form. A request that carries reasoning from another provider is also rebuilt this way when possible, so that the foreign blocks can be left out.
 
-### `POST /api/services` (`services:manage`)
+## What cannot be translated
 
-| Field              | Type                                | Notes                                   |
-| ------------------ | ----------------------------------- | --------------------------------------- |
-| `name`             | string, required                    |                                         |
-| `type`             | string                              | free-form, default `app`                |
-| `description`      | string                              |                                         |
-| `policyId`         | uuid                                | reusable preset                         |
-| `providerSecretId` | uuid                                | pin a specific provider key             |
-| `allowedModels`    | string[], nullable                  | model allowlist (trailing `*` globbing) |
-| inline limits      | see [Inline limits](#inline-limits) |                                         |
+A field that changes the result and has no equivalent is a `400` that names the field. A hint is dropped and named in `x-uprox-dropped-params`. These rules apply only to translated requests, except where noted.
 
-Returns `201` with the service row. Service names are unique (case-insensitive) among live
-services; a taken name is a `409`, on `PATCH` as well.
+**Rejected with `400`**
 
-### `PATCH /api/services/:id` (`services:manage`)
+- Hosted and server tools (web search, code interpreter, computer use), MCP servers. Function tools work everywhere.
+- `previous_response_id`, `conversation`, `prompt`, `store: true`. Send the full history.
+- `background: true` (on passthrough too).
+- Uploaded files referenced by `file_id`.
+- `n` other than 1, `logprobs`, `top_logprobs`, `frequency_penalty`, `presence_penalty`, `logit_bias`, non-text `modalities`, automatic `truncation`, a `verbosity` other than `medium`.
+- The deprecated Chat fields `functions` and `function_call`.
+- Any other field the translator does not know.
 
-Same fields as create, all optional. `name` and `type` cannot be blank; `description`,
-`policyId`, `providerSecretId`, `allowedModels` and the inline limits are nullable. Returns the
-updated service row; `404` for unknown or retired services.
+**Rejected by particular targets**
 
-### `DELETE /api/services/:id` (`services:manage`)
+| Target           | Not accepted                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Anthropic        | JSON mode without a schema; some `temperature` and `top_p` values; forced `tool_choice` on some models; files other than PDF or text |
+| Gemini           | `parallel_tool_calls: false`; more than 5 stop sequences; a seed outside 32 bits; non-text tool results on 2.x models                |
+| OpenAI Responses | stop sequences, `seed`                                                                                                               |
+| Chat endpoints   | files given only by URL; media in assistant messages                                                                                 |
 
-Retires the service (soft delete) and revokes its active tokens. `204`.
+**Dropped and reported**
 
-## Tokens
+`metadata`, `user`, `service_tier`, `safety_identifier`, the prompt cache fields, `cache_control`, Anthropic's `context_management`, `store: false`, a seed sent to Anthropic, and reasoning settings or tool error flags that the target cannot carry. The list is not exhaustive; read the header.
 
-### `GET /api/tokens`
+**Mapped**
 
-Tokens of active services, newest first, including service and policy names, inline limits and
-`recopyable`. Never includes the token secret or its hash.
+- Reasoning effort and thinking budgets are converted to what the target model accepts.
+- Reasoning comes back with its signature or encrypted content. Return it unchanged in the next turn, so that tool loops keep working. It only counts at the provider that made it.
+- Anthropic requires an output limit. If you give none, uprox sends the model's maximum from the price table, or 8192.
 
-### `POST /api/tokens` (`tokens:manage`)
+## Errors
 
-| Field           | Type                                | Notes                                          |
-| --------------- | ----------------------------------- | ---------------------------------------------- |
-| `name`          | string, required                    |                                                |
-| `serviceId`     | uuid                                | omit to use the auto-created `Default` service |
-| `scopes`        | string[]                            | default `[]`                                   |
-| `allowedModels` | string[]                            | default `[]` (no extra restriction)            |
-| `policyId`      | uuid                                | token-level preset                             |
-| `expiresAt`     | ISO date string or epoch ms         |                                                |
-| inline limits   | see [Inline limits](#inline-limits) |                                                |
+Errors use the format of the route: Anthropic for `/v1/messages`, Gemini for `/v1beta`, OpenAI otherwise.
 
-Returns `201` with the token row plus `token`, the plaintext secret. **It is returned only once.**
-An unknown or retired `serviceId` is a `400` with `field: "serviceId"`.
-
-### `PATCH /api/tokens/:id` (`tokens:manage`)
-
-Accepts `name`, `scopes`, `allowedModels`, `policyId` (nullable) and the inline limits. `scopes`
-and `allowedModels` cannot be `null` (send `[]` instead). Returns the updated token row (without
-secret columns). Revoked tokens are a `404`.
-
-- `expiresAt`: ISO date or epoch ms, must be in the future; `null` removes the expiry.
-- `recopyable`: only `false` is accepted. It deletes the stored secret for good, so the token can't
-  be revealed again.
-
-### `DELETE /api/tokens/:id` (`tokens:manage`)
-
-Revokes the token. Unlike the other deletes this returns **`200`** with `{ "id", "revokedAt" }`.
-
-## Provider keys
-
-### `GET /api/providers`
-
-Provider secrets grouped by provider, highest priority first: `id`, `provider`, `label`,
-`baseUrl`, `priority`, `hint` (last 4 characters), timestamps. The secret itself is never
-returned.
-
-### `POST /api/providers` (`providers:manage`)
-
-| Field      | Type             | Notes                                                         |
-| ---------- | ---------------- | ------------------------------------------------------------- |
-| `provider` | string, required | a known provider id (`openai`, `anthropic`, `azure`, …)       |
-| `secret`   | string, required | the upstream API key                                          |
-| `label`    | string           | tells several keys of one provider apart                      |
-| `baseUrl`  | string           | required for providers with a per-deployment endpoint (Azure) |
-| `priority` | integer          | default `0`; may be negative                                  |
-
-Returns `201` with `{ "id", "provider" }`.
-
-### `DELETE /api/providers/:id` (`providers:manage`)
-
-`204`. Services pinned to the key fall back to the provider's default key.
-
-## Policies
-
-Reusable limit and access presets.
-
-### `GET /api/policies`
-
-All policies, newest first.
-
-### `POST /api/policies` (`policies:manage`)
-
-| Field                | Type                   | Default          |
-| -------------------- | ---------------------- | ---------------- |
-| `name`               | string, required       |                  |
-| `allowedProviders`   | string[]               | `[]` (all)       |
-| `allowedModels`      | string[]               | `[]` (all)       |
-| `preferredProvider`  | string, nullable       | `null`           |
-| `rateLimitPerMinute` | integer >= 0           | `0` (unlimited)  |
-| `dailyBudgetUsd`     | number >= 0            | `0` (unlimited)  |
-| `monthlyBudgetUsd`   | number >= 0            | `0` (unlimited)  |
-| `cacheTtlSeconds`    | integer >= 0, nullable | `null` (inherit) |
-
-Returns `201` with the policy row.
-
-### `PATCH /api/policies/:id` (`policies:manage`)
-
-Same fields, all optional. Only `preferredProvider` and `cacheTtlSeconds` accept
-`null`. Returns the updated row.
-
-### `DELETE /api/policies/:id` (`policies:manage`)
-
-`204`. Services and tokens using the policy lose the reference.
-
-## Pricing
-
-Per-model USD prices per million tokens. Custom rows override the built-in defaults.
-
-### `GET /api/pricing`
-
-Effective prices for every model: the custom row where one exists, otherwise the default.
-
-### `POST /api/pricing` (`pricing:manage`)
-
-Creates the custom price for `model`, or replaces it if one exists.
-
-| Field                   | Type                   | Notes                                                               |
-| ----------------------- | ---------------------- | ------------------------------------------------------------------- |
-| `model`                 | string, required       | model name or prefix, lower-cased on write                          |
-| `provider`              | string, nullable       |                                                                     |
-| `inputPerMtok`          | number >= 0, required  |                                                                     |
-| `outputPerMtok`         | number >= 0, required  |                                                                     |
-| `cacheReadPerMtok`      | number >= 0, nullable  | omitted: derived from the input price                               |
-| `cacheWritePerMtok`     | number >= 0, nullable  | omitted: derived from the input price                               |
-| `longInputPerMtok`      | number >= 0, nullable  | omitted: single rate card                                           |
-| `longOutputPerMtok`     | number >= 0, nullable  | long-context rate card                                              |
-| `longCacheReadPerMtok`  | number >= 0, nullable  | long-context rate card                                              |
-| `longCacheWritePerMtok` | number >= 0, nullable  | long-context rate card                                              |
-| `longMinPromptTokens`   | integer >= 1, nullable | prompt tokens at which the long card applies; omitted/null: 272,000 |
-
-Returns `201` with the price row.
-
-### `PATCH /api/pricing/:id` (`pricing:manage`)
-
-Same fields except `model`, all optional. `inputPerMtok` and `outputPerMtok` cannot be `null`.
-Only custom rows can be updated; default rows are a `404`.
-
-### `DELETE /api/pricing/:id` (`pricing:manage`)
-
-Deletes a custom row, reverting the model to its default price. `204`.
-
-## Audit log
-
-### `GET /api/audit?limit=N`
-
-The most recent audit entries, newest first. `limit` defaults to `100`, maximum `500`.
-
-## Inline limits
-
-Services and tokens accept these override fields directly (all nullable; `null` = inherit):
-
-| Field                | Type         |
-| -------------------- | ------------ |
-| `allowedProviders`   | string[]     |
-| `preferredProvider`  | string       |
-| `rateLimitPerMinute` | integer >= 0 |
-| `dailyBudgetUsd`     | number >= 0  |
-| `monthlyBudgetUsd`   | number >= 0  |
-| `cacheTtlSeconds`    | integer >= 0 |
-
-See `src/lib/server/effective-config.ts` for how the layers (instance, service policy, service,
-token policy, token) combine.
-
-## Gateway: Anthropic Messages
-
-Anthropic-format clients (Claude Code, opencode's Anthropic provider, the Anthropic SDKs) point
-their base URL at `https://<uprox>/v1` and call these routes with the uprox key as `x-api-key`
-or `Authorization: Bearer`. They are a pass-through to Anthropic models only.
-
-| Route                            | Behaviour                                                        |
-| -------------------------------- | ---------------------------------------------------------------- |
-| `POST /v1/messages`              | Forwarded to Anthropic. `stream: true` is passed through as SSE. |
-| `POST /v1/messages/count_tokens` | Forwarded to Anthropic. Recorded without cost.                   |
-
-The model comes from the body's `model` field. A model that is not served by an Anthropic
-provider gets a `400` pointing at `/v1/chat/completions`. Policy, rate limits and budgets apply
-as for chat completions. The upstream key is sent as `x-api-key`, with the client's
-`anthropic-version` (default `2023-06-01`) and `anthropic-beta` headers forwarded.
-
-Errors use the Anthropic shape:
-
-```json
-{ "type": "error", "error": { "type": "invalid_request_error", "message": "..." } }
-```
+| Status | Meaning                                                                         |
+| ------ | ------------------------------------------------------------------------------- |
+| `400`  | Invalid body (including a repeated key), or a field the target cannot serve     |
+| `401`  | Missing, unknown, expired or revoked token                                      |
+| `402`  | A budget is used up; the message names the level                                |
+| `403`  | The token may not use this model, connection or endpoint                        |
+| `404`  | Unknown model, route or file                                                    |
+| `413`  | Body too large (64 MiB by default; file uploads at least 512 MiB)               |
+| `429`  | Rate limit, with `Retry-After`                                                  |
+| `500`  | Internal gateway error                                                          |
+| `502`  | The provider is unreachable, misconfigured or rejected the gateway's key        |
+| `503`  | The gateway is starting, or cannot check or record spend for a budgeted request |
+
+Other provider errors keep the provider's status. On passthrough the provider's error body is returned unchanged. A failure after a stream has started arrives as an error event in the stream. Compressed request bodies are not accepted.
+
+## Response headers
+
+| Header                                                  | Meaning                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `x-uprox-request-id`                                    | On every response; the id in the request log. An id you send is ignored.        |
+| `x-uprox-dropped-params`                                | A field left out by translation. One header line per field.                     |
+| `x-uprox-cache`                                         | `HIT` or `MISS`, only on requests that can be cached                            |
+| `retry-after`, `x-ratelimit-*`, `anthropic-ratelimit-*` | Passed on from the provider, as are `request-id`, `x-request-id` and Azure's id |
+
+## Cost
+
+Requests are priced from the token usage the provider reports. Models without a price are served but **do not count against budgets**, and neither do realtime sessions. If a client disconnects from a budgeted text request before usage is known, the estimate is charged.

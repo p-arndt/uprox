@@ -1,16 +1,9 @@
 /**
- * Minimal example: call the uprox gateway with the official OpenAI SDK.
- *
- * The only changes vs. talking to OpenAI directly:
- *   - apiKey  → your uprox machine token (uprox_live_…)
- *   - baseURL → your uprox instance + /v1
- *
- * uprox validates the token, enforces policy, swaps in the org's real provider
- * key, proxies the request and records it in the audit log.
+ * The Responses API through uprox with the official OpenAI SDK: the same code
+ * drives a Claude model and a GPT model, streaming and with a tool call.
  *
  * Run:
- *   pnpm add -D openai tsx
- *   UPROX_TOKEN=uprox_live_… pnpm tsx examples/use-gateway.ts
+ *   UPROX_TOKEN=uprox_live_… pnpm example
  */
 import OpenAI from 'openai';
 
@@ -19,109 +12,83 @@ const client = new OpenAI({
 	baseURL: process.env.UPROX_URL || 'http://localhost:5173/v1'
 });
 
-const MODEL = process.env.UPROX_MODEL || 'gpt-5.6-luna';
+const MODELS = [
+	process.env.UPROX_CLAUDE_MODEL || 'claude-opus-5-6',
+	process.env.UPROX_GPT_MODEL || 'gpt-6.2-sol'
+];
 
-async function main() {
-	// 1. A normal chat completion. Model routing is automatic:
-	//    gpt-* → OpenAI, claude-* → Anthropic.
-	const completion = await client.chat.completions.create({
-		model: MODEL,
-		messages: [
-			{ role: 'system', content: 'You are concise.' },
-			{ role: 'user', content: 'In one sentence: what is an identity gateway?' }
-		]
-	});
-	console.log('Response:', completion.choices[0]?.message.content);
-
-	// 2. Tool use (function calling). The model decides to call our tool; we run
-	//    it, feed the result back, and it produces the final answer. Both round
-	//    trips are separate gateway calls.
-	await toolUseRoundTrip();
-
-	// // 3. The same chat call, streamed. uprox passes the SSE stream straight through.
-	// console.log('\nStreaming:');
-	// const stream = await client.chat.completions.create({
-	// 	model: MODEL,
-	// 	messages: [{ role: 'user', content: 'Count from 1 to 5.' }],
-	// 	stream: true
-	// });
-	// for await (const chunk of stream) {
-	// 	process.stdout.write(chunk.choices[0]?.delta?.content ?? '');
-	// }
-	// console.log('\n');
-}
-
-/** A toy tool the model can call. In a real app this would hit a weather API. */
-const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
+const TOOLS: OpenAI.Responses.Tool[] = [
 	{
 		type: 'function',
-		function: {
-			name: 'get_weather',
-			description: 'Get the current weather for a city.',
-			parameters: {
-				type: 'object',
-				properties: {
-					city: { type: 'string', description: 'City name, e.g. "Berlin"' }
-				},
-				required: ['city']
-			}
-		}
+		name: 'get_weather',
+		description: 'Get the current weather for a city.',
+		parameters: {
+			type: 'object',
+			properties: { city: { type: 'string' } },
+			required: ['city'],
+			additionalProperties: false
+		},
+		strict: true
 	}
 ];
 
-function runTool(name: string, args: string): string {
-	if (name === 'get_weather') {
-		const { city } = JSON.parse(args) as { city: string };
-		// canned result — the point is the round-trip, not real weather
-		return JSON.stringify({ city, tempC: 21, condition: 'sunny' });
+async function stream(model: string) {
+	const events = await client.responses.create({
+		model,
+		input: 'Count from 1 to 5.',
+		store: false,
+		stream: true
+	});
+	for await (const event of events) {
+		if (event.type === 'response.output_text.delta') process.stdout.write(event.delta);
 	}
-	return JSON.stringify({ error: `unknown tool ${name}` });
+	process.stdout.write('\n');
 }
 
-async function toolUseRoundTrip() {
-	console.log('\nTool use:');
-	const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-		{ role: 'user', content: "What's the weather in Berlin? Answer in one short sentence." }
+async function toolCall(model: string) {
+	// uprox stores no conversations, so the whole history goes with every request.
+	const input: OpenAI.Responses.ResponseInput = [
+		{ role: 'user', content: 'What is the weather in Berlin? Answer in one sentence.' }
 	];
 
-	// First call: the model chooses to invoke the tool.
-	// Reasoning models reject function tools on /v1/chat/completions unless the
-	// effort is 'none' — the reasoning-enabled path is /v1/responses.
-	const first = await client.chat.completions.create({
-		model: MODEL,
-		messages,
-		tools: TOOLS,
-		reasoning_effort: 'none'
-	});
-	const choice = first.choices[0]?.message;
-	const calls = choice?.tool_calls ?? [];
-	if (calls.length === 0) {
-		console.log('(model answered without calling a tool):', choice?.content);
-		return;
-	}
+	for (let turn = 0; turn < 5; turn++) {
+		const response = await client.responses.create({
+			model,
+			input,
+			tools: TOOLS,
+			store: false,
+			// Without it a stateless request loses the reasoning between tool turns.
+			include: ['reasoning.encrypted_content']
+		});
 
-	// Echo the assistant's tool-call turn back, then append each tool result.
-	messages.push(choice!);
-	for (const call of calls) {
-		if (call.type !== 'function') continue;
-		const result = runTool(call.function.name, call.function.arguments);
-		console.log(`  → ${call.function.name}(${call.function.arguments}) = ${result}`);
-		messages.push({ role: 'tool', tool_call_id: call.id, content: result });
-	}
+		const calls = response.output.filter((item) => item.type === 'function_call');
+		if (calls.length === 0) {
+			console.log(response.output_text);
+			return;
+		}
 
-	// Second call: the model uses the tool result to produce the final answer.
-	const second = await client.chat.completions.create({
-		model: MODEL,
-		messages,
-		tools: TOOLS,
-		reasoning_effort: 'none'
-	});
-	console.log('  Final:', second.choices[0]?.message.content);
+		input.push(...(response.output as OpenAI.Responses.ResponseInputItem[]));
+		for (const call of calls) {
+			const { city } = JSON.parse(call.arguments) as { city: string };
+			console.log(`-> ${call.name}(${city})`);
+			input.push({
+				type: 'function_call_output',
+				call_id: call.call_id,
+				output: JSON.stringify({ city, temperatureC: 21, condition: 'sunny' })
+			});
+		}
+	}
+}
+
+async function main() {
+	for (const model of MODELS) {
+		console.log(`\n== ${model}`);
+		await stream(model);
+		await toolCall(model);
+	}
 }
 
 main().catch((err) => {
-	// Gateway errors come back in OpenAI's error shape, so the SDK throws them.
-	// e.g. 401 invalid token, 403 denied by policy, 502 no provider key configured.
 	console.error('Request failed:', err instanceof Error ? err.message : err);
 	process.exitCode = 1;
 });
