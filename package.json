@@ -29,6 +29,7 @@
 		"db:studio": "drizzle-kit studio",
 		"auth:schema": "better-auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
 		"example": "tsx --env-file-if-exists=.env examples/use-gateway.ts",
+		"smoke": "tsx --env-file-if-exists=.env examples/smoke-test.ts",
 		"seed": "tsx --env-file-if-exists=.env scripts/seed-demo-data.ts"
 	},
 	"devDependencies": {

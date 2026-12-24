@@ -29,7 +29,7 @@ openssl rand -hex 32      # BETTER_AUTH_SECRET and INTERNAL_SECRET
 
 Open the console before you start the gateway. The console runs the database migrations; the gateway waits 60 seconds for them and then exits.
 
-In the console, create the first account at `/setup`, add a provider connection and create a token. The dev server proxies `/v1` and `/v1beta` to the gateway, so the base URL is `http://localhost:5173/v1`. Put the token into `UPROX_TOKEN` in `.env` and run `pnpm example`.
+In the console, create the first account at `/setup`, add a provider connection and create a token. The dev server proxies `/v1` and `/v1beta` to the gateway, so the base URL is `http://localhost:5173/v1`. Put the token into `UPROX_TOKEN` in `.env` and run `pnpm example`. `pnpm smoke [model …]` checks every model through all three APIs with text, streaming and a tool call.
 
 ## Quick start: production
 
