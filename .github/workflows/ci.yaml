@@ -20,8 +20,24 @@ permissions:
   contents: read
 
 jobs:
+  # A release pushes one commit twice, as main and as a tag. The release workflow
+  # tests it before it publishes, so the run for main has nothing left to do.
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      test: ${{ steps.scope.outputs.test }}
+    steps:
+      - id: scope
+        env:
+          TEST: ${{ github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'version:') }}
+        run: echo "test=$TEST" >> "$GITHUB_OUTPUT"
+
   gateway:
     name: Gateway (Go)
+    needs: scope
+    if: needs.scope.outputs.test == 'true'
     # Local rather than p-arndt/.github's go-ci: that workflow expects the module
     # at the repository root and cannot start Postgres.
     runs-on: ubuntu-latest
@@ -70,6 +86,8 @@ jobs:
 
   verify:
     name: Check, lint, unit/DB tests, build
+    needs: scope
+    if: needs.scope.outputs.test == 'true'
     uses: p-arndt/.github/.github/workflows/sveltekit-ci.yml@v1
     with:
       # Build-time placeholders: SvelteKit's build imports server modules, and
@@ -87,6 +105,8 @@ jobs:
 
   drift:
     name: Migration drift check
+    needs: scope
+    if: needs.scope.outputs.test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -121,6 +141,8 @@ jobs:
 
   e2e:
     name: E2E tests
+    needs: scope
+    if: needs.scope.outputs.test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
