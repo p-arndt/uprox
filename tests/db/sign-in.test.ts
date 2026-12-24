@@ -17,7 +17,7 @@ vi.mock('$env/dynamic/private', async (original) => {
 import { auth } from '$lib/server/auth';
 import { seedConfiguration } from '$lib/server/bootstrap';
 import { db } from '$lib/server/db';
-import { rateLimit, session } from '$lib/server/db/schema';
+import { rateLimit, session, user } from '$lib/server/db/schema';
 import {
 	addressBlock,
 	countSignIn,
@@ -29,6 +29,7 @@ import {
 } from '$lib/server/sign-in-limit';
 import { handleError } from '../../src/hooks.server';
 import { actions } from '../../src/routes/login/+page.server';
+import { actions as setupActions } from '../../src/routes/setup/+page.server';
 
 const EMAIL = 'owner@example.com';
 const PASSWORD = 'correct horse battery';
@@ -123,6 +124,27 @@ describe('the login action', () => {
 		for (let i = 0; i < MAX_PER_ADDRESS + 2; i++) {
 			expect(await signIn(PASSWORD, '192.0.2.1')).toMatchObject({ status: 303 });
 		}
+	});
+});
+
+describe('creating an account once there is an owner', () => {
+	const account = { email: 'squatter@example.com', password: PASSWORD, name: 'Squatter' };
+	const exists = async () =>
+		(await db.select().from(user).where(eq(user.email, account.email))).length > 0;
+
+	it('is refused by the setup action itself, however the request got there', async () => {
+		const { event } = request(account, '192.0.2.1');
+		const result = await Promise.resolve(setupActions.signUp!(event as never)).catch((e) => e);
+		expect(result).toMatchObject({ status: 403 });
+		expect(await exists()).toBe(false);
+	});
+
+	it('needs an invitation with a password, also while anyone may join through SSO', async () => {
+		request({}, '192.0.2.1');
+		await expect(auth.api.signUpEmail({ body: account })).rejects.toMatchObject({
+			status: 'FORBIDDEN'
+		});
+		expect(await exists()).toBe(false);
 	});
 });
 

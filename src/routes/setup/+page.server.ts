@@ -5,6 +5,7 @@ import { ssoErrorMessage } from '$lib/features/auth/sso-error';
 import { auth } from '$lib/server/auth';
 import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '$lib/server/auth-config';
 import { logError } from '$lib/server/log';
+import { isSetupComplete } from '$lib/server/setup';
 
 // hooks.server.ts closes this page as soon as the organization has an owner
 export const load: PageServerLoad = (event) => ({
@@ -15,6 +16,10 @@ export const load: PageServerLoad = (event) => ({
 
 export const actions: Actions = {
 	signUp: async (event) => {
+		// The hook is only the first line: this action hands out an account and a session.
+		if (await isSetupComplete()) {
+			return fail(403, { message: 'uprox is already set up. Sign in instead.' });
+		}
 		if (!isEmailAuthEnabled()) {
 			return fail(403, { message: 'Signing in with a password is switched off.' });
 		}

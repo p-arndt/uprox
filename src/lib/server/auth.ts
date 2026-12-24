@@ -9,6 +9,7 @@ import { db } from '$lib/server/db';
 import {
 	getOidcConfig,
 	isEmailAuthEnabled,
+	isSsoCallback,
 	mayCreateAccount,
 	SIGNUP_DISABLED_MESSAGE
 } from '$lib/server/auth-config';
@@ -65,12 +66,13 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
-				// Enforce the "SSO sign-up" setting. Throwing aborts the OAuth callback,
-				// which redirects to its errorCallbackURL with ?error=signup_disabled.
-				before: async (newUser) => {
+				// Every way to an account ends here, whatever page or endpoint it came from.
+				// Throwing aborts the OAuth callback, which redirects to its
+				// errorCallbackURL with ?error=signup_disabled.
+				before: async (newUser, context) => {
 					const { ssoSignupEnabled } = await getSettings();
-					if (ssoSignupEnabled) return;
 					const allowed = mayCreateAccount({
+						viaSso: isSsoCallback(context?.path),
 						ssoSignupEnabled,
 						isFirstAccount: !(await isSetupComplete()),
 						isInvited: await hasValidInvitation(newUser.email)

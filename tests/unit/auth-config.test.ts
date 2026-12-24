@@ -1,12 +1,24 @@
 import { isPublicAuthRoute } from '$lib/server/auth-config';
 import { describe, expect, it } from 'vitest';
-import { mayCreateAccount, oauthErrorMessage } from '$lib/server/auth-config';
+import { isSsoCallback, mayCreateAccount, oauthErrorMessage } from '$lib/server/auth-config';
 
 describe('mayCreateAccount', () => {
-	const closed = { ssoSignupEnabled: false, isFirstAccount: false, isInvited: false };
+	const closed = {
+		viaSso: true,
+		ssoSignupEnabled: false,
+		isFirstAccount: false,
+		isInvited: false
+	};
 
-	it('allows anyone while SSO sign-up is enabled', () => {
+	it('allows anyone who comes through SSO while that is enabled', () => {
 		expect(mayCreateAccount({ ...closed, ssoSignupEnabled: true })).toBe(true);
+	});
+
+	it('does not extend the SSO setting to passwords', () => {
+		expect(mayCreateAccount({ ...closed, viaSso: false, ssoSignupEnabled: true })).toBe(false);
+		expect(isSsoCallback('/sign-up/email')).toBe(false);
+		expect(isSsoCallback(undefined)).toBe(false);
+		expect(isSsoCallback('/oauth2/callback/oidc')).toBe(true);
 	});
 
 	it('rejects uninvited users once SSO sign-up is disabled', () => {

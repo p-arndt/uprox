@@ -64,6 +64,20 @@ test('an invited person creates an account with the role they were given', async
 	);
 });
 
+test('the setup wizard stays closed under an encoded address', async ({ browser }) => {
+	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const response = await context.request.post(`${CONSOLE_URL}/%73etup?/signUp`, {
+		// as a browser form; SvelteKit would wrap the redirect in JSON otherwise
+		headers: { origin: CONSOLE_URL, accept: 'text/html' },
+		form: { name: 'Squatter', email: 'squatter@example.com', password: PASSWORD },
+		maxRedirects: 0
+	});
+	expect(response.status()).toBe(302);
+	expect(response.headers()['location']).toBe('/login');
+	expect(await context.cookies()).toEqual([]);
+	await context.close();
+});
+
 test('a viewer and a developer see only their project and are refused the rest', async ({
 	page,
 	browser

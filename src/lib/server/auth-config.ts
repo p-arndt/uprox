@@ -96,17 +96,24 @@ export function getEnabledProviders(): EnabledProviders {
  */
 export const SIGNUP_DISABLED_MESSAGE = 'signup disabled';
 
+/** Whether better-auth creates an account on the way back from the SSO provider. */
+export function isSsoCallback(path: string | undefined): boolean {
+	return path?.startsWith('/oauth2/callback/') ?? false;
+}
+
 /**
- * Whether a new account may be created. With SSO sign-up turned off, only the
- * first account (instance bootstrap) and invited addresses are let in. Email
- * sign-up is already invitation-only, so in practice this gates SSO.
+ * Whether a new account may be created. The first account and invited addresses
+ * always may. Everyone else needs SSO, where the provider vouches for the address,
+ * and the setting that allows it. A password alone proves nothing about who is
+ * behind an address, and an admin could later give that account a role.
  */
 export function mayCreateAccount(input: {
+	viaSso: boolean;
 	ssoSignupEnabled: boolean;
 	isFirstAccount: boolean;
 	isInvited: boolean;
 }): boolean {
-	return input.ssoSignupEnabled || input.isFirstAccount || input.isInvited;
+	return (input.viaSso && input.ssoSignupEnabled) || input.isFirstAccount || input.isInvited;
 }
 
 /** User-facing message for the `error` query param of a failed OAuth redirect. */

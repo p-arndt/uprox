@@ -81,7 +81,9 @@ export const init: ServerInit = async () => {
  */
 const handleSetup: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
-	const onSetup = path === '/setup';
+	// The route, not the path: SvelteKit decodes a path before it looks for the page, so
+	// "/%73etup" is the wizard as well.
+	const onSetup = event.route.id === '/setup';
 	const isAuthApi = path.startsWith('/api/auth/');
 	// Load-balancer probe must answer 200 even before setup is done.
 	if (path === '/healthz') return resolve(event);
