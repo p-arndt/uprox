@@ -48,7 +48,7 @@ A mark helps to find a row. It stands left of the written name and never replace
 
 - `ModelMark`: the maker's logo on a quiet tile, for a model name or a provider id. A neutral box when the
   maker is unknown.
-- `ProjectMark`: folded from the triangles of the uprox logo, derived from the name, muted on purpose.
+- `ProjectMark`: folded from triangles, derived from the name, muted on purpose.
   Pass `colour` from `projectColours` where several projects stand together.
 - `PersonMark`: initials in a circle, coloured by the name. People are round, projects square.
 - `TeamMark`: a tile with the marks of up to four of the team's projects.

@@ -1,12 +1,16 @@
 <script lang="ts">
-	import Mark from './mark.svelte';
-
-	let { class: className = '' }: { class?: string } = $props();
+	// The mark is the "u" of the name, made of two halves that meet: clients on one side,
+	// providers on the other. With a gap between them it reads as "li". The letters are
+	// outlines of Instrument Sans, so that the README and the console show the same drawing.
+	// docs/logo-*.svg holds copies with fixed colours.
+	let { class: className = 'h-5' }: { class?: string } = $props();
 </script>
 
-<span
-	class="inline-flex items-center gap-2 text-lg leading-none font-semibold tracking-tight {className}"
->
-	<Mark />
-	uprox
-</span>
+<svg viewBox="3 2.6 94.9 25.7" class="w-auto shrink-0 {className}" role="img" aria-label="uprox">
+	<path d="M3 3h5v9.3a4 4 0 0 0 4 4h.3v5.1H12a9 9 0 0 1-9-9Z" fill="currentColor" />
+	<path d="M21 3h-5v9.3a4 4 0 0 1-4 4v5.1a9 9 0 0 0 9-9Z" class="fill-primary" />
+	<path
+		d="M35.24 21.35Q32.66 21.35 31.1 20.15Q29.53 18.95 29.23 16.85L29.53 16.81V28.24H24.4V3H29.42V7L29.1 6.93Q29.5 4.95 31.24 3.8Q32.98 2.65 35.52 2.65Q37.95 2.65 39.73 3.8Q41.52 4.94 42.49 7.03Q43.46 9.11 43.46 11.93Q43.46 14.79 42.44 16.9Q41.41 19.02 39.58 20.19Q37.74 21.35 35.24 21.35ZM33.83 17.23Q35.75 17.23 36.94 15.86Q38.13 14.48 38.13 11.96Q38.13 9.44 36.92 8.1Q35.72 6.76 33.76 6.76Q31.87 6.76 30.66 8.12Q29.45 9.48 29.45 12Q29.45 14.52 30.66 15.88Q31.87 17.23 33.83 17.23Z M45.82 21V3H50.84V7.26H50.95V21ZM50.95 11.61 50.49 7.34Q51.13 5.05 52.59 3.85Q54.05 2.65 56.2 2.65Q56.88 2.65 57.2 2.79V7.58Q57.02 7.51 56.71 7.49Q56.39 7.48 55.93 7.48Q53.38 7.48 52.17 8.42Q50.95 9.37 50.95 11.61Z M67.56 21.35Q64.62 21.35 62.4 20.17Q60.17 18.98 58.93 16.85Q57.68 14.71 57.68 11.93Q57.68 9.15 58.93 7.06Q60.17 4.98 62.4 3.81Q64.62 2.65 67.56 2.65Q70.54 2.65 72.77 3.81Q74.99 4.98 76.22 7.06Q77.45 9.15 77.45 11.93Q77.45 14.71 76.2 16.85Q74.96 18.98 72.74 20.17Q70.51 21.35 67.56 21.35ZM67.56 17.31Q68.84 17.31 69.87 16.65Q70.9 16 71.51 14.79Q72.12 13.58 72.12 11.89Q72.12 9.41 70.8 8.05Q69.49 6.69 67.56 6.69Q65.64 6.69 64.33 8.07Q63.01 9.45 63.01 11.89Q63.01 13.58 63.62 14.79Q64.23 16 65.26 16.65Q66.29 17.31 67.56 17.31Z M92.11 21 86.74 13.06 79.12 3H84.87L89.68 10.14L97.87 21ZM87.15 9.88 91.97 3H97.59L89.59 13.47ZM89.14 13.73 83.96 21H78.37L86.71 10.14Z"
+		fill="currentColor"
+	/>
+</svg>

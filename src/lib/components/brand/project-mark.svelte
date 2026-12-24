@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { hashOf, projectColour, type ProjectColour } from './project-colours';
 
-	// Every project gets its own mark, folded from the triangles of the logo. It is derived
+	// Every project gets its own mark, folded from four triangles. It is derived
 	// from the name, so nobody has to upload anything, and it is mirrored, so it reads as a sign.
 	let {
 		name,

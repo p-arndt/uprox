@@ -39,7 +39,7 @@ A token without an endpoint restriction may use all of them. A custom or Ollama 
 - **`/v1beta`** forwards Gemini's format unchanged. Methods: `generateContent`, `streamGenerateContent`, `countTokens`, `embedContent`, `batchEmbedContents`.
 - **Embeddings for Gemini** are translated. Input must be a string or an array of strings.
 - **Images edits and transcription** take `multipart/form-data`. Send the `model` field before large files.
-- **Realtime** needs `session.model` (or the transcription model). The session then runs directly against the provider: **it is not logged in detail and does not count against budgets.**
+- **Realtime** needs `session.model` (or the transcription model). The session then runs directly against the provider: **it is not logged in detail, and where a budget applies the request is refused with `402`.**
 - **Files** belong to the project that uploaded them. Other projects get `404`, and a text request that names another project's `file_id` on an OpenAI connection gets `400`. Files created outside uprox are not visible. Uploads and downloads use the OpenAI connection with the highest priority that the token may use.
 
 ## Model names
@@ -132,4 +132,4 @@ Other provider errors keep the provider's status. On passthrough the provider's 
 
 ## Cost
 
-Requests are priced from the token usage the provider reports. Models without a price are served but **do not count against budgets**, and neither do realtime sessions. If a client disconnects from a budgeted text request before usage is known, the estimate is charged.
+Requests are priced from the token usage the provider reports. Where a budget applies, **a model without a price is refused** with `402`, except on Ollama connections, and so are realtime client secrets. If a client disconnects from a budgeted text request before usage is known, the estimate is charged.
