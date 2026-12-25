@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts" generics="K extends string">
+	import { m } from '#lib/paraglide/messages.js';
 	// The figures are the switch: all of them can be read, the one the chart shows is large.
 	let {
 		selected,
@@ -35,7 +36,7 @@
 
 <!-- The height is fixed: while one figure shrinks and the other grows, both are briefly
      smaller than the large size, and the page below would move up and down. -->
-<div role="group" aria-label="Figure in the chart" class="flex gap-x-6 sm:gap-x-10">
+<div role="group" aria-label={m.figure_switch_label()} class="flex gap-x-6 sm:gap-x-10">
 	{#each figures as figure (figure.key)}
 		{const active = $derived(selected === figure.key)}
 		{const [units, cents] = $derived(partsOf(figure.value))}

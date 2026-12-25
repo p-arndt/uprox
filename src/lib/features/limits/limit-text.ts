@@ -1,4 +1,5 @@
 /** Limits in words: stored values, the levels above, and what the gateway applies. */
+import { m } from '#lib/paraglide/messages.js';
 import { formatCount, formatUsd } from '#lib/format.ts';
 import type { EffectiveLimits, LimitLevel, LimitSource } from '#lib/server/gateway-client.ts';
 import type { Limits } from '#lib/server/limits.ts';
@@ -22,20 +23,25 @@ export interface ParentLimits {
 const MAX_LISTED = 5;
 
 export function listText(values: readonly string[]): string {
-	if (values.length === 0) return 'nothing';
+	if (values.length === 0) return m.limits_nothing();
 	const more = values.length - MAX_LISTED;
-	return values.slice(0, MAX_LISTED).join(', ') + (more > 0 ? ` and ${more} more` : '');
+	const shown = values.slice(0, MAX_LISTED).join(', ');
+	return more > 0 ? m.limits_list_more({ names: shown, count: more }) : shown;
 }
 
 export function connectionNames(
 	ids: readonly string[],
 	connections: readonly ConnectionName[]
 ): string[] {
-	return ids.map((id) => connections.find((c) => c.id === id)?.label ?? 'Deleted connection');
+	return ids.map(
+		(id) => connections.find((c) => c.id === id)?.label ?? m.limits_deleted_connection()
+	);
 }
 
 export const cacheText = (seconds: number): string =>
-	seconds === 0 ? 'off' : `${formatCount(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`;
+	seconds === 0
+		? m.limits_cache_off()
+		: m.limits_cache_seconds({ count: seconds, shown: formatCount(seconds) });
 
 /** One stored value in words, or null when the level does not set it. */
 export function limitText(
@@ -50,11 +56,11 @@ export function limitText(
 	}
 	switch (key) {
 		case 'dailyBudgetUsd':
-			return `${formatUsd(value)} per day`;
+			return m.limits_budget_per_day({ amount: formatUsd(value) });
 		case 'monthlyBudgetUsd':
-			return `${formatUsd(value)} per month`;
+			return m.limits_budget_per_month({ amount: formatUsd(value) });
 		case 'requestsPerMinute':
-			return `${formatCount(value)} per minute`;
+			return m.limits_per_minute({ amount: formatCount(value) });
 		default:
 			return cacheText(value);
 	}
@@ -67,13 +73,13 @@ export function limitText(
 export function levelName(level: LimitLevel, name: string, showTeams: boolean): string {
 	switch (level) {
 		case 'organization':
-			return 'Organization';
+			return m.limits_level_organization();
 		case 'team':
-			return `${showTeams ? 'Team' : 'Group'} ${name}`;
+			return showTeams ? m.limits_level_team({ name }) : m.limits_level_group({ name });
 		case 'project':
-			return `Project ${name}`;
+			return m.limits_level_project({ name });
 		default:
-			return `Token ${name}`;
+			return m.limits_level_token({ name });
 	}
 }
 
@@ -97,10 +103,10 @@ export function parentLines(
 			const name =
 				p.level === 'team'
 					? showTeams
-						? 'Team'
-						: 'A higher level'
+						? m.limits_parent_team()
+						: m.limits_parent_higher_level()
 					: levelName(p.level, p.name, showTeams);
-			return [{ key: p.level, name, text: 'not visible to you' }];
+			return [{ key: p.level, name, text: m.limits_not_visible() }];
 		}
 		const text = limitText(p.limits, key, connections);
 		if (text === null) return [];
@@ -139,12 +145,13 @@ export function effectiveRows(
 		value: string | null,
 		source: LimitSource | null = null,
 		blocks = false
-	): EffectiveRow => ({ key, limit, value: value ?? 'No limit set', source, blocks });
+	): EffectiveRow => ({ key, limit, value: value ?? m.limits_no_limit_set(), source, blocks });
 	const orUnset = (rows: EffectiveRow[], key: string, limit: string) =>
 		rows.length ? rows : [row(key, limit, null)];
 
 	const budgets = (['day', 'month'] as const).flatMap((window) => {
-		const label = window === 'day' ? 'Daily budget' : 'Monthly budget';
+		const label =
+			window === 'day' ? m.limits_field_daily_budget() : m.limits_field_monthly_budget();
 		return orUnset(
 			limits.budgets
 				.filter((b) => b.window === window)
@@ -152,7 +159,9 @@ export function effectiveRows(
 					row(
 						`${window}:${b.source.scope}`,
 						label,
-						`${formatUsd(b.limitUsd)} per ${window}`,
+						window === 'day'
+							? m.limits_budget_per_day({ amount: formatUsd(b.limitUsd) })
+							: m.limits_budget_per_month({ amount: formatUsd(b.limitUsd) }),
 						b.source
 					)
 				),
@@ -164,8 +173,8 @@ export function effectiveRows(
 	const rates = [
 		row(
 			'rate',
-			'Requests per minute',
-			rate && `${formatCount(rate.value)} per minute, per token`,
+			m.limits_field_requests_per_minute(),
+			rate && m.limits_per_minute_per_token({ amount: formatCount(rate.value) }),
 			rate?.source
 		)
 	];
@@ -173,12 +182,12 @@ export function effectiveRows(
 	const caches = [
 		row(
 			'cache',
-			'Response cache',
+			m.limits_field_cache(),
 			cache
 				? cache.seconds === 0
-					? 'Off'
-					: `Keeps answers for ${cacheText(cache.seconds)}`
-				: 'Not set',
+					? m.limits_off()
+					: m.limits_keeps_answers_for({ duration: cacheText(cache.seconds) })
+				: m.limits_cache_not_set(),
 			cache?.source
 		)
 	];
@@ -186,27 +195,29 @@ export function effectiveRows(
 		row(
 			`${key}:${source.scope}`,
 			limit,
-			values.length ? values.join(', ') : 'Nothing is allowed',
+			values.length ? values.join(', ') : m.limits_none_allowed(),
 			source,
 			values.length === 0
 		);
 	const access = [
 		...orUnset(
-			limits.modelRestrictions.map((r) => list('models', 'Allowed models', r.models, r.source)),
+			limits.modelRestrictions.map((r) =>
+				list('models', m.limits_field_allowed_models(), r.models, r.source)
+			),
 			'models',
-			'Allowed models'
+			m.limits_field_allowed_models()
 		),
 		...orUnset(
 			limits.connectionRestrictions.map((r) =>
 				list(
 					'connections',
-					'Allowed connections',
+					m.limits_field_allowed_connections(),
 					connectionNames(r.connectionIds, connections),
 					r.source
 				)
 			),
 			'connections',
-			'Allowed connections'
+			m.limits_field_allowed_connections()
 		)
 	];
 	if (only === 'budget') return budgets;

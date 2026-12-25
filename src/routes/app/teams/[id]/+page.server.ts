@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { m } from '#lib/paraglide/messages.js';
 import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
 import { projectRows } from '#lib/features/projects/project-rows.server.ts';
 import { teamChoices } from '#lib/features/projects/team-choices.server.ts';
@@ -80,7 +81,7 @@ export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);
 	const [teams, { showTeams }] = await Promise.all([listTeams(access), hierarchy()]);
 	const team = teams.find((t) => t.id === event.params.id);
-	if (!team) error(404, 'Team not found');
+	if (!team) error(404, m.people_error_team_not_found());
 
 	const scope: Scope = { type: 'team', teamId: team.id };
 	// without the whole team in view there are only the reader's own projects to show

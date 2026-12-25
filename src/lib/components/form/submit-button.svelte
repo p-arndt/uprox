@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -38,7 +39,7 @@
 	<span class={pending ? 'opacity-0' : ''}>{@render children()}</span>
 	{#if pending}
 		<span class="absolute inset-0 grid place-items-center">
-			<Spinner aria-label="Working" class="stroke-current" />
+			<Spinner aria-label={m.submit_button_working()} class="stroke-current" />
 		</span>
 	{/if}
 </Button>

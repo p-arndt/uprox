@@ -7,6 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { accountErrors, MIN_PASSWORD_LENGTH } from '#lib/features/auth/account-form.ts';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import PasswordField from './password-field.svelte';
 
 	let {
@@ -33,12 +34,12 @@
 	oninput={submission.typed}
 	use:enhance={submission.submit({ validate: () => ({ ...accountErrors({ name, password }) }) })}
 >
-	<FormField label="Email">
+	<FormField label={m.auth_email_label()}>
 		{#snippet children(control)}
 			<Input {...control} type="email" value={email} readonly autocomplete="username" />
 		{/snippet}
 	</FormField>
-	<FormField label="Name" error={submission.errors.name}>
+	<FormField label={m.auth_name_label()} error={submission.errors.name}>
 		{#snippet children(control)}
 			<Input
 				{...control}
@@ -52,12 +53,12 @@
 	<PasswordField
 		bind:value={password}
 		autocomplete="new-password"
-		hint="At least {MIN_PASSWORD_LENGTH} characters"
+		hint={m.auth_password_hint({ count: MIN_PASSWORD_LENGTH })}
 		error={submission.errors.password}
 		onblur={() => password && submission.set('password', accountErrors({ password }).password)}
 	/>
 	<FormError message={submission.message} />
 	<div class="grid">
-		<SubmitButton pending={submission.pending}>Create account and accept</SubmitButton>
+		<SubmitButton pending={submission.pending}>{m.auth_create_account_accept()}</SubmitButton>
 	</div>
 </form>

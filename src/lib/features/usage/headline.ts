@@ -1,4 +1,5 @@
 /** The figures above the chart, built from window totals. */
+import { m } from '#lib/paraglide/messages.js';
 import {
 	formatCount,
 	formatDuration,
@@ -71,50 +72,64 @@ export function headlineFigures(
 	const perRequest = ratio(totals.costUsd, totals.requests);
 	return [
 		{
-			label: 'Spend',
+			label: m.usage_spend(),
 			metric: 'cost',
 			value: formatUsdFixed(totals.costUsd),
 			amount: totals.costUsd,
-			note: perRequest === null ? '' : `${formatUsdFixed(perRequest, 4)} per request`,
+			note: perRequest === null ? '' : m.usage_per_request({ cost: formatUsdFixed(perRequest, 4) }),
 			...change((t) => t.costUsd, 'percent')
 		},
 		{
-			label: 'Requests',
+			label: m.usage_requests(),
 			metric: 'requests',
 			value: formatCount(totals.requests),
 			amount: totals.requests,
-			note: `${formatCount(totals.requests - totals.errors - totals.denied)} succeeded`,
+			note: m.usage_succeeded({
+				count: formatCount(totals.requests - totals.errors - totals.denied)
+			}),
 			...change((t) => t.requests, 'percent')
 		},
 		{
-			label: 'Tokens',
+			label: m.usage_tokens(),
 			metric: 'tokens',
 			value: formatTokens(tokens(totals)),
 			amount: tokens(totals),
-			note: `${formatTokens(totals.inputTokens)} in, ${formatTokens(totals.outputTokens)} out`,
+			note: m.usage_tokens_in_out({
+				input: formatTokens(totals.inputTokens),
+				output: formatTokens(totals.outputTokens)
+			}),
 			...change(tokens, 'percent')
 		},
 		{
-			label: 'Failed and refused',
+			label: m.usage_failed_and_refused(),
 			value: share(failedShare),
 			amount: failedShare(totals),
-			note: `${formatCount(totals.errors)} failed, ${formatCount(totals.denied)} refused`,
+			note: m.usage_failed_refused({
+				failed: formatCount(totals.errors),
+				refused: formatCount(totals.denied)
+			}),
 			...change(failedShare, 'points')
 		},
 		{
-			label: 'Provider cache',
+			label: m.usage_provider_cache(),
 			value: share(cacheShare),
 			amount: cacheShare(totals),
-			note: `${formatTokens(totals.cacheReadTokens)} of ${formatTokens(totals.inputTokens)} input`,
-			hint: 'Share of the input tokens that came from the cache of the provider',
+			note: m.usage_cache_of_input({
+				cached: formatTokens(totals.cacheReadTokens),
+				input: formatTokens(totals.inputTokens)
+			}),
+			hint: m.usage_provider_cache_hint(),
 			...change(cacheShare, 'points')
 		},
 		{
-			label: 'Response time',
+			label: m.usage_response_time(),
 			value: formatDuration(totals.latencyP50),
 			amount: totals.latencyP50,
-			note: totals.latencyP95 === null ? '' : `95% within ${formatDuration(totals.latencyP95)}`,
-			hint: 'Median: half of the requests were answered faster',
+			note:
+				totals.latencyP95 === null
+					? ''
+					: m.usage_within_95({ duration: formatDuration(totals.latencyP95) }),
+			hint: m.usage_response_time_hint(),
 			...change((t) => t.latencyP50, 'percent')
 		}
 	];

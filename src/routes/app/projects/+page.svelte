@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
 	import PageHeader from '#lib/components/layout/page-header.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -19,23 +20,25 @@
 	);
 </script>
 
-<svelte:head><title>Projects · uprox</title></svelte:head>
+<svelte:head><title>{m.projects_title()}</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Projects">
+	<PageHeader title={m.nav_projects()}>
 		{#snippet action()}
 			{#if onlyTeam}
 				<Button variant="outline" class="border-edge" onclick={() => (addingTeam = true)}>
-					Add team
+					{m.projects_add_team()}
 				</Button>
 			{/if}
-			{#if mayCreate}<Button onclick={() => setParams({ new: '1' })}>New project</Button>{/if}
+			{#if mayCreate}<Button onclick={() => setParams({ new: '1' })}>
+					{m.nav_new_project()}
+				</Button>{/if}
 		{/snippet}
 	</PageHeader>
 	<div>
 		<ProjectTable projects={data.projects} />
 		{#if data.projects.length === 1 && mayCreate && !data.showProjects}
-			<p class="mt-4 text-muted-foreground">Add a project to separate apps, budgets or access.</p>
+			<p class="mt-4 text-muted-foreground">{m.projects_add_first_hint()}</p>
 		{/if}
 	</div>
 </PageShell>

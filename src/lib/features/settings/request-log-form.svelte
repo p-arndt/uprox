@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import LimitRow from '#lib/features/limits/limit-row.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import NumberField from '#lib/features/limits/number-field.svelte';
 	import type { SettingsSwitches } from '#lib/server/settings.ts';
 	import SettingsForm from './settings-form.svelte';
@@ -21,8 +22,7 @@
 		const value = days.trim();
 		const whole = /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 3650;
 		return {
-			requestLogRetentionDays:
-				value === '' || whole ? undefined : 'Enter a whole number from 1 to 3650.'
+			requestLogRetentionDays: value === '' || whole ? undefined : m.settings_retention_invalid()
 		};
 	};
 </script>
@@ -31,16 +31,16 @@
 	{#snippet children(errors)}
 		<LimitRow
 			id="{id}-days"
-			title="Delete requests after"
-			rule="Empty keeps them forever. Deleted requests also disappear from Usage, with their costs. Budgets are not affected."
+			title={m.settings_retention_title()}
+			rule={m.settings_retention_rule()}
 			single
 		>
 			<NumberField
 				id="{id}-days"
 				name="requestLogRetentionDays"
-				label="Delete requests after"
+				clearLabel={m.settings_clear_retention()}
 				bind:value={days}
-				suffix="days"
+				suffix={m.settings_unit_days()}
 				error={errors.requestLogRetentionDays}
 				describedby="{id}-days-rule"
 			/>

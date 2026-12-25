@@ -1,8 +1,7 @@
 /** SQL fragments and labels shared by the token meter queries. */
 import { sql } from 'drizzle-orm';
 import { requestLog } from '#lib/server/db/schema.ts';
-import type { MeterKey, MeterTokenSums } from '#lib/features/usage/meters.ts';
-import { METER_META } from '#lib/features/usage/colors.ts';
+import type { MeterTokenSums } from '#lib/features/usage/meters.ts';
 
 /**
  * Embedding traffic, matched on the model name. Embeddings are metered as their
@@ -58,14 +57,4 @@ export function meterSumsFromRow(r: RawMeterSums): MeterTokenSums {
 		embeddingInputTokens: Number(r.embedding_input_tokens ?? 0),
 		embeddingOutputTokens: Number(r.embedding_output_tokens ?? 0)
 	};
-}
-
-/** A meter's display name, shared with the composition bar's legend. */
-export function meterLabel(key: MeterKey): string {
-	return METER_META[key]?.label ?? key;
-}
-
-/** The same meter, abbreviated for composite labels — see {@link billingLineLabel}. */
-export function meterShortLabel(key: MeterKey): string {
-	return METER_META[key]?.short ?? key;
 }

@@ -22,6 +22,7 @@
 	import ReplaceKeyDialog from '#lib/features/connections/replace-key-dialog.svelte';
 	import { testConnection } from '#lib/features/connections/test-connection.ts';
 	import { requestFilterParams } from '#lib/request-view.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 
@@ -39,7 +40,7 @@
 	const selectedProvider = $derived(data.providers.find((p) => p.id === selected?.provider));
 	const aliasHref = (name: string) =>
 		`${resolve('/app/models')}?${new URLSearchParams({ tab: 'aliases', alias: name })}`;
-	const aliasBlock = $derived(`The alias "${selected?.alias ?? ''}" uses this connection.`);
+	const aliasBlock = $derived(m.connections_alias_uses({ alias: selected?.alias ?? '' }));
 	const close = () => (dialog = null);
 
 	function connect(id: string | null) {
@@ -61,10 +62,10 @@
 		tests.set(connection.id, outcome);
 		announcement =
 			outcome.status === 'ok'
-				? `${connection.label} works`
+				? m.connections_announce_ok({ label: connection.label })
 				: outcome.status === 'failed'
-					? `${connection.label} failed: ${outcome.message}`
-					: `${connection.label} was not tested: ${outcome.reason}`;
+					? m.connections_announce_failed({ label: connection.label, message: outcome.message })
+					: m.connections_announce_untested({ label: connection.label, reason: outcome.reason });
 	}
 
 	function onconnected(connection: ConnectedResult) {
@@ -83,43 +84,40 @@
 			dialog = next;
 		};
 		return [
-			{ label: 'Test', onSelect: () => void test(connection) },
-			{ label: 'Edit…', onSelect: open('edit') },
-			{ label: 'Replace key…', onSelect: open('key') },
+			{ label: m.connections_action_test(), onSelect: () => void test(connection) },
+			{ label: m.connections_action_edit(), onSelect: open('edit') },
+			{ label: m.connections_action_replace_key(), onSelect: open('key') },
 			{
-				label: 'Requests',
+				label: m.nav_requests(),
 				href: `${resolve('/app/requests')}?${requestFilterParams({ connectionId: connection.id })}`
 			},
-			{ label: 'Delete…', destructive: true, onSelect: open('delete') }
+			{ label: m.connections_action_delete(), destructive: true, onSelect: open('delete') }
 		];
 	}
 </script>
 
-<svelte:head><title>Connections · uprox</title></svelte:head>
+<svelte:head><title>{m.connections_page_title()}</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Connections">
+	<PageHeader title={m.nav_connections()}>
 		{#snippet action()}
 			{#if data.connections.length}
-				<Button onclick={() => connect(null)}>Connect a provider</Button>
+				<Button onclick={() => connect(null)}>{m.nav_connect_provider()}</Button>
 			{/if}
 		{/snippet}
 	</PageHeader>
 
 	{#if data.connections.length === 0}
-		<Section
-			title="Connect your first provider"
-			description="uprox forwards requests with your provider key."
-		>
+		<Section title={m.connections_first_title()} description={m.connections_first_description()}>
 			<div class="max-w-xl"><ProviderList providers={data.providers} onselect={connect} /></div>
 		</Section>
 	{:else}
 		<div class="grid gap-4">
 			<p class="max-w-[72ch] text-muted-foreground">
-				When several connections serve a model, the highest priority is used.
+				{m.connections_priority_hint()}
 			</p>
 			{#if data.modelsUnavailable}
-				<Notice title="The gateway is not answering, so the number of models can't be shown.">
+				<Notice title={m.connections_models_unavailable()}>
 					{data.modelsUnavailable}
 					{#snippet action()}
 						<Button
@@ -128,7 +126,7 @@
 							class="border-edge"
 							onclick={() => void refreshAll()}
 						>
-							Try again
+							{m.connections_try_again()}
 						</Button>
 					{/snippet}
 				</Notice>
@@ -156,7 +154,7 @@
 <EntityDialog
 	open={dialog === 'edit'}
 	onClose={close}
-	title="Edit {selected?.label ?? ''}"
+	title={m.connections_edit_title({ label: selected?.label ?? '' })}
 	class="sm:max-w-lg"
 >
 	{const connection = $derived(selected)}
@@ -185,23 +183,23 @@
 <EntityDialog
 	open={dialog === 'delete' && Boolean(selected?.alias)}
 	onClose={close}
-	title="{selected?.label ?? ''} can't be deleted"
+	title={m.connections_cannot_delete({ label: selected?.label ?? '' })}
 	description={aliasBlock}
 >
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" onclick={close}>Close</Button>
-		<Button href={aliasHref(selected?.alias ?? '')}>Show alias</Button>
+		<Button variant="outline" onclick={close}>{m.connections_close()}</Button>
+		<Button href={aliasHref(selected?.alias ?? '')}>{m.connections_show_alias()}</Button>
 	</div>
 </EntityDialog>
 
 <ConfirmDialog
 	bind:open={() => dialog === 'delete' && !selected?.alias, (open) => !open && close()}
-	title="Delete {selected?.label ?? ''}?"
-	description="Models that only this connection serves stop working. It is also removed from every allowed list; a list that becomes empty refuses all requests."
-	actionLabel="Delete connection"
+	title={m.connections_delete_title({ label: selected?.label ?? '' })}
+	description={m.connections_delete_description()}
+	actionLabel={m.connections_delete_action()}
 	action="?/delete"
 	confirmName={selected?.label}
-	onDone={() => toast('Connection deleted')}
+	onDone={() => toast(m.connections_deleted_toast())}
 >
 	{#snippet fields()}<input type="hidden" name="id" value={selected?.id ?? ''} />{/snippet}
 </ConfirmDialog>

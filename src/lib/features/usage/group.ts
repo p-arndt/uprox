@@ -1,3 +1,7 @@
+import { m } from '#lib/paraglide/messages.js';
+import { METER_META, type MeterMeta } from '#lib/features/usage/meters.ts';
+import type { Text, TextOptions } from '#lib/features/usage/text.ts';
+
 /**
  * The grouping/filtering vocabulary shared by the usage page, its URL, and the
  * server queries — the "Group by" and "Add filter" halves of the cost-analysis
@@ -11,17 +15,61 @@
 
 /** The dimensions traffic can be sliced by. Order is the order rendered. */
 export const USAGE_DIMENSIONS = [
-	{ key: 'team', label: 'Team', plural: 'Teams' },
-	{ key: 'project', label: 'Project', plural: 'Projects' },
-	{ key: 'model', label: 'Model', plural: 'Models' },
-	{ key: 'provider', label: 'Provider', plural: 'Providers' },
-	{ key: 'connection', label: 'Connection', plural: 'Connections' },
-	{ key: 'token', label: 'Token', plural: 'Tokens' },
-	{ key: 'environment', label: 'Environment', plural: 'Environments' },
-	{ key: 'status', label: 'Status', plural: 'Statuses' },
-	{ key: 'tier', label: 'Context tier', plural: 'Context tiers' },
-	{ key: 'meter', label: 'Token type', plural: 'Token types' },
-	{ key: 'line', label: 'Billing line', plural: 'Billing lines' }
+	{
+		key: 'team',
+		label: (o?: TextOptions) => m.usage_dim_team({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_team_noun({}, o)
+	},
+	{
+		key: 'project',
+		label: (o?: TextOptions) => m.usage_dim_project({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_project_noun({}, o)
+	},
+	{
+		key: 'model',
+		label: (o?: TextOptions) => m.usage_dim_model({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_model_noun({}, o)
+	},
+	{
+		key: 'provider',
+		label: (o?: TextOptions) => m.usage_dim_provider({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_provider_noun({}, o)
+	},
+	{
+		key: 'connection',
+		label: (o?: TextOptions) => m.usage_dim_connection({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_connection_noun({}, o)
+	},
+	{
+		key: 'token',
+		label: (o?: TextOptions) => m.usage_dim_token({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_token_noun({}, o)
+	},
+	{
+		key: 'environment',
+		label: (o?: TextOptions) => m.usage_dim_environment({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_environment_noun({}, o)
+	},
+	{
+		key: 'status',
+		label: (o?: TextOptions) => m.usage_dim_status({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_status_noun({}, o)
+	},
+	{
+		key: 'tier',
+		label: (o?: TextOptions) => m.usage_dim_tier({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_tier_noun({}, o)
+	},
+	{
+		key: 'meter',
+		label: (o?: TextOptions) => m.usage_dim_meter({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_meter_noun({}, o)
+	},
+	{
+		key: 'line',
+		label: (o?: TextOptions) => m.usage_dim_line({}, o),
+		noun: (o?: TextOptions) => m.usage_dim_line_noun({}, o)
+	}
 ] as const;
 
 export type UsageDimension = (typeof USAGE_DIMENSIONS)[number]['key'];
@@ -74,18 +122,133 @@ export function normalizeGroupBy(value: string | null | undefined): UsageDimensi
 	return isUsageDimension(value) ? value : DEFAULT_GROUP_BY;
 }
 
-const VALUE_LABELS: Partial<Record<UsageDimension, Record<string, string>>> = {
-	status: { ok: 'OK', deny: 'Refused', error: 'Failed' },
-	tier: { standard: 'Standard', long: 'Long context' }
-};
-
 /** The name of one value. Two dimensions store words that are not meant for people. */
-export function valueLabel(dim: UsageDimension, key: string, label: string): string {
-	return VALUE_LABELS[dim]?.[key] ?? label;
+export function valueLabel(
+	dim: UsageDimension,
+	key: string,
+	label: string,
+	options?: TextOptions
+): string {
+	if (key === OTHERS_KEY) return m.usage_others({}, options);
+	if (dim === 'line') return billingLineLabel(key, options);
+	if (dim === 'meter') {
+		const meter = (METER_META as Partial<Record<string, MeterMeta>>)[key];
+		return meter ? meter.label(options) : label;
+	}
+	const named =
+		dim === 'status'
+			? statusName(key, options)
+			: dim === 'tier'
+				? tierName(key, options)
+				: undefined;
+	if (named !== undefined) return named;
+	// A label that differs from the key is a name from the database.
+	if (label !== key) return label;
+	return unnamedLabel(dim, key, options);
 }
 
-export function dimensionLabel(dim: UsageDimension): string {
-	return USAGE_DIMENSIONS.find((d) => d.key === dim)?.label ?? dim;
+function statusName(key: string, options?: TextOptions): string | undefined {
+	if (key === 'ok') return m.usage_status_ok({}, options);
+	if (key === 'deny') return m.usage_status_deny({}, options);
+	if (key === 'error') return m.usage_status_error({}, options);
+	return undefined;
+}
+
+function tierName(key: string, options?: TextOptions): string | undefined {
+	if (key === 'standard') return m.usage_tier_standard({}, options);
+	if (key === 'long') return m.usage_tier_long({}, options);
+	return undefined;
+}
+
+/** What a row is called when the database gives it no name: its key, or the sentinel's meaning. */
+function unnamedLabel(dim: UsageDimension, key: string, options?: TextOptions): string {
+	if (dim === 'team') return m.usage_deleted_team({}, options);
+	if (dim === 'project') return m.usage_deleted_project({}, options);
+	if (dim === 'token') return m.usage_deleted_token({}, options);
+	if (dim === 'connection') {
+		return key === NULL_VALUE
+			? m.usage_unrouted({}, options)
+			: m.usage_deleted_connection({}, options);
+	}
+	if (key !== NULL_VALUE) return key;
+	if (dim === 'model') return m.usage_no_model({}, options);
+	if (dim === 'provider') return m.usage_unrouted({}, options);
+	// a denial, an error or an unpriced model never reached a rate card at all
+	if (dim === 'tier') return m.usage_unpriced({}, options);
+	return m.usage_unknown({}, options);
+}
+
+/** The secondary line of a value. Only a context tier above its threshold has one of its own. */
+export function valueHint(
+	dim: UsageDimension,
+	key: string,
+	hint?: string | null,
+	options?: TextOptions
+): string | null {
+	if (dim === 'tier' && key === 'long') return m.usage_tier_long_hint({}, options);
+	return hint ?? null;
+}
+
+export function dimensionLabel(dim: UsageDimension, options?: TextOptions): string {
+	return USAGE_DIMENSIONS.find((d) => d.key === dim)?.label(options) ?? dim;
+}
+
+/** The dimension in a sentence: "by model", "Spend per day by model". */
+export function dimensionNoun(dim: UsageDimension, options?: TextOptions): string {
+	return USAGE_DIMENSIONS.find((d) => d.key === dim)?.noun(options) ?? dim;
+}
+
+const FILTER_TEXT: Partial<Record<UsageDimension, { search: Text; empty: Text }>> = {
+	team: {
+		search: (o) => m.usage_filter_search_team({}, o),
+		empty: (o) => m.usage_filter_empty_team({}, o)
+	},
+	project: {
+		search: (o) => m.usage_filter_search_project({}, o),
+		empty: (o) => m.usage_filter_empty_project({}, o)
+	},
+	model: {
+		search: (o) => m.usage_filter_search_model({}, o),
+		empty: (o) => m.usage_filter_empty_model({}, o)
+	},
+	provider: {
+		search: (o) => m.usage_filter_search_provider({}, o),
+		empty: (o) => m.usage_filter_empty_provider({}, o)
+	},
+	connection: {
+		search: (o) => m.usage_filter_search_connection({}, o),
+		empty: (o) => m.usage_filter_empty_connection({}, o)
+	},
+	token: {
+		search: (o) => m.usage_filter_search_token({}, o),
+		empty: (o) => m.usage_filter_empty_token({}, o)
+	},
+	environment: {
+		search: (o) => m.usage_filter_search_environment({}, o),
+		empty: (o) => m.usage_filter_empty_environment({}, o)
+	},
+	status: {
+		search: (o) => m.usage_filter_search_status({}, o),
+		empty: (o) => m.usage_filter_empty_status({}, o)
+	},
+	tier: {
+		search: (o) => m.usage_filter_search_tier({}, o),
+		empty: (o) => m.usage_filter_empty_tier({}, o)
+	}
+};
+
+/** Placeholder and empty text of the filter picker for one dimension. */
+export function filterText(dim: UsageDimension): { search: Text; empty: Text } | undefined {
+	return FILTER_TEXT[dim];
+}
+
+function billingLineLabel(key: string, options?: TextOptions): string {
+	const [model = NULL_VALUE, tier = NULL_VALUE, meter = ''] = key.split(LINE_KEY_SEP);
+	const name = model === NULL_VALUE ? m.usage_no_model({}, options) : model;
+	const short = (METER_META as Partial<Record<string, MeterMeta>>)[meter]?.short(options) ?? meter;
+	return tier === 'long'
+		? m.usage_line_name_long({ model: name, meter: short }, options)
+		: m.usage_line_name({ model: name, meter: short }, options);
 }
 
 /**

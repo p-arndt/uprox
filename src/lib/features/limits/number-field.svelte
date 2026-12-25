@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		id,
 		name,
-		label,
+		clearLabel,
 		value = $bindable(),
 		prefix,
 		suffix,
@@ -17,8 +18,7 @@
 	}: {
 		id: string;
 		name?: string;
-		/** names the "Clear" button, and the field when nothing else does */
-		label: string;
+		/** names the button that empties the field */ clearLabel?: string;
 		value: string;
 		prefix?: string;
 		suffix?: string;
@@ -54,13 +54,13 @@
 		<Button
 			variant="ghost"
 			size="sm"
-			aria-label="Clear {label.toLowerCase()}"
+			aria-label={clearLabel}
 			onclick={() => {
 				value = '';
 				input?.focus();
 			}}
 		>
-			Clear
+			{m.limits_clear()}
 		</Button>
 	{/if}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -27,7 +28,7 @@
 	let newName = $state('');
 
 	const required = (value: FormDataEntryValue | null) =>
-		value?.toString().trim() ? undefined : 'Enter a name';
+		value?.toString().trim() ? undefined : m.people_enter_name();
 
 	function close() {
 		open = false;
@@ -39,15 +40,15 @@
 	async function done(data: Record<string, unknown>) {
 		close();
 		await goto(resolve('/app/teams'), { refreshAll: true });
-		toast(`${data.name} created. Teams are in the navigation from here on.`);
+		toast(m.people_team_created({ name: String(data.name) }));
 	}
 </script>
 
 <EntityDialog
 	{open}
 	onClose={close}
-	title="Add a team"
-	description="Teams have their own projects, limits and members. Your current projects stay together in {currentTeam.name}."
+	title={m.people_add_team_title()}
+	description={m.people_first_team_description({ name: currentTeam.name })}
 >
 	<form
 		method="post"
@@ -63,7 +64,7 @@
 		})}
 	>
 		<input type="hidden" name="teamId" value={currentTeam.id} />
-		<FormField label="Name of your current team" error={form.errors.currentName}>
+		<FormField label={m.people_current_team_name()} error={form.errors.currentName}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -75,7 +76,7 @@
 				/>
 			{/snippet}
 		</FormField>
-		<FormField label="Name of the new team" error={form.errors.newName}>
+		<FormField label={m.people_new_team_name()} error={form.errors.newName}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -89,8 +90,8 @@
 		</FormField>
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={close}>Cancel</Button>
-			<SubmitButton pending={form.pending}>Create team</SubmitButton>
+			<Button variant="outline" class="border-edge" onclick={close}>{m.people_cancel()}</Button>
+			<SubmitButton pending={form.pending}>{m.people_create_team()}</SubmitButton>
 		</div>
 	</form>
 </EntityDialog>

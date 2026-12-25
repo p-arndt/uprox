@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { goto } from '$app/navigation';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import type { NavItem, NavSection } from '#lib/nav.ts';
@@ -20,10 +21,14 @@
 
 <svelte:window {onkeydown} />
 
-<Command.Dialog bind:open title="Go to page" description="Type a page name and press Enter">
-	<Command.Input placeholder="Go to page" aria-label="Go to page" />
+<Command.Dialog
+	bind:open
+	title={m.components_go_to_page()}
+	description={m.command_palette_description()}
+>
+	<Command.Input placeholder={m.components_go_to_page()} aria-label={m.components_go_to_page()} />
 	<Command.List>
-		<Command.Empty>No page with that name</Command.Empty>
+		<Command.Empty>{m.command_palette_empty()}</Command.Empty>
 		{#each sections as section (section.label)}
 			<Command.Group heading={section.label}>
 				{#each section.items as item (item.href)}

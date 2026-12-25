@@ -14,7 +14,8 @@
 	const name = $derived(valueLabel(dim, value, label));
 	const real = $derived(value !== NULL_VALUE && value !== OTHERS_KEY);
 	const href = $derived.by(() => {
-		if (!real || label.startsWith('Deleted ')) return null;
+		// A row without its name is one whose entity is gone: the key stands in for the label.
+		if (!real || label === value) return null;
 		if (dim === 'team') return resolve('/app/teams/[id]', { id: value });
 		if (dim === 'project') return resolve('/app/projects/[id]', { id: value });
 		if (dim === 'token') return resolve('/app/tokens/[id]', { id: value });

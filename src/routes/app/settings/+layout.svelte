@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/layout/page-header.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import LinkTabs from '#lib/features/teams/link-tabs.svelte';
 	import { can, effectivePermissions } from '#lib/permissions.ts';
 
@@ -20,13 +21,13 @@
 </script>
 
 <PageShell>
-	<PageHeader title={general ? 'Settings' : 'Audit log'} />
+	<PageHeader title={general ? m.nav_settings() : m.nav_audit_log()} />
 	{#if general && audit}
 		<LinkTabs
-			label="Settings"
+			label={m.nav_settings()}
 			tabs={[
-				{ label: 'General', href: resolve('/app/settings'), current: !onAudit },
-				{ label: 'Audit log', href: resolve('/app/settings/audit'), current: onAudit }
+				{ label: m.settings_tab_general(), href: resolve('/app/settings'), current: !onAudit },
+				{ label: m.nav_audit_log(), href: resolve('/app/settings/audit'), current: onAudit }
 			]}
 		/>
 	{/if}

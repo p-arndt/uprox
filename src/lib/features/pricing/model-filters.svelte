@@ -3,6 +3,7 @@
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ModelView } from './catalog';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		view,
@@ -26,15 +27,15 @@
 
 <div class="flex flex-wrap items-center gap-2">
 	<SearchInput
-		label="Search models"
+		label={m.models_search()}
 		bind:value={() => view.q, (q) => onchange({ q })}
 		class="w-full sm:w-60"
 	/>
 	<SelectField
-		aria-label="Provider"
+		aria-label={m.models_filter_provider()}
 		value={view.provider}
 		options={[
-			{ value: '', label: 'All providers' },
+			{ value: '', label: m.models_all_providers() },
 			...providers.map((p) => ({ value: p.id, label: p.label }))
 		]}
 		onValueChange={(provider) => onchange({ provider })}
@@ -42,29 +43,29 @@
 	/>
 	{#if showUnavailable}
 		<SelectField
-			aria-label="Which models"
+			aria-label={m.models_filter_which()}
 			value={view.all ? 'all' : ''}
 			options={[
-				{ value: '', label: 'Available' },
-				{ value: 'all', label: 'All known' }
+				{ value: '', label: m.models_available() },
+				{ value: 'all', label: m.models_all_known() }
 			]}
 			onValueChange={(show) => onchange({ show })}
 			class="w-32 max-sm:flex-1"
 		/>
 	{/if}
 	<SelectField
-		aria-label="Context"
+		aria-label={m.models_filter_context()}
 		value={view.card === 'long' ? 'long' : ''}
 		options={[
-			{ value: '', label: 'Standard context' },
-			{ value: 'long', label: 'Long context' }
+			{ value: '', label: m.models_standard_context() },
+			{ value: 'long', label: m.models_long_context() }
 		]}
 		onValueChange={(card) => onchange({ card })}
 		class="w-44 max-sm:flex-1"
 	/>
 	{#if filtered}
 		<Button variant="ghost" onclick={() => onchange({ q: '', provider: '', show: '', card: '' })}>
-			Clear filters
+			{m.models_clear_filters()}
 		</Button>
 	{/if}
 </div>

@@ -1,0 +1,422 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"requests_live": "Live",
+	"requests_refresh": "Aktualisieren",
+	"requests_refreshing": "Wird aktualisiert…",
+	"requests_live_stopped": "Live-Updates angehalten.",
+	"requests_resume": "Fortsetzen",
+	"requests_show_new": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} neue Anfrage anzeigen",
+				"countPlural=*": "{count} neue Anfragen anzeigen"
+			}
+		}
+	],
+	"requests_details_beside": "Details werden neben der Liste angezeigt. Drück noch einmal Enter, um dorthin zu gehen.",
+	"requests_close_details": "Details schließen",
+	"requests_details_label": "Details zur Anfrage",
+	"requests_none_match": "Nichts passt zu diesen Filtern.",
+	"requests_empty_title": "Noch keine Anfragen",
+	"requests_empty_description": "Anfragen erscheinen hier kurz, nachdem ein Client sie sendet.",
+	"requests_show_connect": "Anleitung zum Verbinden anzeigen",
+	"requests_create_token": "Token erstellen",
+	"requests_unlisted_note": "Aufrufe mit fehlendem, unbekanntem oder widerrufenem Token werden nicht aufgeführt, weil sie zu keinem Token gehören. Clients bekommen einen 401-Fehler.",
+	"requests_more_failed": "Die nächste Seite konnte nicht geladen werden.",
+	"requests_none_yet": "Noch keine Anfragen. Sie erscheinen hier, sobald eine App eine sendet.",
+	"requests_unit_request": "Anfrage",
+	"requests_unit_requests": "Anfragen",
+	"requests_try_again": "Erneut versuchen",
+	"requests_clear_filters": "Filter zurücksetzen",
+	"requests_no_reason": "Es wurde kein Grund erfasst.",
+	"requests_view": "Anfrage ansehen",
+	"requests_no_other_yet": "Noch keine weitere Anfrage.",
+	"requests_no_request_yet": "Noch keine Anfrage.",
+	"requests_keep_waiting": "Weiter warten",
+	"requests_waiting_next": "Warten auf die nächste Anfrage…",
+	"requests_waiting_first": "Warten auf die erste Anfrage…",
+	"requests_first_ok": "Erste Anfrage: {model}, OK, {duration}",
+	"requests_first_ok_cost": "Erste Anfrage: {model}, OK, {duration}, {cost}",
+	"requests_first_ok_cached": "Erste Anfrage: {model}, OK, {duration}, aus dem Cache",
+	"requests_no_model": "kein Modell",
+	"requests_status_ok": "OK",
+	"requests_status_refused": "Abgelehnt {code}",
+	"requests_status_failed": "Fehlgeschlagen {code}",
+	"requests_no_tokens": "Keine Tokens",
+	"requests_row_request_to": ", Anfrage an {model}",
+	"requests_row_request": ", Anfrage",
+	"requests_col_time": "Zeit",
+	"requests_col_status": "Status",
+	"requests_col_model": "Modell",
+	"requests_col_token": "Token",
+	"requests_col_tokens": "Eingabe → Ausgabe",
+	"requests_col_cost": "Kosten",
+	"requests_col_duration": "Dauer",
+	"requests_caption": "Anfragen, neueste zuerst",
+	"requests_search_label": "Suchen nach Anfrage-ID, Modell, Token oder Fehler",
+	"requests_status_label": "Status",
+	"requests_filter_all": "Alle",
+	"requests_filter_ok": "OK",
+	"requests_filter_refused": "Abgelehnt",
+	"requests_filter_failed": "Fehlgeschlagen",
+	"requests_range_label": "Zeitraum",
+	"requests_range_any": "Beliebige Zeit",
+	"requests_range_1h": "Letzte Stunde",
+	"requests_range_24h": "Letzte 24 Stunden",
+	"requests_range_7d": "Letzte 7 Tage",
+	"requests_range_30d": "Letzte 30 Tage",
+	"requests_more_filters": "Weitere Filter",
+	"requests_filter_team": "Team",
+	"requests_filter_project": "Projekt",
+	"requests_filter_token": "Token",
+	"requests_filter_connection": "Verbindung",
+	"requests_filter_environment": "Umgebung",
+	"requests_search_teams": "Teams suchen",
+	"requests_search_projects": "Projekte suchen",
+	"requests_search_tokens": "Tokens suchen",
+	"requests_search_connections": "Verbindungen suchen",
+	"requests_search_environments": "Umgebungen suchen",
+	"requests_any": "Beliebig",
+	"requests_resets": "Wird {time} zurückgesetzt",
+	"requests_budget_daily": "{level}, täglich",
+	"requests_budget_monthly": "{level}, monatlich",
+	"requests_spend_hidden": "Du kannst nicht sehen, was auf dieser Ebene ausgegeben wurde.",
+	"requests_change_limit": "Limit ändern",
+	"requests_change_limit_of": "von {name}",
+	"request_heading_fallback": "Anfrage",
+	"request_id_label": "Anfrage-ID",
+	"request_copy_id": "Anfrage-ID kopieren",
+	"request_load_failed": "Diese Anfrage konnte nicht geladen werden.",
+	"request_not_found": "Diese Anfrage wurde nicht gefunden oder du hast keinen Zugriff darauf.",
+	"request_group_route": "Route",
+	"request_group_caller": "Aufrufer",
+	"request_group_usage": "Nutzung und Kosten",
+	"request_group_timing": "Zeitverlauf",
+	"request_term_requested_model": "Angefragtes Modell",
+	"request_term_sent_as": "Gesendet als",
+	"request_term_connection": "Verbindung",
+	"request_term_endpoint": "Endpunkt",
+	"request_term_streamed": "Gestreamt",
+	"request_term_translated": "Format übersetzt",
+	"request_term_team": "Team",
+	"request_term_project": "Projekt",
+	"request_term_token": "Token",
+	"request_term_environment": "Umgebung",
+	"request_term_ip": "IP-Adresse",
+	"request_term_first_byte": "Erstes Byte",
+	"request_term_total": "Gesamt",
+	"request_term_input": "Eingabe",
+	"request_term_cache_read": "davon aus dem Cache gelesen",
+	"request_term_cache_write": "davon in den Cache geschrieben",
+	"request_term_output": "Ausgabe",
+	"request_term_cost": "Kosten",
+	"request_none_chosen": "Nichts gewählt",
+	"request_connection_deleted": "Gelöschte Verbindung",
+	"request_translated_yes": "Ja, der Anbieter spricht ein anderes Format",
+	"request_yes": "Ja",
+	"request_no": "Nein",
+	"request_team_deleted": "Gelöschtes Team",
+	"request_project_deleted": "Gelöschtes Projekt",
+	"request_token_deleted": "Gelöschter Token",
+	"request_cached_saved": "Aus dem uprox-Cache beantwortet. {amount} gespart.",
+	"request_no_tokens_used": "Es wurden keine Tokens verbraucht.",
+	"request_unit_token": "Token",
+	"request_unit_tokens": "Tokens",
+	"request_no_price": "Für {model} ist kein Preis gesetzt, deshalb zählt diese Anfrage nicht zu den Budgets.",
+	"request_set_price": "Preis festlegen",
+	"request_no_prompts": "uprox speichert keine Prompts oder Antworten.",
+	"request_cost_cached": "Gecacht",
+	"request_cost_unpriced": "Kein Preis",
+	"request_cost_none": "Keine Kosten",
+	"request_raise_limit_or_wait": "Erhöh das Limit oder warte bis {until}.",
+	"request_rules_now": "Regeln, die jetzt gelten",
+	"request_rules_now_hint": "Die Regeln, wie sie jetzt sind. Sie können sich seit {time} geändert haben.",
+	"request_rules_failed": "Die aktuellen Regeln konnten nicht geladen werden.",
+	"request_gateway_down_rules": "Das Gateway antwortet nicht, deshalb können die aktuellen Regeln nicht angezeigt werden.",
+	"request_token_inactive": "Dieser Token ist nicht mehr aktiv und hat deshalb keine aktuellen Regeln.",
+	"request_no_budget_now": "Für diesen Token gilt kein Budget mehr.",
+	"request_endpoints_of_token": "Endpunkte dieses Tokens:",
+	"request_all_endpoints": "Alle Endpunkte",
+	"request_provider_answered": "Der Anbieter hat mit {code} geantwortet",
+	"request_provider_error_hint": "Die Meldung von {provider} wurde an den Client weitergegeben. uprox speichert sie nicht.",
+	"request_provider_error_hint_unnamed": "Die Meldung des Anbieters wurde an den Client weitergegeben. uprox speichert sie nicht.",
+	"request_provider_message_hint": "Die Meldung oben stammt von {provider}.",
+	"request_provider_message_hint_unnamed": "Die Meldung oben stammt vom Anbieter.",
+	"request_client_closed": "Der Client hat die Anfrage geschlossen",
+	"request_client_closed_hint": "Die Verbindung wurde getrennt, bevor die Antwort vollständig war.",
+	"request_bad_request": "Die Anfrage konnte nicht bearbeitet werden",
+	"request_bad_request_hint": "Die Antwort an den Client nennt das Feld. Ändere es oder nutze ein Modell, dessen Anbieter es unterstützt.",
+	"request_no_connection": "Keine Verbindung bedient dieses Modell",
+	"request_provider_unreachable": "Der Anbieter ist nicht erreichbar",
+	"request_spend_not_recorded": "uprox konnte die Ausgaben nicht erfassen",
+	"request_spend_not_recorded_hint": "Anfragen mit Budget warten, bis die Datenbank wieder Schreibzugriffe annimmt.",
+	"request_failed_with": "Die Anfrage ist mit {code} fehlgeschlagen",
+	"request_failed_inside": "Die Anfrage ist in uprox fehlgeschlagen.",
+	"request_budget_used_up": "Ein Budget ist aufgebraucht",
+	"request_access_refused": "Dieser Token darf diese Anfrage nicht stellen",
+	"request_access_refused_hint": "Die Anfrage muss jede Liste passieren.",
+	"request_rate_limited": "Zu viele Anfragen pro Minute",
+	"request_rate_limited_hint": "Der Client kann nach der Zeit im Header Retry-After erneut versuchen.",
+	"request_refused_with": "uprox hat die Anfrage mit {code} abgelehnt",
+	"connect_test_not_loaded": "Das Gateway hat diese Verbindung noch nicht geladen.",
+	"connect_test_unavailable": "Nicht getestet. Das Gateway antwortet nicht: {reason}",
+	"connect_test_failed": "Der Test ist fehlgeschlagen: {message}",
+	"connect_test_works": "{label} funktioniert.",
+	"connect_test_works_models": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{label} funktioniert. {count} Modell gefunden.",
+				"countPlural=*": "{label} funktioniert. {count} Modelle gefunden."
+			}
+		}
+	],
+	"connect_test_could_not_run": "Der Test konnte nicht ausgeführt werden.",
+	"connect_testing": "Wird getestet…",
+	"connect_test_button": "{label} testen",
+	"connect_no_provider": "Noch kein Anbieter verbunden, deshalb schlagen Anfragen fehl.",
+	"connect_search_models": "Modelle suchen",
+	"connect_model_optional": "Modell (optional)",
+	"connect_claude_code_decides": "Claude Code entscheidet",
+	"connect_model": "Modell",
+	"connect_model_placeholder": "Gib einen Modellnamen ein",
+	"connect_format_label": "API-Format",
+	"connect_clear_model": "Modell entfernen",
+	"connect_keep_setting": "Damit diese Einstellung bleibt, füge beide Variablen dem Block {env} in {file} hinzu.",
+	"connect_claude_code_models": "Claude Code ist für Claude-Modelle gemacht. Andere funktionieren eventuell mit Einschränkungen.",
+	"connect_alias_option": "{name} (Alias)",
+	"connect_format_responses": "Für neuen Code empfohlen. Funktioniert mit jedem Textmodell.",
+	"connect_format_messages": "Für das Anthropic SDK und Claude Code. Funktioniert mit jedem Textmodell.",
+	"connect_format_chat": "Für Tools, die nur Chat Completions kennen.",
+	"connect_copied": "Kopiert",
+	"connect_copy_blocked": "Drück {shortcut} zum Kopieren",
+	"budget_reset_daily": "00:00 UTC",
+	"budget_reset_monthly": "{date}, 00:00 UTC",
+	"overview_setup_title": "Schick deine erste Anfrage",
+	"overview_skip": "Zur Übersicht springen",
+	"overview_forwards": "uprox leitet Anfragen mit dem Schlüssel deines Anbieters weiter.",
+	"overview_no_provider": "Noch kein Anbieter verbunden. Frag einen Inhaber oder Admin.",
+	"overview_token_note": "Deine App nutzt diesen Token statt des Schlüssels des Anbieters.",
+	"overview_ask_developer": "Bitte jemanden mit der Rolle Entwickler, einen zu erstellen.",
+	"overview_step_request": "Anfrage senden",
+	"overview_token_created": "{name} erstellt",
+	"overview_token_new_for": "Neuer Token für {name}",
+	"overview_token_created_title": "Token erstellt",
+	"overview_first_arrived": "Deine erste Anfrage ist angekommen.",
+	"overview_go_to": "Zur Übersicht",
+	"overview_lost_token": "Token verloren? Erneuere ihn, um einen neuen zu bekommen.",
+	"overview_rotate": "{name} erneuern",
+	"overview_field_name": "Name",
+	"overview_token_name_placeholder": "z. B. support-bot",
+	"overview_name_required": "Gib einen Namen ein",
+	"overview_project_required": "Wähle ein Projekt",
+	"overview_create_token": "Token erstellen",
+	"overview_range_label": "Zeitraum",
+	"overview_range_7_days": "7 Tage",
+	"overview_range_30_days": "30 Tage",
+	"overview_range_90_days": "90 Tage",
+	"overview_panel_figures": "die Kennzahlen",
+	"overview_panel_latest": "die neuesten Anfragen",
+	"overview_panel_failed": "Konnte {name} nicht laden.",
+	"overview_latest_title": "Neueste Anfragen",
+	"overview_all_requests": "Alle Anfragen",
+	"overview_latest_failed": "Die Anfragen für diese Auswahl konnten nicht geladen werden.",
+	"overview_latest_none": "Keine der neuesten Anfragen passt zu dieser Auswahl.",
+	"overview_no_tokens_used": "Keine Tokens genutzt",
+	"overview_tokens_used": "{shown} Tokens",
+	"overview_to": "an",
+	"overview_attention_label": "Braucht Aufmerksamkeit",
+	"overview_attention_failed": "Was Aufmerksamkeit braucht, konnte nicht geladen werden.",
+	"overview_more": "{count} weitere",
+	"overview_step_done": "Fertig",
+	"overview_split_model": "Modell",
+	"overview_split_project": "Projekt",
+	"overview_split_token": "Token",
+	"overview_list_models": "Modelle",
+	"overview_list_projects": "Projekte",
+	"overview_list_tokens": "Tokens",
+	"overview_split_by": "Aufteilen nach",
+	"overview_showing_only": "Zeige nur",
+	"overview_show_everything": "Alles zeigen",
+	"overview_spent": "{amount} ausgegeben",
+	"overview_requests_note": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} Anfrage",
+				"countPlural=*": "{shown} Anfragen"
+			}
+		}
+	],
+	"overview_period_last": "Letzte {range}",
+	"overview_compared_with": "verglichen mit dem Zeitraum davor ({range})",
+	"overview_including_refused": "einschließlich abgelehnter Anfragen",
+	"overview_no_requests_period": "Keine Anfragen im Zeitraum der letzten {range}.",
+	"overview_metric_spend": "Ausgaben",
+	"overview_metric_requests": "Anfragen",
+	"overview_metric_failed": "Fehlgeschlagen",
+	"overview_chart_label": "{metric} im Zeitverlauf. Mit den Pfeiltasten links und rechts liest du jeden Wert ab.",
+	"overview_figure_sr": "{metric} {value}",
+	"overview_legend": "Legende",
+	"overview_spend_in_month": "Ausgaben im {month}",
+	"overview_month_budget": "Budget für {month}",
+	"overview_budget_progress_left": "{spent} von {budget}, {left} übrig",
+	"overview_budget_progress_none": "{spent} von {budget}, nichts übrig",
+	"overview_budget_over_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Die Organisation hat ihr Tagesbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt.",
+				"window=*": "Die Organisation hat ihr Monatsbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt."
+			}
+		}
+	],
+	"overview_budget_over_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Team {name} hat sein Tagesbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt.",
+				"window=*": "Team {name} hat sein Monatsbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt."
+			}
+		}
+	],
+	"overview_budget_over_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Die Gruppe {name} hat ihr Tagesbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt.",
+				"window=*": "Die Gruppe {name} hat ihr Monatsbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt."
+			}
+		}
+	],
+	"overview_budget_over_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Das Projekt {name} hat sein Tagesbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt.",
+				"window=*": "Das Projekt {name} hat sein Monatsbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt."
+			}
+		}
+	],
+	"overview_budget_over_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Der Token {name} hat sein Tagesbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt.",
+				"window=*": "Der Token {name} hat sein Monatsbudget aufgebraucht: {spent} von {budget}. Anfragen werden bis {reset} abgelehnt."
+			}
+		}
+	],
+	"overview_budget_warn_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Die Organisation hat {percent} % ihres Tagesbudgets verbraucht.",
+				"window=*": "Die Organisation hat {percent} % ihres Monatsbudgets verbraucht."
+			}
+		}
+	],
+	"overview_budget_warn_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Team {name} hat {percent} % seines Tagesbudgets verbraucht.",
+				"window=*": "Team {name} hat {percent} % seines Monatsbudgets verbraucht."
+			}
+		}
+	],
+	"overview_budget_warn_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Die Gruppe {name} hat {percent} % ihres Tagesbudgets verbraucht.",
+				"window=*": "Die Gruppe {name} hat {percent} % ihres Monatsbudgets verbraucht."
+			}
+		}
+	],
+	"overview_budget_warn_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Das Projekt {name} hat {percent} % seines Tagesbudgets verbraucht.",
+				"window=*": "Das Projekt {name} hat {percent} % seines Monatsbudgets verbraucht."
+			}
+		}
+	],
+	"overview_budget_warn_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Der Token {name} hat {percent} % seines Tagesbudgets verbraucht.",
+				"window=*": "Der Token {name} hat {percent} % seines Monatsbudgets verbraucht."
+			}
+		}
+	],
+	"overview_link_view": "Ansehen",
+	"overview_link_view_requests": "Anfragen ansehen",
+	"overview_link_view_token": "Token ansehen",
+	"overview_link_set_prices": "Preise festlegen",
+	"overview_failures": "{bad} von {requests} Anfragen sind in der letzten Stunde fehlgeschlagen oder abgelehnt worden.",
+	"overview_expiry_soon": "Der Token {name} läuft innerhalb eines Tages ab.",
+	"overview_expiry_tomorrow": "Der Token {name} läuft in 1 Tag ab.",
+	"overview_expiry_days": "Der Token {name} läuft in {days} Tagen ab.",
+	"overview_unpriced": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} Anfrage hat keinen Preis und zählt deshalb nicht zu den Budgets.",
+				"countPlural=*": "{shown} Anfragen haben keinen Preis und zählen deshalb nicht zu den Budgets."
+			}
+		}
+	],
+	"overview_connected": "{first} verbunden",
+	"overview_connected_more": "{first} und {count} weitere verbunden",
+	"overview_connected_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} verbunden, {shown} Modell",
+				"modelsPlural=*": "{first} verbunden, {shown} Modelle"
+			}
+		}
+	],
+	"overview_connected_more_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} und {count} weitere verbunden, {shown} Modell",
+				"modelsPlural=*": "{first} und {count} weitere verbunden, {shown} Modelle"
+			}
+		}
+	],
+	"request_label_responses": "Responses-Anfrage",
+	"request_label_token_count": "Token-Zählung",
+	"request_label_messages": "Messages-Anfrage",
+	"request_label_chat": "Chat-Anfrage",
+	"request_label_gemini": "Gemini-Anfrage",
+	"request_label_generation": "Generierungsanfrage",
+	"request_label_embeddings": "Embeddings-Anfrage",
+	"request_label_image": "Bildanfrage",
+	"request_label_transcription": "Transkriptionsanfrage",
+	"request_label_files": "Datei-Anfrage",
+	"request_label_realtime": "Realtime-Sitzung",
+	"request_label_models": "Modellliste-Anfrage",
+	"requests_details_sr": "Details einer Anfrage"
+}

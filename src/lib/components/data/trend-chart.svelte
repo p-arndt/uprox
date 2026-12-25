@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	// One measure over time. For several series, use the charts of the usage page.
 	let {
 		label,
@@ -39,14 +40,14 @@
 			{#if shown}
 				{shown.label} <span class="ml-1 font-medium text-foreground">{format(shown.value)}</span>
 			{:else}
-				Peak {format(peak)}
+				{m.trend_chart_peak({ value: format(peak) })}
 			{/if}
 		</span>
 	</figcaption>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
 		role="group"
-		aria-label="{label}. Use the arrow keys to read each value."
+		aria-label={m.trend_chart_read_keys({ label })}
 		tabindex="0"
 		class="flex h-36 items-stretch rounded-sm border-b"
 		{onkeydown}

@@ -1,4 +1,5 @@
 /** Token rows and the decisions the token pages make about them. */
+import { m } from '#lib/paraglide/messages.js';
 import { endpointBadges } from '#lib/scopes.ts';
 import type { TokenView } from '#lib/server/tokens.ts';
 
@@ -20,13 +21,13 @@ export function usedWithinDay(t: Pick<TokenRow, 'lastUsedAt'>, now = Date.now())
 export const endpointsText = (endpoints: readonly string[]): string =>
 	endpointBadges(endpoints).join(', ');
 
-export const REVOKE_CONSEQUENCE =
-	"Apps that use this token get a 401 within 30 seconds. This can't be undone. Its requests stay in the log.";
+export const revokeConsequence = (): string => m.tokens_revoke_consequence();
 
 const MAX_NAMES = 10;
 
 /** The names in a bulk confirmation, cut so the dialog stays readable. */
 export function nameList(names: readonly string[]): string {
 	const more = names.length - MAX_NAMES;
-	return names.slice(0, MAX_NAMES).join(', ') + (more > 0 ? ` and ${more} more` : '');
+	const shown = names.slice(0, MAX_NAMES).join(', ');
+	return more > 0 ? m.tokens_names_and_more({ names: shown, count: more }) : shown;
 }

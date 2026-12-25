@@ -8,7 +8,9 @@
 	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
 	import PasswordField from '#lib/features/auth/components/password-field.svelte';
 	import { accountErrors, MIN_PASSWORD_LENGTH } from '#lib/features/auth/account-form.ts';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data, form } = $props();
 
@@ -18,16 +20,17 @@
 	const validate = () => accountErrors({ password });
 </script>
 
-<svelte:head><title>Set a new password · uprox</title></svelte:head>
+<svelte:head><title>{m.auth_reset_document_title()}</title></svelte:head>
 
 {#if form && 'saved' in form}
-	<AuthShell title="Password saved" description="Sign in with your new password.">
-		<div><Button href={resolve('/login')}>Go to sign in</Button></div>
+	<AuthShell title={m.auth_reset_saved_title()} description={m.auth_reset_saved_description()}>
+		<div><Button href={resolve('/login')}>{m.auth_go_to_sign_in()}</Button></div>
 	</AuthShell>
 {:else if data.email}
-	<AuthShell title="Set a new password">
+	<AuthShell title={m.auth_reset_title()}>
 		{#snippet description()}
-			For <span class="break-all">{data.email}</span>.
+			{@const [before, after] = aroundSlot(m.auth_reset_for({ email: SLOT }))}
+			{before}<span class="break-all">{data.email}</span>{after}
 		{/snippet}
 		<form
 			method="post"
@@ -39,24 +42,26 @@
 			<PasswordField
 				bind:value={password}
 				autocomplete="new-password"
-				hint="At least {MIN_PASSWORD_LENGTH} characters"
+				hint={m.auth_password_hint({ count: MIN_PASSWORD_LENGTH })}
 				error={submission.errors.password}
 				onblur={() => password && submission.set('password', accountErrors({ password }).password)}
 			/>
 			<FormError message={submission.message} />
 			<div class="grid">
-				<SubmitButton pending={submission.pending}>Save password</SubmitButton>
+				<SubmitButton pending={submission.pending}>{m.auth_reset_save()}</SubmitButton>
 			</div>
 		</form>
 	</AuthShell>
 {:else}
 	<AuthShell
-		title="This link can't be used"
-		description="It has expired or was already used. Ask for a new one."
+		title={m.auth_reset_unusable_title()}
+		description={m.auth_reset_unusable_description()}
 		still
 	>
 		<div>
-			<Button href={resolve('/login')} variant="outline" class="border-edge">Go to sign in</Button>
+			<Button href={resolve('/login')} variant="outline" class="border-edge">
+				{m.auth_go_to_sign_in()}
+			</Button>
 		</div>
 	</AuthShell>
 {/if}

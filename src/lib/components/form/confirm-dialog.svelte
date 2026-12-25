@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
@@ -72,9 +73,9 @@
 					// The dialog stays open on failure, next to the reason.
 					if (result.type === 'failure') {
 						const message = result.data?.message;
-						error = typeof message === 'string' ? message : 'That did not work. Try again.';
+						error = typeof message === 'string' ? message : m.components_did_not_work();
 					} else if (result.type === 'error') {
-						error = 'The server did not answer. Try again.';
+						error = m.components_server_no_answer();
 					} else {
 						await update({ navigate: false });
 						open = false;
@@ -86,7 +87,7 @@
 		>
 			{@render fields?.()}
 			{#if confirmName}
-				<FormField label="Type {confirmName} to confirm">
+				<FormField label={m.confirm_dialog_type_to_confirm({ name: confirmName })}>
 					{#snippet children(control)}
 						<Input
 							{...control}
@@ -101,7 +102,7 @@
 			{/if}
 			<FormError message={error} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+				<AlertDialog.Cancel type="button">{m.components_cancel()}</AlertDialog.Cancel>
 				<SubmitButton {pending} {danger} disabled={!ready}>{actionLabel}</SubmitButton>
 			</div>
 		</form>

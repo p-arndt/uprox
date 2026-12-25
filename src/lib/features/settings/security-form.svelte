@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { SettingsSwitches } from '#lib/server/settings.ts';
 	import SettingsForm from './settings-form.svelte';
 	import SwitchRow from './switch-row.svelte';
@@ -21,8 +22,8 @@
 <SettingsForm action="?/security" values={{ recopyable, ssoSignup }}>
 	<SwitchRow
 		name="tokensRecopyableDefault"
-		label="New tokens can be shown again"
-		hint="Stores an encrypted copy. Existing tokens don't change."
+		label={m.settings_recopy_label()}
+		hint={m.settings_recopy_hint()}
 		bind:checked={recopyable}
 	/>
 	{#if ssoName}
@@ -30,8 +31,8 @@
 		<input type="hidden" name="hasSsoSignup" value="true" />
 		<SwitchRow
 			name="ssoSignupEnabled"
-			label="Anyone who signs in with {ssoName} gets an account"
-			hint="Off: only invited people. New accounts start without a role."
+			label={m.settings_sso_label({ name: ssoName ?? '' })}
+			hint={m.settings_sso_hint()}
 			bind:checked={ssoSignup}
 		/>
 	{/if}

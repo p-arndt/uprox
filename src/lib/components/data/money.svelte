@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatUsd, formatUsdCompact, formatUsdRate } from '#lib/format.ts';
 
 	let {
@@ -28,7 +29,7 @@
 
 {#if text === null}
 	<span class="text-muted-foreground">
-		<span aria-hidden="true">—</span><span class="sr-only">Not available</span>
+		<span aria-hidden="true">—</span><span class="sr-only">{m.components_not_available()}</span>
 	</span>
 {:else}
 	<span class="tabular-nums" title={format === 'compact' ? formatUsd(amount) : undefined}>

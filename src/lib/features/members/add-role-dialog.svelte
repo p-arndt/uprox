@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -53,7 +54,7 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title="Add a role for {member.name}">
+<EntityDialog {open} onClose={close} title={m.people_add_role_title({ name: member.name })}>
 	<form
 		method="post"
 		action="/app/members?/setBinding"
@@ -64,7 +65,7 @@
 		<PlaceField
 			bind:value={() => place?.value ?? '', (value) => (chosenPlace = value)}
 			{places}
-			hint={replaced ? `Replaces ${replaced.roleName} there.` : undefined}
+			hint={replaced ? m.people_replaces_role({ role: replaced.roleName }) : undefined}
 			error={submission.errors.scope}
 		/>
 		<div>
@@ -79,8 +80,8 @@
 		</div>
 		<FormError message={submission.message} />
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" onclick={close}>Cancel</Button>
-			<SubmitButton pending={submission.pending}>Add role</SubmitButton>
+			<Button variant="outline" onclick={close}>{m.people_cancel()}</Button>
+			<SubmitButton pending={submission.pending}>{m.people_add_role()}</SubmitButton>
 		</div>
 	</form>
 </EntityDialog>

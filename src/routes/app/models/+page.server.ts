@@ -17,10 +17,11 @@ import {
 	listEffectiveModelPrices
 } from '#lib/server/pricing.ts';
 import { PROVIDERS } from '#lib/server/providers.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);
-	if (!access.hasAccess) error(403, 'You do not have permission to do this');
+	if (!access.hasAccess) error(403, m.connections_no_permission());
 	const canConnect = access.can('connections.write');
 	const [prices, connections, aliases, models, unpriced] = await Promise.all([
 		listEffectiveModelPrices(),
@@ -71,8 +72,11 @@ export const actions: Actions = {
 		const actor = requireActor(event);
 		const data = await event.request.formData();
 		try {
-			const removed = await deleteOrgModelPrice(requireId(data.get('id'), 'Price'), actor);
-			if (!removed) throw new InputError('This price was already reset', 404);
+			const removed = await deleteOrgModelPrice(
+				requireId(data.get('id'), m.models_price_not_found()),
+				actor
+			);
+			if (!removed) throw new InputError(m.models_price_already_reset(), 404);
 		} catch (err) {
 			return actionFailure(err);
 		}
@@ -82,11 +86,11 @@ export const actions: Actions = {
 	updatePrices: async (event) => {
 		const actor = requireActor(event);
 		actor.access.require('prices.write');
-		if (!priceSyncEnabled()) return fail(400, { message: 'The price sync is switched off' });
+		if (!priceSyncEnabled()) return fail(400, { message: m.models_sync_off() });
 		const count = await syncDefaultModelPrices();
 		if (count === null) {
 			return fail(502, {
-				message: 'The price list could not be loaded. The current prices stay.'
+				message: m.models_sync_failed()
 			});
 		}
 		await writeAudit(db, actor, {

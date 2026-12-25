@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { OTHERS_COLOR, seriesColours } from '#lib/features/usage/colors.ts';
 	import { valueLabel, type UsageDimension } from '#lib/features/usage/group.ts';
 	import { metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
@@ -38,7 +39,7 @@
 </script>
 
 <div class="mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5">
-	<ul class="-ml-2 flex flex-wrap gap-x-1 gap-y-0.5" aria-label="Series in the chart">
+	<ul class="-ml-2 flex flex-wrap gap-x-1 gap-y-0.5" aria-label={m.usage_series_in_chart()}>
 		{#each series as s (s.key)}
 			{const off = $derived(hidden.includes(s.key))}
 			{const color = $derived(colours.get(s.key) ?? OTHERS_COLOR)}
@@ -72,6 +73,6 @@
 		{/each}
 	</ul>
 	{#if hidden.length}
-		<Button variant="ghost" size="sm" onclick={() => (hidden = [])}>Show all</Button>
+		<Button variant="ghost" size="sm" onclick={() => (hidden = [])}>{m.usage_show_all()}</Button>
 	{/if}
 </div>

@@ -5,6 +5,7 @@
 
 import type { Component } from 'svelte';
 import type { ResolvedPathname } from '$app/types';
+import { m } from '#lib/paraglide/messages.js';
 import type { Permission } from '#lib/permissions.ts';
 import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import Boxes from '@lucide/svelte/icons/boxes';
@@ -49,93 +50,95 @@ function action(label: string, href: string, anyOf: Permission[]): NavItem {
 	return { href: href as ResolvedPathname, label, icon: Plus, anyOf, paletteOnly: true };
 }
 
-export const NAV_SECTIONS: NavSection[] = [
+const navSections = (): NavSection[] => [
 	{
-		label: 'Traffic',
+		label: m.nav_traffic(),
 		items: [
 			{
 				href: '/app',
-				label: 'Overview',
+				label: m.nav_overview(),
 				icon: LayoutDashboard,
 				exact: true,
 				anyOf: ['usage.read']
 			},
 			{
 				href: '/app/requests' as ResolvedPathname,
-				label: 'Requests',
+				label: m.nav_requests(),
 				icon: ArrowLeftRight,
 				anyOf: ['requests.read']
 			},
-			{ href: '/app/usage', label: 'Usage', icon: ChartColumn, anyOf: ['usage.read'] }
+			{ href: '/app/usage', label: m.nav_usage(), icon: ChartColumn, anyOf: ['usage.read'] }
 		]
 	},
 	{
-		label: 'Access',
+		label: m.nav_access(),
 		items: [
 			{
 				href: '/app/projects' as ResolvedPathname,
-				label: 'Projects',
+				label: m.nav_projects(),
 				icon: Folder,
 				anyOf: ['tokens.read']
 			},
-			{ href: '/app/tokens', label: 'Tokens', icon: KeyRound, anyOf: ['tokens.read'] },
-			action('New project', '/app/projects?new=1', ['projects.write']),
-			action('New token', '/app/tokens?new=1', ['tokens.write.own', 'tokens.write.any'])
+			{ href: '/app/tokens', label: m.nav_tokens(), icon: KeyRound, anyOf: ['tokens.read'] },
+			action(m.nav_new_project(), '/app/projects?new=1', ['projects.write']),
+			action(m.nav_new_token(), '/app/tokens?new=1', ['tokens.write.own', 'tokens.write.any'])
 		]
 	},
 	{
-		label: 'Upstream',
+		label: m.nav_upstream(),
 		items: [
-			{ href: '/app/models' as ResolvedPathname, label: 'Models', icon: Boxes },
+			{ href: '/app/models' as ResolvedPathname, label: m.nav_models(), icon: Boxes },
 			{
 				href: '/app/connections' as ResolvedPathname,
-				label: 'Connections',
+				label: m.nav_connections(),
 				icon: Plug,
 				anyOf: ['connections.write']
 			},
-			action('Connect a provider', '/app/connections?new=1', ['connections.write'])
+			action(m.nav_connect_provider(), '/app/connections?new=1', ['connections.write'])
 		]
 	},
 	{
-		label: 'Organization',
+		label: m.nav_organization(),
 		items: [
 			{
 				href: '/app/teams' as ResolvedPathname,
-				label: 'Teams',
+				label: m.nav_teams(),
 				icon: Network,
 				teams: true
 			},
-			{ href: '/app/members', label: 'Members', icon: Users, anyOf: ['members.write'] },
+			{ href: '/app/members', label: m.nav_members(), icon: Users, anyOf: ['members.write'] },
 			{
 				href: '/app/settings',
-				label: 'Settings',
+				label: m.nav_settings(),
 				icon: Settings,
 				anyOf: ['settings.write', 'limits.write']
 			},
 			{
 				href: '/app/settings/audit' as ResolvedPathname,
-				label: 'Audit log',
+				label: m.nav_audit_log(),
 				icon: ScrollText,
 				anyOf: ['members.write'],
 				paletteOnly: true
 			},
-			action('Invite member', '/app/members?new=1', ['members.write'])
+			action(m.nav_invite_member(), '/app/members?new=1', ['members.write'])
 		]
 	}
 ];
 
-export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
+export const navItems = (): NavItem[] => navSections().flatMap((s) => s.items);
 
 /** The sections this user gets, without empty ones. */
 export function visibleSections(access: NavAccess): NavSection[] {
 	const held = new Set(access.permissions.map((p) => p.permission));
-	return NAV_SECTIONS.map((section) => ({
-		...section,
-		items: section.items.filter(
-			(item) =>
-				(!item.teams || access.showTeams) && (!item.anyOf || item.anyOf.some((p) => held.has(p)))
-		)
-	})).filter((section) => section.items.length > 0);
+	return navSections()
+		.map((section) => ({
+			...section,
+			items: section.items.filter(
+				(item) =>
+					(!item.teams || access.showTeams) && (!item.anyOf || item.anyOf.some((p) => held.has(p)))
+			)
+		}))
+		.filter((section) => section.items.length > 0);
 }
 
 /** Whether a nav item is the current page or, unless it is exact, one below it. */

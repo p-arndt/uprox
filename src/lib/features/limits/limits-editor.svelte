@@ -11,6 +11,7 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatCount, formatUsd } from '#lib/format.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { can } from '#lib/permissions.ts';
 	import type { LimitLevel } from '#lib/server/gateway-client.ts';
 	import type { Limits } from '#lib/server/limits.ts';
@@ -133,35 +134,53 @@
 
 	const rules: Record<LimitKey, string> = $derived({
 		dailyBudgetUsd:
-			level === 'organization'
-				? 'Resets at 00:00 UTC.'
-				: 'Every level has its own budget. A request must fit all of them. Resets at 00:00 UTC.',
-		monthlyBudgetUsd: 'Resets on the 1st, 00:00 UTC.',
-		requestsPerMinute: 'Counted per token. The lowest value wins.',
-		allowedModels:
-			'A request must pass the list of every level. End a name with * to match a prefix, such as gpt-*.' +
-			(aliases.length ? ' An alias passes if its own name or its target is allowed.' : ''),
-		allowedConnections: 'A request must pass the list of every level.',
-		cacheTtlSeconds: 'Repeats an identical answer for free. The nearest level wins.'
+			level === 'organization' ? m.limits_rule_daily_organization() : m.limits_rule_daily(),
+		monthlyBudgetUsd: m.limits_rule_monthly(),
+		requestsPerMinute: m.limits_rule_requests_per_minute(),
+		allowedModels: aliases.length ? m.limits_rule_models_aliases() : m.limits_rule_models(),
+		allowedConnections: m.limits_rule_connections(),
+		cacheTtlSeconds: m.limits_rule_cache()
 	});
 	const titleOf = (key: LimitKey, label: string) =>
-		key === 'requestsPerMinute' && level !== 'token' ? 'Requests per minute, per token' : label;
+		key === 'requestsPerMinute' && level !== 'token'
+			? m.limits_field_requests_per_minute_per_token()
+			: label;
 
-	const EMPTY = 'Nothing is allowed. Every request is refused.';
+	const EMPTY = () => m.limits_empty_warning();
+
+	function scopeName(): string {
+		switch (level) {
+			case 'organization':
+				return m.limits_scope_organization();
+			case 'team':
+				return m.limits_scope_team();
+			case 'project':
+				return m.limits_scope_project();
+			default:
+				return m.limits_scope_token();
+		}
+	}
+
+	function emptyListsMessage(): string {
+		const lists = emptyLists(draft);
+		if (lists.length === 2) return m.limits_empty_both();
+		return lists[0] === 'allowedModels' ? m.limits_empty_models() : m.limits_empty_connections();
+	}
+
 	const LIST_MODES = [
-		{ value: 'all', label: 'No restriction here' },
-		{ value: 'selected', label: 'Only these' }
+		{ value: 'all', label: m.limits_mode_all() },
+		{ value: 'selected', label: m.limits_mode_selected() }
 	];
 	const CACHE_MODES = [
-		{ value: 'unset', label: 'Not set here' },
-		{ value: 'off', label: 'Off' },
-		{ value: 'on', label: 'Keep answers for' }
+		{ value: 'unset', label: m.limits_mode_cache_unset() },
+		{ value: 'off', label: m.limits_off() },
+		{ value: 'on', label: m.limits_mode_cache_on() }
 	];
 
 	function stateOf(key: LimitKey): string {
-		if (dirty && !embedded && fieldChanged(draft, saved, key)) return 'Changed, not saved.';
+		if (dirty && !embedded && fieldChanged(draft, saved, key)) return m.limits_state_changed();
 		const isSet = embedded ? fieldChanged(draft, draftOf(NOTHING_SET), key) : limits[key] !== null;
-		return isSet ? 'Set here.' : 'Not set here.';
+		return isSet ? m.limits_state_set() : m.limits_state_not_set();
 	}
 
 	/** Whether the values may be sent; shows and focuses the first problem otherwise. */
@@ -208,17 +227,14 @@
 			const { message, field } = (result.data ?? {}) as { message?: string; field?: string };
 			failure = {
 				field,
-				message: message ?? 'The limits were not saved. Try again.',
+				message: message ?? m.limits_err_not_saved(),
 				draft: JSON.stringify(draft)
 			};
 			await tick();
 			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 		} else if (result.type === 'error') {
 			failure = {
-				message:
-					result.status === 403
-						? 'You no longer have the right to change these limits.'
-						: 'The server did not answer. Nothing was saved. Try again.',
+				message: result.status === 403 ? m.limits_err_forbidden() : m.limits_err_server(),
 				draft: JSON.stringify(draft)
 			};
 		} else {
@@ -231,13 +247,13 @@
 	{const above = $derived(parentLines(parents, key, connections, showTeams))}
 	{#if used !== undefined && cap}
 		<div class="max-w-sm">
-			<UsageBar label={titleOf(key, 'Budget')} {used} limit={cap} compact />
+			<UsageBar label={titleOf(key, m.limits_budget_label())} {used} limit={cap} compact />
 		</div>
 	{/if}
 	<div class="text-muted-foreground">
 		<p>
 			{#if readonly || key !== 'cacheTtlSeconds' || draft.cacheMode !== 'unset'}{stateOf(key)}{/if}
-			{#if level !== 'organization' && above.length === 0}No limit is set above.{/if}
+			{#if level !== 'organization' && above.length === 0}{m.limits_no_limit_above()}{/if}
 		</p>
 		{#each above as line (line.key)}
 			<p class="break-words">
@@ -257,11 +273,13 @@
 	</div>
 {/snippet}
 
-{#snippet budget(key: 'dailyBudgetUsd' | 'monthlyBudgetUsd', label: string, used?: number)}
+{#snippet budget(key: 'dailyBudgetUsd' | 'monthlyBudgetUsd', used?: number)}
 	<NumberField
 		id={idOf(key)}
 		name={key}
-		{label}
+		clearLabel={key === 'dailyBudgetUsd'
+			? m.limits_clear_daily_budget()
+			: m.limits_clear_monthly_budget()}
 		bind:value={draft[key]}
 		prefix="$"
 		decimal
@@ -272,10 +290,10 @@
 	{#if used !== undefined && !errorOf(key) && alreadySpent(draft[key], used)}
 		{#if fieldChanged(draft, saved, key)}
 			<p class="text-attention-ink">
-				{formatUsd(used)} is already used, so requests are refused right after saving.
+				{m.limits_already_used_after_save({ amount: formatUsd(used) })}
 			</p>
 		{:else}
-			<p class="text-alarm">This budget is used up, so requests are refused.</p>
+			<p class="text-alarm">{m.limits_already_used()}</p>
 		{/if}
 	{/if}
 {/snippet}
@@ -302,7 +320,7 @@
 			{aliases}
 			invalid={errorOf('allowedModels') !== undefined}
 		/>
-		{#if draft.allowedModels.length === 0}<p class="text-alarm">{EMPTY}</p>{/if}
+		{#if draft.allowedModels.length === 0}<p class="text-alarm">{EMPTY()}</p>{/if}
 	{/if}
 	{#if errorOf('allowedModels')}<p class="text-alarm">{errorOf('allowedModels')}</p>{/if}
 {/snippet}
@@ -328,7 +346,7 @@
 			{connections}
 			labelledby="{id}-label"
 		/>
-		{#if draft.allowedConnections.length === 0}<p class="text-alarm">{EMPTY}</p>{/if}
+		{#if draft.allowedConnections.length === 0}<p class="text-alarm">{EMPTY()}</p>{/if}
 	{/if}
 	{#if errorOf('allowedConnections')}
 		<p class="text-alarm">{errorOf('allowedConnections')}</p>
@@ -345,12 +363,11 @@
 		describedby="{id}-rule"
 	/>
 	{#if draft.cacheMode === 'on'}
-		<label for={id} class="sr-only">Seconds to keep an answer</label>
+		<label for={id} class="sr-only">{m.limits_seconds_to_keep()}</label>
 		<NumberField
 			{id}
-			label="Seconds"
 			bind:value={draft.cacheTtlSeconds}
-			suffix="seconds"
+			suffix={m.limits_unit_seconds()}
 			clearable={false}
 			error={errorOf('cacheTtlSeconds')}
 			onblur={() => (touched.cacheTtlSeconds = true)}
@@ -358,16 +375,16 @@
 	{/if}
 {/snippet}
 
-{#snippet control(key: LimitKey, label: string)}
+{#snippet control(key: LimitKey)}
 	{#if key === 'dailyBudgetUsd'}
-		{@render budget(key, label, spent?.daily)}
+		{@render budget(key, spent?.daily)}
 	{:else if key === 'monthlyBudgetUsd'}
-		{@render budget(key, label, spent?.monthly)}
+		{@render budget(key, spent?.monthly)}
 	{:else if key === 'requestsPerMinute'}
 		<NumberField
 			id={idOf(key)}
 			name={key}
-			{label}
+			clearLabel={m.limits_clear_requests_per_minute()}
 			bind:value={draft.requestsPerMinute}
 			error={errorOf(key)}
 			describedby="{idOf(key)}-rule"
@@ -384,8 +401,8 @@
 
 {#snippet storedValue(key: LimitKey)}
 	{const text = $derived(limitText(limits, key, connections))}
-	{#if text === 'nothing'}
-		<p class="text-alarm">{EMPTY}</p>
+	{#if Array.isArray(limits[key]) && limits[key].length === 0}
+		<p class="text-alarm">{EMPTY()}</p>
 	{:else if text}
 		<p class="font-medium break-words first-letter:uppercase">{text}</p>
 	{/if}
@@ -406,25 +423,22 @@
 			)}
 			<LimitRow
 				id={idOf(key)}
-				title={titleOf(key, label)}
+				title={titleOf(key, label())}
 				rule={rules[key]}
 				{readonly}
 				single={!readonly &&
 					(key === 'dailyBudgetUsd' || key === 'monthlyBudgetUsd' || key === 'requestsPerMinute')}
 			>
-				{#if readonly}{@render storedValue(key)}{:else}{@render control(key, label)}{/if}
+				{#if readonly}{@render storedValue(key)}{:else}{@render control(key)}{/if}
 				{@render context(key, used, cap)}
 				{#if key === 'monthlyBudgetUsd'}
 					<p class="text-muted-foreground">
-						Only requests with a known price count.
+						{m.limits_only_priced()}
 						{#if unpriced > 0}
-							{formatCount(unpriced)}
-							{unpriced === 1
-								? 'request this month has no price and is not counted.'
-								: 'requests this month have no price and are not counted.'}
+							{m.limits_unpriced({ count: unpriced, shown: formatCount(unpriced) })}
 							{#if maySetPrices}
 								<a href={resolve('/app/models')} class="text-primary underline underline-offset-2">
-									Set prices
+									{m.limits_set_prices()}
 								</a>
 							{/if}
 						{/if}
@@ -463,14 +477,14 @@
 			<div
 				class="sticky bottom-0 z-20 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-background py-3"
 			>
-				<p class="mr-auto font-medium" role="status">Unsaved changes</p>
-				<Button variant="ghost" onclick={discard}>Discard</Button>
-				<SubmitButton {pending}>Save limits</SubmitButton>
+				<p class="mr-auto font-medium" role="status">{m.limits_unsaved()}</p>
+				<Button variant="ghost" onclick={discard}>{m.limits_discard()}</Button>
+				<SubmitButton {pending}>{m.limits_save()}</SubmitButton>
 				{#if formMessage}<div class="basis-full"><FormError message={formMessage} /></div>{/if}
 			</div>
 		{:else if justSaved}
 			<p class="mt-2 border-t py-4 text-muted-foreground" role="status">
-				Limits saved. The gateway applies them within 30 seconds.
+				{m.limits_saved()}
 			</p>
 		{/if}
 	</form>
@@ -486,18 +500,15 @@
 		>
 			<AlertDialog.Header class="place-items-start text-left">
 				<AlertDialog.Title class="text-base font-semibold">
-					Refuse all requests of {name ??
-						(level === 'organization' ? 'the whole organization' : `this ${level}`)}?
+					{m.limits_refuse_title({ name: name ?? scopeName() })}
 				</AlertDialog.Title>
 				<AlertDialog.Description class="text-sm">
-					The list of {emptyLists(draft)
-						.map((key) => (key === 'allowedModels' ? 'allowed models' : 'allowed connections'))
-						.join(' and of ')} is empty, so nothing is allowed.
+					{emptyListsMessage()}
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<div class="flex flex-wrap justify-end gap-2">
 				<AlertDialog.Cancel type="button" class="border-edge" bind:ref={cancel}>
-					Cancel
+					{m.limits_cancel()}
 				</AlertDialog.Cancel>
 				<AlertDialog.Action
 					class="bg-destructive text-destructive-foreground hover:bg-destructive/85"
@@ -507,7 +518,7 @@
 						form?.requestSubmit();
 					}}
 				>
-					Save anyway
+					{m.limits_save_anyway()}
 				</AlertDialog.Action>
 			</div>
 		</AlertDialog.Content>

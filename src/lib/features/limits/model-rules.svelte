@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Combobox from '#lib/components/form/combobox.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { modelPatternError, unknownModelPatterns } from '#lib/model-patterns.ts';
 	import X from '@lucide/svelte/icons/x';
 	import { addModels } from './limit-draft';
@@ -40,17 +41,17 @@
 		{id}
 		bind:value={() => '', (next) => (values = addModels(values, next))}
 		{options}
-		placeholder="Add a model or a pattern"
-		searchLabel="Model name, or a pattern such as gpt-*"
+		placeholder={m.limits_model_placeholder()}
+		searchLabel={m.limits_model_search_label()}
 		allowCustom
 		mono
-		aria-label="Add an allowed model"
+		aria-label={m.limits_add_model()}
 		aria-describedby="{id}-rule"
 		aria-invalid={invalid ? true : undefined}
 	/>
 </div>
 {#if values.length}
-	<ul class="max-w-md divide-y border-y" aria-label="Allowed models">
+	<ul class="max-w-md divide-y border-y" aria-label={m.limits_field_allowed_models()}>
 		{#each values as value (value)}
 			<li class="flex min-h-9 items-center gap-3">
 				<div class="min-w-0 flex-1 py-1.5">
@@ -59,14 +60,14 @@
 					</span>
 					{#if unknown.includes(value)}
 						<span class="block text-xs text-muted-foreground">
-							No connected model matches this name.
+							{m.limits_model_unknown()}
 						</span>
 					{/if}
 				</div>
 				<button
 					type="button"
 					class="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11"
-					aria-label="Remove {value}"
+					aria-label={m.limits_remove_model({ name: value })}
 					onclick={() => (values = values.filter((v) => v !== value))}
 				>
 					<X class="size-4" aria-hidden="true" />

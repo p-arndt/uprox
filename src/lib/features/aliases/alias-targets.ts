@@ -1,5 +1,7 @@
 /** The rules of an alias's ordered target list. */
 
+import { m } from '#lib/paraglide/messages.js';
+
 export const MAX_TARGETS = 10;
 
 export interface TargetContext {
@@ -47,9 +49,9 @@ export function targetHint(target: string, context: TargetContext): string | nul
 	const served = isServed(name, context);
 	if (served) return null;
 	if (context.aliases.includes(name)) {
-		return 'This is an alias. Targets must be real models.';
+		return m.aliases_hint_is_alias();
 	}
-	return served === false ? 'No connection serves this model.' : null;
+	return served === false ? m.aliases_hint_not_served() : null;
 }
 
 export function moved<T>(items: readonly T[], from: number, to: number): T[] {
@@ -63,7 +65,7 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
 export function targetErrors(targets: readonly string[]): (string | null)[] {
 	const names = targets.map((target) => target.trim());
 	return names.map((name, i) => {
-		if (!name) return i === 0 ? 'Choose a model' : 'Choose a model or remove this entry';
-		return names.indexOf(name) < i ? 'Already in the list' : null;
+		if (!name) return i === 0 ? m.aliases_choose_model() : m.aliases_choose_or_remove();
+		return names.indexOf(name) < i ? m.aliases_already_listed() : null;
 	});
 }

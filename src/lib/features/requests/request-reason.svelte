@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { page } from '$app/state';
 	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -41,14 +43,25 @@
 			: null
 	);
 	const time = $derived(
-		new Date(entry.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+		new Date(entry.createdAt).toLocaleString(getLocale(), {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		})
 	);
 	const utc = (date: Date) =>
-		`${new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date)}, 00:00 UTC`;
+		m.budget_reset_monthly({
+			date: new Intl.DateTimeFormat(getLocale(), {
+				month: 'short',
+				day: 'numeric',
+				timeZone: 'UTC'
+			}).format(date)
+		});
 </script>
 
 {#snippet retry()}
-	<Button variant="outline" size="sm" class="mt-3 border-edge" onclick={onretry}>Try again</Button>
+	<Button variant="outline" size="sm" class="mt-3 border-edge" onclick={onretry}>
+		{m.requests_try_again()}
+	</Button>
 {/snippet}
 
 {#if why}
@@ -56,18 +69,18 @@
 		<div>
 			<h3 id="request-reason" class="font-semibold">{why.title}</h3>
 			<p class="mt-1 break-words whitespace-pre-wrap">
-				{entry.detail || 'No reason was recorded.'}
+				{entry.detail || m.requests_no_reason()}
 			</p>
 		</div>
 		{#if why.hint}<p class="text-muted-foreground">{why.hint}</p>{/if}
 		{#if until}
-			<p class="text-muted-foreground">Raise the limit or wait until {utc(until)}.</p>
+			<p class="text-muted-foreground">{m.request_raise_limit_or_wait({ until: utc(until) })}</p>
 		{/if}
 
 		{#if why.offer === 'models'}
 			<div class="flex flex-wrap gap-2">
 				<Button href={resolve('/app/models')} variant="outline" size="sm" class="border-edge">
-					Models
+					{m.nav_models()}
 				</Button>
 				{#if mayConnect}
 					<Button
@@ -76,7 +89,7 @@
 						size="sm"
 						class="border-edge"
 					>
-						Connections
+						{m.nav_connections()}
 					</Button>
 				{/if}
 			</div>
@@ -89,31 +102,31 @@
 		{#if why.rules}
 			<div class="mt-2 grid gap-3">
 				<div>
-					<h4 class="font-medium">Rules that apply now</h4>
+					<h4 class="font-medium">{m.request_rules_now()}</h4>
 					<p class="text-xs text-muted-foreground">
-						Rules as they are now. They may have changed since {time}.
+						{m.request_rules_now_hint({ time })}
 					</p>
 				</div>
 				{#if !rules}
 					<SkeletonLines lines={4} />
 				{:else if rules.failed || !current}
 					<div role="status">
-						<p>Could not load the current rules.</p>
+						<p>{m.request_rules_failed()}</p>
 						{@render retry()}
 					</div>
 				{:else if current.result.status === 'unavailable'}
 					<div role="status">
-						<p>The gateway is not answering, so the current rules can't be shown.</p>
+						<p>{m.request_gateway_down_rules()}</p>
 						{#if mayConnect}<p class="mt-1 text-muted-foreground">{current.result.reason}.</p>{/if}
 						{@render retry()}
 					</div>
 				{:else if current.result.status === 'not_found'}
-					<p>This token is no longer active, so it has no current rules.</p>
+					<p>{m.request_token_inactive()}</p>
 				{:else if current.kind === 'budget'}
 					{#if current.result.data.length}
 						<BudgetRuleList rules={current.result.data} {showTeams} />
 					{:else}
-						<p>No budget applies to this token any more.</p>
+						<p>{m.request_no_budget_now()}</p>
 					{/if}
 				{:else}
 					<LimitsInEffect
@@ -124,10 +137,10 @@
 					/>
 					{#if current.kind === 'access' && current.endpoints}
 						<p>
-							<span class="text-muted-foreground">Endpoints of this token:</span>
+							<span class="text-muted-foreground">{m.request_endpoints_of_token()}</span>
 							{current.endpoints.length
 								? current.endpoints.map(endpointLabel).join(', ')
-								: 'All endpoints'}
+								: m.request_all_endpoints()}
 						</p>
 					{/if}
 				{/if}

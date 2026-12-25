@@ -12,6 +12,8 @@
 	} from '#lib/features/budget/budget.ts';
 	import { formatUsdFixed } from '#lib/format.ts';
 	import { levelName } from '#lib/features/limits/limit-text.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 
 	// Renders nothing while no budget is set.
 	let {
@@ -26,18 +28,23 @@
 	const SHOWN = 6;
 	const rows = $derived(budgetRows(statuses).sort((a, b) => b.fraction - a.fraction));
 	const nameOf = (row: BudgetRow) =>
-		`${levelName(row.scope, row.name, page.data.showTeams !== false)}, ${row.window}`;
+		row.window === 'daily'
+			? m.budget_row_daily({ name: levelName(row.scope, row.name, page.data.showTeams !== false) })
+			: m.budget_row_monthly({
+					name: levelName(row.scope, row.name, page.data.showTeams !== false)
+				});
+	const [resetBefore, resetAfter] = aroundSlot(m.budget_monthly_reset({ when: SLOT }));
 	let all = $state(false);
 	const id = $props.id();
 </script>
 
 {#if rows.length}
 	<section aria-labelledby={id}>
-		<h2 {id} class="text-lg font-semibold tracking-tight">Budgets</h2>
+		<h2 {id} class="text-lg font-semibold tracking-tight">{m.budget_title()}</h2>
 		<p class="mt-1 text-muted-foreground">
-			Spend in the current UTC day or month, whatever range is selected.
+			{m.budget_spend_note()}
 			{#if rows.some((row) => row.window === 'monthly')}
-				Monthly budgets reset <RelativeTime value={budgetReset('monthly')} />.
+				{resetBefore}<RelativeTime value={budgetReset('monthly')} />{resetAfter}
 			{/if}
 		</p>
 		<ul class="mt-4 grid gap-x-14 gap-y-6 lg:grid-cols-2">
@@ -56,7 +63,7 @@
 		</ul>
 		{#if rows.length > SHOWN}
 			<Button variant="ghost" size="sm" class="mt-4 -ml-3" onclick={() => (all = !all)}>
-				{all ? 'Show fewer' : `Show all ${rows.length} budgets`}
+				{all ? m.budget_show_fewer() : m.budget_show_all({ count: rows.length })}
 			</Button>
 		{/if}
 	</section>

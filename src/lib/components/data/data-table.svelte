@@ -1,7 +1,9 @@
 <script lang="ts" generics="T">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import SortableHeader from '#lib/components/form/sortable-header.svelte';
+	import { inSentence } from '#lib/i18n.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -75,11 +77,11 @@
 		{#if sortable.length && sort}
 			<div class="hidden items-end gap-2 border-b pb-3 rows:flex">
 				<SelectField
-					aria-label="Sort by"
+					aria-label={m.data_table_sort_by()}
 					value={sort.key}
 					options={sortable.map((c) => ({
 						value: c.key,
-						label: `Sort by ${c.label.toLowerCase()}`
+						label: m.data_table_sort_by_column({ column: inSentence(c.label) })
 					}))}
 					onValueChange={(key) => onSort?.(key)}
 					class="w-full"
@@ -88,7 +90,9 @@
 					variant="outline"
 					size="icon"
 					class="border-edge"
-					aria-label={sort.dir === 'asc' ? 'Sort descending' : 'Sort ascending'}
+					aria-label={sort.dir === 'asc'
+						? m.data_table_sort_descending()
+						: m.data_table_sort_ascending()}
 					onclick={() => onSort?.(sort.key)}
 				>
 					{#if sort.dir === 'asc'}<ArrowUp />{:else}<ArrowDown />{/if}
@@ -129,7 +133,7 @@
 							scope="col"
 							class="sticky top-(--shell-top) z-20 w-10 bg-background shadow-[inset_0_-1px_var(--rule)]"
 						>
-							<span class="sr-only">Actions</span>
+							<span class="sr-only">{m.data_table_actions()}</span>
 						</th>
 					{/if}
 				</tr>
@@ -193,6 +197,6 @@
 				{/if}
 			</tbody>
 		</table>
-		{#if loading}<p class="sr-only" role="status">Loading</p>{/if}
+		{#if loading}<p class="sr-only" role="status">{m.components_loading()}</p>{/if}
 	</div>
 {/if}

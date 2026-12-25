@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
 	import { goto, refreshAll } from '$app/navigation';
@@ -73,7 +74,7 @@
 		form.set('teamId', undefined);
 		form.set('newTeam', undefined);
 	}
-	let limits = $state('No limits of its own');
+	let limits = $state(m.tokens_no_limits());
 	let limitsOpen = $state(false);
 
 	const editor = settled(() => limitsData);
@@ -91,10 +92,10 @@
 		if (limitError) limitsOpen = true;
 	});
 
-	const nameProblem = () => (name.trim() ? undefined : 'Enter a name');
+	const nameProblem = () => (name.trim() ? undefined : m.projects_enter_name());
 	const validate = () => ({
 		name: nameProblem(),
-		teamId: !editing && !team ? 'Choose a team' : undefined
+		teamId: !editing && !team ? m.projects_choose_team() : undefined
 	});
 
 	async function onSuccess(data: Record<string, unknown>) {
@@ -106,14 +107,14 @@
 		const created = data.project as { id: string; name: string };
 		const first = !page.data.showProjects;
 		await goto(resolve('/app/projects/[id]', { id: created.id }), { refreshAll: true });
-		if (first) toast(`${created.name} created. Tokens now show their project.`);
+		if (first) toast(m.projects_created_toast({ name: created.name }));
 	}
 </script>
 
 <Dialog.Root open onOpenChange={(value) => !value && onclose()}>
 	<Dialog.Content class={FORM_DIALOG}>
 		<Dialog.Title class="pr-8 text-base leading-6 font-semibold">
-			{editing ? `Edit ${editing.name}` : 'New project'}
+			{editing ? m.projects_edit_title({ name: editing.name }) : m.projects_new_title()}
 		</Dialog.Title>
 		<form
 			method="post"
@@ -123,7 +124,7 @@
 			use:enhance={form.submit({ validate, onSuccess })}
 		>
 			{#if editing}<input type="hidden" name="id" value={editing.id} />{/if}
-			<FormField label="Name" error={form.errors.name}>
+			<FormField label={m.tokens_label_name()} error={form.errors.name}>
 				{#snippet children(control)}
 					<Input
 						{...control}
@@ -139,14 +140,17 @@
 			</FormField>
 			{#if !editing}
 				{#if page.data.showTeams}
-					<FormField label="Team" error={form.errors.teamId ?? form.errors.newTeam}>
+					<FormField
+						label={m.projects_label_team()}
+						error={form.errors.teamId ?? form.errors.newTeam}
+					>
 						{#snippet children(control)}
 							<Combobox
 								{...control}
 								bind:value={() => team, chooseTeam}
 								options={teams.map((t) => ({ value: t.id, label: t.name }))}
-								placeholder="Choose a team"
-								searchLabel={mayCreateTeam ? 'Find or create a team' : 'Find a team'}
+								placeholder={m.projects_choose_team()}
+								searchLabel={mayCreateTeam ? m.projects_find_create_team() : m.projects_find_team()}
 								create={mayCreateTeam ? 'team' : undefined}
 							/>
 						{/snippet}
@@ -157,7 +161,7 @@
 					<input type="hidden" name="teamId" value={team} />
 				{/if}
 			{/if}
-			<FormField label="Description" optional error={form.errors.description}>
+			<FormField label={m.projects_label_description()} optional error={form.errors.description}>
 				{#snippet children(control)}
 					<Textarea
 						{...control}
@@ -169,7 +173,11 @@
 				{/snippet}
 			</FormField>
 			{#if !editing && parents && editor.current}
-				<DisclosureSection title="Limits" summary={limits} bind:open={limitsOpen}>
+				<DisclosureSection
+					title={m.projects_limits_title()}
+					summary={limits}
+					bind:open={limitsOpen}
+				>
 					<LimitsEditor
 						embedded
 						level="project"
@@ -186,9 +194,9 @@
 			{/if}
 			<FormError message={form.message} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<Button variant="outline" class="border-edge" onclick={onclose}>Cancel</Button>
+				<Button variant="outline" class="border-edge" onclick={onclose}>{m.tokens_cancel()}</Button>
 				<SubmitButton pending={form.pending}>
-					{editing ? 'Save project' : 'Create project'}
+					{editing ? m.projects_save() : m.projects_create()}
 				</SubmitButton>
 			</div>
 		</form>

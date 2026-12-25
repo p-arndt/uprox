@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -17,7 +18,7 @@
 	import ExpiryField from './expiry-field.svelte';
 	import ProjectField from './project-field.svelte';
 	import SwitchRow from './switch-row.svelte';
-	import { EXPIRY_OPTIONS, formatDay, type TokenProject } from './token-form';
+	import { expiryOptions, formatDay, type TokenProject } from './token-form';
 	import type { TokenRow } from './tokens';
 
 	// Mounted per opening, so the fields start from the token as it is now.
@@ -44,12 +45,17 @@
 	let endpoints = $state([...start.endpoints]);
 	let showAgain = $state(start.recopyable);
 
-	const expiryOptions = start.expiresAt
+	const expiries = start.expiresAt
 		? [
-				{ value: 'keep', label: `Keep: ${formatDay(start.expiresAt.toISOString().slice(0, 10))}` },
-				...EXPIRY_OPTIONS
+				{
+					value: 'keep',
+					label: m.tokens_expiry_keep({
+						day: formatDay(start.expiresAt.toISOString().slice(0, 10))
+					})
+				},
+				...expiryOptions()
 			]
-		: EXPIRY_OPTIONS;
+		: expiryOptions();
 
 	// Someone who may only change their own tokens can move them where the same holds.
 	const targets = $derived(
@@ -63,11 +69,11 @@
 		})
 	);
 	const target = $derived(targets.find((p) => p.id === projectId));
-	const nameProblem = () => (name.trim() ? undefined : 'Enter a name');
+	const nameProblem = () => (name.trim() ? undefined : m.tokens_enter_name());
 
 	const validate = () => ({
 		name: nameProblem(),
-		expiresAt: expires === 'date' && !expiresOn ? 'Choose a date' : undefined,
+		expiresAt: expires === 'date' && !expiresOn ? m.tokens_choose_date() : undefined,
 		endpoints: endpointSelectionError(bundle === 'custom' ? 'selected' : 'all', endpoints)
 	});
 
@@ -77,7 +83,9 @@
 	}
 </script>
 
-<Dialog.Title class="pr-8 text-base leading-6 font-semibold">Edit {start.name}</Dialog.Title>
+<Dialog.Title class="pr-8 text-base leading-6 font-semibold">
+	{m.tokens_edit_title({ name: start.name })}
+</Dialog.Title>
 <form
 	method="post"
 	action="/app/tokens?/update"
@@ -86,7 +94,7 @@
 	use:enhance={form.submit({ validate, onSuccess })}
 >
 	<input type="hidden" name="id" value={start.id} />
-	<FormField label="Name" error={form.errors.name}>
+	<FormField label={m.tokens_label_name()} error={form.errors.name}>
 		{#snippet children(control)}
 			<Input
 				{...control}
@@ -106,7 +114,7 @@
 			showTeams={page.data.showTeams}
 			error={form.errors.projectId}
 			hint={target && projectId !== start.projectId
-				? `The limits of ${target.name} apply from now on.`
+				? m.tokens_project_change_hint({ name: target.name })
 				: undefined}
 		/>
 	{/if}
@@ -114,24 +122,22 @@
 	<ExpiryField
 		bind:value={expires}
 		bind:day={expiresOn}
-		options={expiryOptions}
+		options={expiries}
 		error={form.errors.expiresAt}
 	/>
 	<EndpointField bind:bundle bind:selected={endpoints} error={form.errors.endpoints} />
 	{#if start.recopyable}
 		<SwitchRow
 			name="showAgain"
-			label="Allow showing the token again"
-			hint={showAgain
-				? 'An encrypted copy is stored.'
-				: "Deletes the stored copy. This can't be undone."}
+			label={m.tokens_recopyable_label()}
+			hint={showAgain ? m.tokens_recopyable_kept() : m.tokens_recopyable_forget()}
 			bind:checked={showAgain}
 		/>
 		{#if !showAgain}<input type="hidden" name="forget" value="true" />{/if}
 	{/if}
 	<FormError message={form.message} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" class="border-edge" onclick={onclose}>Cancel</Button>
-		<SubmitButton pending={form.pending}>Save token</SubmitButton>
+		<Button variant="outline" class="border-edge" onclick={onclose}>{m.tokens_cancel()}</Button>
+		<SubmitButton pending={form.pending}>{m.tokens_save_button()}</SubmitButton>
 	</div>
 </form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { untrack } from 'svelte';
 	import Combobox from '#lib/components/form/combobox.svelte';
 	import FormField from '#lib/components/form/form-field.svelte';
@@ -34,35 +35,64 @@
 	} = $props();
 
 	const STATUSES = [
-		{ value: 'all', label: 'All' },
-		{ value: 'ok', label: 'OK' },
-		{ value: 'denied', label: 'Refused' },
-		{ value: 'error', label: 'Failed' }
+		{ value: 'all', label: m.requests_filter_all() },
+		{ value: 'ok', label: m.requests_filter_ok() },
+		{ value: 'denied', label: m.requests_filter_refused() },
+		{ value: 'error', label: m.requests_filter_failed() }
 	] as const;
 	const RANGES = [
-		{ value: '', label: 'Any time' },
-		{ value: '1h', label: 'Last hour' },
-		{ value: '24h', label: 'Last 24 hours' },
-		{ value: '7d', label: 'Last 7 days' },
-		{ value: '30d', label: 'Last 30 days' }
+		{ value: '', label: m.requests_range_any() },
+		{ value: '1h', label: m.requests_range_1h() },
+		{ value: '24h', label: m.requests_range_24h() },
+		{ value: '7d', label: m.requests_range_7d() },
+		{ value: '30d', label: m.requests_range_30d() }
 	];
 	const TYPING_PAUSE_MS = 300;
 
-	const entities = $derived<{ key: EntityKey; label: string; options: SelectOption[] }[]>([
-		...(showTeams ? [{ key: 'teamId', label: 'Team', options: options.teams } as const] : []),
+	const entities = $derived<
+		{ key: EntityKey; label: string; search: string; options: SelectOption[] }[]
+	>([
+		...(showTeams
+			? [
+					{
+						key: 'teamId',
+						label: m.requests_filter_team(),
+						search: m.requests_search_teams(),
+						options: options.teams
+					} as const
+				]
+			: []),
 		...(showProjects
-			? [{ key: 'projectId', label: 'Project', options: options.projects } as const]
+			? [
+					{
+						key: 'projectId',
+						label: m.requests_filter_project(),
+						search: m.requests_search_projects(),
+						options: options.projects
+					} as const
+				]
 			: []),
 		{
 			key: 'tokenId',
-			label: 'Token',
+			label: m.requests_filter_token(),
+			search: m.requests_search_tokens(),
 			options: options.tokens.map((t) => ({
 				value: t.value,
 				label: showProjects ? `${t.label} (${t.projectName})` : t.label
 			}))
 		},
-		{ key: 'connectionId', label: 'Connection', options: options.connections },
-		{ key: 'environment', label: 'Environment', options: options.environments }
+		{
+			key: 'connectionId',
+			label: m.requests_filter_connection(),
+			search: m.requests_search_connections(),
+			options: options.connections
+		},
+		{
+			key: 'environment',
+			label: m.requests_filter_environment(),
+			search: m.requests_search_environments(),
+			options: options.environments
+		}
 	]);
 	const chips = $derived(entities.filter((e) => filter[e.key]));
 	const active = $derived(chips.length > 0 || !!(filter.q || filter.status || filter.range));
@@ -112,15 +142,15 @@
 		entity.options.find((o) => o.value === filter[entity.key])?.label ?? filter[entity.key] ?? '';
 </script>
 
-<search class="grid gap-3" aria-label="Requests">
+<search class="grid gap-3" aria-label={m.nav_requests()}>
 	<div class="flex flex-wrap items-center gap-3">
 		<SearchInput
 			bind:value={() => query, search}
-			label="Search by request ID, model, token or error"
+			label={m.requests_search_label()}
 			class="w-full md:w-88"
 		/>
 		<SegmentedControl
-			label="Status"
+			label={m.requests_status_label()}
 			value={filter.status ?? 'all'}
 			options={STATUSES}
 			onchange={(value) =>
@@ -128,7 +158,7 @@
 			class="max-sm:w-full max-sm:*:flex-1"
 		/>
 		<SelectField
-			aria-label="Time range"
+			aria-label={m.requests_range_label()}
 			value={filter.range ?? ''}
 			options={RANGES}
 			onValueChange={(value) => set({ range: (value || undefined) as RequestRange | undefined })}
@@ -141,7 +171,7 @@
 			aria-controls={id}
 			onclick={() => (more = !more)}
 		>
-			More filters
+			{m.requests_more_filters()}
 		</Button>
 		{#each chips as chip (chip.key)}
 			<FilterChip
@@ -150,7 +180,7 @@
 				onremove={() => set({ [chip.key]: undefined })}
 			/>
 		{/each}
-		{#if active}<Button variant="ghost" onclick={clear}>Clear filters</Button>{/if}
+		{#if active}<Button variant="ghost" onclick={clear}>{m.requests_clear_filters()}</Button>{/if}
 	</div>
 	<div {id} hidden={!more} class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
 		{#each entities as entity (entity.key)}
@@ -159,8 +189,8 @@
 					<Combobox
 						{...control}
 						options={entity.options}
-						placeholder="Any"
-						searchLabel="Search {entity.label.toLowerCase()}s"
+						placeholder={m.requests_any()}
+						searchLabel={entity.search}
 						bind:value={() => filter[entity.key] ?? '', (value) => set({ [entity.key]: value })}
 					/>
 				{/snippet}

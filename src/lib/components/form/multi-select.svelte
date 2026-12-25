@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { SelectOption } from './form-options';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 
 	// Several choices from a long list. The control only: put it in a FormField.
 	let {
@@ -10,8 +12,8 @@
 		name,
 		values = $bindable([]),
 		options,
-		placeholder = 'Select',
-		searchLabel = 'Search',
+		placeholder = m.components_select(),
+		searchLabel = m.components_search(),
 		allowCustom = false,
 		mono = false,
 		...aria
@@ -36,6 +38,7 @@
 	let open = $state(false);
 	let query = $state('');
 
+	const [useBefore, useAfter] = $derived(aroundSlot(m.components_use_value({ value: SLOT })));
 	const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
 	const custom = $derived(query.trim());
 	const offerCustom = $derived(
@@ -77,7 +80,7 @@
 		</span>
 		{#if values.length > 1}
 			<span class="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-				{values.length} selected
+				{m.multi_select_selected({ count: values.length })}
 			</span>
 		{/if}
 		<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -86,7 +89,7 @@
 		<Command.Root>
 			<Command.Input bind:value={query} placeholder={searchLabel} aria-label={searchLabel} />
 			<Command.List aria-multiselectable="true">
-				{#if !offerCustom}<Command.Empty>No match</Command.Empty>{/if}
+				{#if !offerCustom}<Command.Empty>{m.components_no_match()}</Command.Empty>{/if}
 				<Command.Group>
 					{#each listed as option (option.value)}
 						<Command.Item
@@ -96,7 +99,9 @@
 							onSelect={() => choose(option.value)}
 						>
 							<span class="min-w-0 truncate {mono ? 'font-mono' : ''}">{option.label}</span>
-							{#if values.includes(option.value)}<span class="sr-only">Selected</span>{/if}
+							{#if values.includes(option.value)}<span class="sr-only">
+									{m.components_selected()}
+								</span>{/if}
 						</Command.Item>
 					{/each}
 				</Command.Group>
@@ -104,7 +109,7 @@
 					<!-- Kept out of the ranking, so Enter picks a real match first. -->
 					<Command.Group forceMount value="custom">
 						<Command.Item forceMount value="Use typed text" onSelect={() => choose(custom)}>
-							Use <span class="font-mono">{custom}</span>
+							{useBefore}<span class="font-mono">{custom}</span>{useAfter}
 						</Command.Item>
 					</Command.Group>
 				{/if}
@@ -116,7 +121,7 @@
 						class="min-h-8 w-full rounded-sm px-2 text-left text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
 						onclick={() => (values = [])}
 					>
-						Clear selection
+						{m.multi_select_clear()}
 					</button>
 				</div>
 			{/if}

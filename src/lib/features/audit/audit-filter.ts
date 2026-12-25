@@ -1,6 +1,7 @@
 /** The audit log's filters. They live in the URL and are applied by the server. */
 import type { ReadonlyURLSearchParams } from '$app/state';
 import type { SelectOption } from '#lib/components/form/form-options.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 /** Hours back from now. */
 const RANGES = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30, '90d': 24 * 90 } as const;
@@ -13,30 +14,33 @@ export interface AuditView {
 	range: AuditRange | '';
 }
 
-const TYPES: readonly SelectOption[] = [
-	{ value: 'token', label: 'Token' },
-	{ value: 'project', label: 'Project' },
-	{ value: 'team', label: 'Team' },
-	{ value: 'connection', label: 'Connection' },
-	{ value: 'alias', label: 'Alias' },
-	{ value: 'price', label: 'Price' },
-	{ value: 'member', label: 'Member' },
-	{ value: 'invitation', label: 'Invitation' },
-	{ value: 'settings', label: 'Settings' }
+const TYPES: { value: string; label: () => string }[] = [
+	{ value: 'token', label: m.audit_type_token },
+	{ value: 'project', label: m.audit_type_project },
+	{ value: 'team', label: m.audit_type_team },
+	{ value: 'connection', label: m.audit_type_connection },
+	{ value: 'alias', label: m.audit_type_alias },
+	{ value: 'price', label: m.audit_type_price },
+	{ value: 'member', label: m.audit_type_member },
+	{ value: 'invitation', label: m.audit_type_invitation },
+	{ value: 'settings', label: m.audit_type_settings }
 ];
 
 /** Teams are not offered while the console does not mention them. */
 export const typeOptions = (showTeams: boolean): SelectOption[] => [
-	{ value: '', label: 'All types' },
-	...TYPES.filter((t) => showTeams || t.value !== 'team')
+	{ value: '', label: m.audit_all_types() },
+	...TYPES.filter((t) => showTeams || t.value !== 'team').map((t) => ({
+		value: t.value,
+		label: t.label()
+	}))
 ];
 
-export const RANGE_OPTIONS: SelectOption[] = [
-	{ value: '', label: 'Any time' },
-	{ value: '24h', label: 'Last 24 hours' },
-	{ value: '7d', label: 'Last 7 days' },
-	{ value: '30d', label: 'Last 30 days' },
-	{ value: '90d', label: 'Last 90 days' }
+export const rangeOptions = (): SelectOption[] => [
+	{ value: '', label: m.audit_range_any() },
+	{ value: '24h', label: m.audit_range_24h() },
+	{ value: '7d', label: m.audit_range_7d() },
+	{ value: '30d', label: m.audit_range_30d() },
+	{ value: '90d', label: m.audit_range_90d() }
 ];
 
 /** Unknown values are dropped, so an old bookmark still opens the log. */

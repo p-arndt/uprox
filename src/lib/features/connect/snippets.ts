@@ -1,4 +1,5 @@
 /** The code a client needs to reach the gateway, per API format and language. */
+import { m } from '#lib/paraglide/messages.js';
 
 export const PLACEHOLDER_TOKEN = 'YOUR_TOKEN';
 export const PLACEHOLDER_MODEL = 'MODEL_NAME';
@@ -8,7 +9,7 @@ export type ApiFormat = 'responses' | 'messages' | 'chat';
 export interface FormatInfo {
 	id: ApiFormat;
 	label: string;
-	description: string;
+	description: () => string;
 }
 
 /** Recommended first. */
@@ -16,14 +17,14 @@ export const FORMATS: readonly FormatInfo[] = [
 	{
 		id: 'responses',
 		label: 'Responses',
-		description: 'Recommended for new code. Works with every text model.'
+		description: m.connect_format_responses
 	},
 	{
 		id: 'messages',
 		label: 'Messages',
-		description: 'For the Anthropic SDK and Claude Code. Works with every text model.'
+		description: m.connect_format_messages
 	},
-	{ id: 'chat', label: 'Chat', description: 'For tools that only know Chat Completions.' }
+	{ id: 'chat', label: 'Chat', description: m.connect_format_chat }
 ];
 
 export const CLAUDE_CODE = 'Claude Code';

@@ -7,6 +7,8 @@
  * bucket time (see budget.ts).
  */
 
+import { m } from '#lib/paraglide/messages.js';
+
 export type UsageRangeKey =
 	'today' | 'yesterday' | 'last-24h' | '7d' | '30d' | 'this-month' | 'last-month' | '90d' | 'ytd';
 
@@ -16,25 +18,98 @@ export interface UsageRangeOption {
 }
 
 /** Order here is the order rendered in the switcher. */
-export const USAGE_RANGES: readonly UsageRangeOption[] = [
-	{ key: 'today', label: 'Today' },
-	{ key: 'yesterday', label: 'Yesterday' },
-	{ key: 'last-24h', label: 'Last 24 hours' },
-	{ key: '7d', label: 'Last 7 days' },
-	{ key: '30d', label: 'Last 30 days' },
-	{ key: '90d', label: 'Last 90 days' },
-	{ key: 'this-month', label: 'This month' },
-	{ key: 'last-month', label: 'Last month' },
-	{ key: 'ytd', label: 'Year to date' }
+const RANGE_KEYS: readonly UsageRangeKey[] = [
+	'today',
+	'yesterday',
+	'last-24h',
+	'7d',
+	'30d',
+	'90d',
+	'this-month',
+	'last-month',
+	'ytd'
 ];
 
+/** The presets as the switcher lists them. Labels are looked up per request, never cached. */
+export function usageRanges(): UsageRangeOption[] {
+	return RANGE_KEYS.map((key) => ({ key, label: rangeName(key) }));
+}
+
+export function rangeName(key: UsageRangeKey): string {
+	switch (key) {
+		case 'today':
+			return m.usage_range_today();
+		case 'yesterday':
+			return m.usage_range_yesterday();
+		case 'last-24h':
+			return m.usage_range_last_24h();
+		case '7d':
+			return m.usage_range_7d();
+		case '30d':
+			return m.usage_range_30d();
+		case '90d':
+			return m.usage_range_90d();
+		case 'this-month':
+			return m.usage_range_this_month();
+		case 'last-month':
+			return m.usage_range_last_month();
+		case 'ytd':
+			return m.usage_range_ytd();
+	}
+}
+
 /** The range inside a sentence: "No requests in the last 7 days." */
-export function rangePhrase(key: string, label: string): string {
-	if (key === 'custom') return `in ${label}`;
-	if (key === 'ytd') return 'this year';
-	return label.startsWith('Last ') && key !== 'last-month'
-		? `in the ${label.toLowerCase()}`
-		: label.toLowerCase();
+export function rangePhrase(key: ResolvedRangeKey, customLabel: string): string {
+	switch (key) {
+		case 'custom':
+			return m.usage_phrase_custom({ range: customLabel });
+		case 'today':
+			return m.usage_phrase_today();
+		case 'yesterday':
+			return m.usage_phrase_yesterday();
+		case 'last-24h':
+			return m.usage_phrase_last_24h();
+		case '7d':
+			return m.usage_phrase_7d();
+		case '30d':
+			return m.usage_phrase_30d();
+		case '90d':
+			return m.usage_phrase_90d();
+		case 'this-month':
+			return m.usage_phrase_this_month();
+		case 'last-month':
+			return m.usage_phrase_last_month();
+		case 'ytd':
+			return m.usage_phrase_ytd();
+	}
+}
+
+export type WiderRange = '7d' | '30d' | '90d';
+
+/** "Show last 7 days": the presets an empty window offers as the way out. */
+export function showRangeLabel(key: WiderRange): string {
+	if (key === '7d') return m.usage_show_7d();
+	if (key === '30d') return m.usage_show_30d();
+	return m.usage_show_90d();
+}
+
+/**
+ * What a rolling window is compared with, in words. "Last 30 days" is compared with "the 30 days
+ * before"; other windows name their dates instead, which is what `comparedWith` holds.
+ */
+export function baselineOf(key: ResolvedRangeKey, comparedWith: string): string {
+	switch (key) {
+		case 'last-24h':
+			return m.usage_baseline_last_24h();
+		case '7d':
+			return m.usage_baseline_7d();
+		case '30d':
+			return m.usage_baseline_30d();
+		case '90d':
+			return m.usage_baseline_90d();
+		default:
+			return comparedWith;
+	}
 }
 
 /**
@@ -50,7 +125,7 @@ export const DEFAULT_USAGE_RANGE: UsageRangeKey = 'today';
  * windows, so the reader lands on traffic instead of guessing in the picker.
  * Custom ranges count as narrow, since they are usually a few days.
  */
-export function widerRanges(current: string): UsageRangeKey[] {
+export function widerRanges(current: string): WiderRange[] {
 	switch (current) {
 		case '7d':
 			return ['30d', '90d'];
@@ -71,7 +146,7 @@ export function widerRanges(current: string): UsageRangeKey[] {
 /**
  * Resolved-range keys cover the presets above plus `'custom'`, which is driven by
  * explicit `from`/`to` query params rather than a switcher button (so it is
- * deliberately absent from `USAGE_RANGES`).
+ * deliberately absent from `RANGE_KEYS`).
  */
 export type ResolvedRangeKey = UsageRangeKey | 'custom';
 
@@ -88,7 +163,7 @@ const HOUR_MS = 3_600_000;
 
 /** Coerce an arbitrary query value to a known range key, falling back to the default. */
 export function normalizeRangeKey(key: string | null | undefined): UsageRangeKey {
-	return USAGE_RANGES.find((r) => r.key === key)?.key ?? DEFAULT_USAGE_RANGE;
+	return RANGE_KEYS.find((k) => k === key) ?? DEFAULT_USAGE_RANGE;
 }
 
 /** Match `YYYY-MM-DD` and pull out the parts. */
@@ -192,17 +267,41 @@ export interface BucketOption {
 }
 
 /** Order here is the order rendered in the granularity switcher. */
-export const BUCKET_OPTIONS: readonly BucketOption[] = [
-	{ key: 'auto', label: 'Auto' },
-	{ key: 'hour', label: 'Hourly' },
-	{ key: 'day', label: 'Daily' },
-	{ key: 'week', label: 'Weekly' },
-	{ key: 'month', label: 'Monthly' }
-];
+export const BUCKET_CHOICES: readonly BucketChoice[] = ['auto', 'hour', 'day', 'week', 'month'];
+
+/** The granularity as the switcher names it. Automatic names the unit it picks, see `intervalLabel`. */
+export function bucketName(choice: BucketChoice): string {
+	switch (choice) {
+		case 'auto':
+			return m.usage_interval_automatic();
+		case 'hour':
+			return m.usage_interval_hour();
+		case 'day':
+			return m.usage_interval_day();
+		case 'week':
+			return m.usage_interval_week();
+		case 'month':
+			return m.usage_interval_month();
+	}
+}
+
+/** "Automatic (daily)": the automatic interval, saying which unit it has chosen. */
+export function automaticIntervalLabel(unit: SeriesBucket): string {
+	switch (unit) {
+		case 'hour':
+			return m.usage_interval_automatic_hour();
+		case 'day':
+			return m.usage_interval_automatic_day();
+		case 'week':
+			return m.usage_interval_automatic_week();
+		case 'month':
+			return m.usage_interval_automatic_month();
+	}
+}
 
 /** Coerce an arbitrary query value to a known bucket choice, defaulting to auto. */
 export function normalizeBucket(value: string | null | undefined): BucketChoice {
-	return BUCKET_OPTIONS.find((b) => b.key === value)?.key ?? 'auto';
+	return BUCKET_CHOICES.find((b) => b === value) ?? 'auto';
 }
 
 /** Approximate width of one bucket, used only for the bar-count guard below. */

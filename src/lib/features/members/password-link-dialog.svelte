@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
 	import CopyField from '#lib/components/data/copy-field.svelte';
@@ -17,6 +19,9 @@
 
 	const submission = new FormState();
 	let link = $state<string | null>(null);
+	const [introBefore, introAfter] = $derived(
+		aroundSlot(m.people_password_link_intro_sent({ email: SLOT }))
+	);
 
 	function close() {
 		onClose();
@@ -26,7 +31,7 @@
 
 	function created(data: Record<string, unknown>) {
 		if (data.emailed) {
-			toast(`Password link sent to ${email}`);
+			toast(m.people_password_link_sent({ email }));
 			close();
 		} else {
 			link = String(data.url);
@@ -37,20 +42,14 @@
 <EntityDialog
 	{open}
 	onClose={close}
-	title={link ? 'Password link created' : 'Create password link'}
+	title={link ? m.people_password_link_created() : m.people_password_link_title()}
 >
 	{#if link}
-		<p>
-			No email was sent. Share this link with <span class="break-all">{email}</span>. It works for
-			one hour.
-		</p>
-		<CopyField label="Password link" value={link} />
-		<div class="flex justify-end"><Button onclick={close}>Done</Button></div>
+		<p>{introBefore}<span class="break-all">{email}</span>{introAfter}</p>
+		<CopyField label={m.people_password_link_label()} value={link} />
+		<div class="flex justify-end"><Button onclick={close}>{m.people_done()}</Button></div>
 	{:else}
-		<p>
-			Creates a link with which {name} can set a new password. It works once, for one hour, and signs
-			them out everywhere.
-		</p>
+		<p>{m.people_password_link_intro({ name })}</p>
 		<form
 			method="post"
 			action="?/passwordLink"
@@ -59,8 +58,8 @@
 		>
 			<FormError message={submission.message} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<Button variant="outline" onclick={close}>Cancel</Button>
-				<SubmitButton pending={submission.pending}>Create link</SubmitButton>
+				<Button variant="outline" onclick={close}>{m.people_cancel()}</Button>
+				<SubmitButton pending={submission.pending}>{m.people_create_link()}</SubmitButton>
 			</div>
 		</form>
 	{/if}

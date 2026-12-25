@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
@@ -22,7 +23,7 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title="Rename {name}">
+<EntityDialog {open} onClose={close} title={m.people_rename_title({ name })}>
 	<form
 		method="post"
 		action="?/rename"
@@ -30,7 +31,7 @@
 		novalidate
 		use:enhance={form.submit({
 			validate: (data) => ({
-				name: data.get('name')?.toString().trim() ? undefined : 'Enter a name'
+				name: data.get('name')?.toString().trim() ? undefined : m.people_enter_name()
 			}),
 			onSuccess: async () => {
 				await refreshAll();
@@ -38,7 +39,7 @@
 			}
 		})}
 	>
-		<FormField label="Name" error={form.errors.name}>
+		<FormField label={m.people_name_label()} error={form.errors.name}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -52,8 +53,8 @@
 		</FormField>
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={close}>Cancel</Button>
-			<SubmitButton pending={form.pending}>Rename</SubmitButton>
+			<Button variant="outline" class="border-edge" onclick={close}>{m.people_cancel()}</Button>
+			<SubmitButton pending={form.pending}>{m.people_rename_action()}</SubmitButton>
 		</div>
 	</form>
 </EntityDialog>

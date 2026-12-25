@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Scope } from '#lib/permissions.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { ENDPOINTS, isEndpoint, normalizeEndpoints, type Endpoint } from '#lib/scopes.ts';
 import { forbidden, type Access, type Actor } from '#lib/server/access.ts';
 import { writeAudit } from '#lib/server/audit.ts';
@@ -91,25 +92,30 @@ export function parseExpiry(
 	if (raw === 'never') return null;
 	const days = /^\d{1,5}$/.test(raw) ? Number(raw) : 0;
 	// a value that is not understood must not quietly become "never"
-	if (days < 1) throw new InputError('Expiry must be a number of days', 400, 'expiresAt');
+	if (days < 1) throw new InputError(m.tokens_expiry_not_days(), 400, 'expiresAt');
 	return new Date(now + days * DAY_MS);
 }
 
 function checkEnvironment(value: string): string {
-	const environment = requireText(value, 'environment', 'Environment', 40).toLowerCase();
+	const environment = requireText(
+		value,
+		'environment',
+		m.tokens_label_environment(),
+		40
+	).toLowerCase();
 	if (!/^[a-z0-9][a-z0-9 ._-]*$/.test(environment)) {
-		throw new InputError(
-			'Environment can only contain letters, digits, spaces, dots, dashes and underscores',
-			400,
-			'environment'
-		);
+		throw new InputError(m.tokens_environment_invalid(), 400, 'environment');
 	}
 	return environment;
 }
 
 function checkEndpoints(values: readonly string[]): Endpoint[] {
 	if (!values.every(isEndpoint)) {
-		throw new InputError(`Endpoints must be among ${ENDPOINTS.join(', ')}`, 400, 'endpoints');
+		throw new InputError(
+			m.tokens_endpoints_unknown({ endpoints: ENDPOINTS.join(', ') }),
+			400,
+			'endpoints'
+		);
 	}
 	return normalizeEndpoints(values);
 }
@@ -117,7 +123,7 @@ function checkEndpoints(values: readonly string[]): Endpoint[] {
 function checkExpiry(expiresAt: Date | null): Date | null {
 	// NaN fails the comparison too
 	if (expiresAt && !(expiresAt.getTime() > Date.now())) {
-		throw new InputError('Expiry must be in the future', 400, 'expiresAt');
+		throw new InputError(m.tokens_expiry_past(), 400, 'expiresAt');
 	}
 	return expiresAt;
 }
@@ -131,8 +137,12 @@ export async function listTokens(
 		access,
 		and(
 			isNull(project.deletedAt),
-			filter.projectId ? eq(project.id, requireId(filter.projectId, 'Project')) : undefined,
-			filter.teamId ? eq(project.teamId, requireId(filter.teamId, 'Team')) : undefined
+			filter.projectId
+				? eq(project.id, requireId(filter.projectId, m.projects_not_found()))
+				: undefined,
+			filter.teamId
+				? eq(project.teamId, requireId(filter.teamId, m.people_error_team_not_found()))
+				: undefined
 		)
 	);
 }
@@ -216,7 +226,7 @@ async function onlyProject(tx: Transaction, access: Access): Promise<string> {
 		.where(and(isNull(project.deletedAt), projectVisible(writable)))
 		.limit(2);
 	if (!rows[0]) forbidden();
-	if (rows.length > 1) throw new InputError('Choose a project', 400, 'projectId');
+	if (rows.length > 1) throw new InputError(m.tokens_choose_project(), 400, 'projectId');
 	return rows[0].id;
 }
 
@@ -234,7 +244,7 @@ export async function createToken(
 		limits?: LimitsPatch;
 	}
 ): Promise<IssuedToken> {
-	const name = requireText(input.name, 'name', 'Name');
+	const name = requireText(input.name, 'name', m.tokens_label_name());
 	const environment = checkEnvironment(input.environment || DEFAULT_ENVIRONMENT);
 	const endpoints = checkEndpoints(input.endpoints ?? []);
 	const expiresAt = checkExpiry(input.expiresAt ?? null);
@@ -289,9 +299,9 @@ async function lockToken(
 		.select({ row: token, teamId: project.teamId })
 		.from(token)
 		.innerJoin(project, eq(project.id, token.projectId))
-		.where(eq(token.id, requireId(id, 'Token')))
+		.where(eq(token.id, requireId(id, m.tokens_not_found())))
 		.for('update', { of: token });
-	if (!found) throw new InputError('Token not found', 404);
+	if (!found) throw new InputError(m.tokens_not_found(), 404);
 	const scope = {
 		type: 'project',
 		projectId: found.row.projectId,
@@ -302,7 +312,7 @@ async function lockToken(
 }
 
 function requireLive(row: TokenRow): void {
-	if (row.revokedAt) throw new InputError('This token is revoked', 409);
+	if (row.revokedAt) throw new InputError(m.tokens_revoked_error(), 409);
 }
 
 export interface TokenPatch {
@@ -327,7 +337,7 @@ async function applyPatch(tx: Transaction, actor: Actor, id: string, patch: Toke
 		limitsFromRow(row),
 		patch.limits
 	);
-	if (patch.name !== undefined) set.name = requireText(patch.name, 'name', 'Name');
+	if (patch.name !== undefined) set.name = requireText(patch.name, 'name', m.tokens_label_name());
 	if (patch.environment !== undefined) set.environment = checkEnvironment(patch.environment);
 	if (patch.endpoints !== undefined) set.endpoints = checkEndpoints(patch.endpoints);
 	if (patch.expiresAt !== undefined) set.expiresAt = checkExpiry(patch.expiresAt);
@@ -382,7 +392,7 @@ export async function revealToken(actor: Actor, id: string): Promise<IssuedToken
 		const { row, scope } = await lockToken(tx, actor, id);
 		requireLive(row);
 		if (row.encryptedToken === null) {
-			throw new InputError('This token was not stored and cannot be shown again', 409);
+			throw new InputError(m.tokens_not_stored(), 409);
 		}
 		const plaintext = decrypt(row.encryptedToken);
 		await writeAudit(tx, actor, { ...tokenTarget(row, scope.teamId), action: 'token.reveal' });
@@ -409,10 +419,10 @@ export async function revokeToken(actor: Actor, id: string): Promise<void> {
 
 /** Sorted, so two bulk calls lock their tokens in the same order. */
 function bulkIds(ids: readonly string[]): string[] {
-	const list = [...new Set(ids.map((id) => requireId(id, 'Token')))].sort();
-	if (list.length === 0) throw new InputError('Select at least one token');
+	const list = [...new Set(ids.map((id) => requireId(id, m.tokens_not_found())))].sort();
+	if (list.length === 0) throw new InputError(m.tokens_select_at_least_one());
 	if (list.length > MAX_BULK) {
-		throw new InputError(`Select at most ${MAX_BULK} tokens at a time`);
+		throw new InputError(m.tokens_select_at_most({ max: MAX_BULK }));
 	}
 	return list;
 }

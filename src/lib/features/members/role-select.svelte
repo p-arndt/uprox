@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
 	import type { MemberBinding, RoleView } from '#lib/server/members.ts';
-	import { gainedAbilities } from './abilities';
-	import { capitalize, placeName, placeValue } from './places';
+	import { gainedAbilityList } from './abilities';
+	import { placeText, placeValue } from './places';
 
 	// Changes a role as soon as another one is chosen, except where that hands over
 	// the whole organization or may lock the reader out.
@@ -30,17 +31,23 @@
 	let chosen = $state<RoleView | null>(null);
 	let confirming = $state(false);
 
-	const where = $derived(placeName(binding.scope, binding.scopeName, showTeams));
+	const where = $derived(placeText(binding.scope, binding.scopeName, showTeams, 'bare'));
 	const current = $derived(roles.find((r) => r.key === binding.roleKey) ?? null);
-	const gained = $derived(chosen ? gainedAbilities(chosen, current, binding.scope, showTeams) : []);
-	const consequences = $derived(
-		[
-			gained.length ? `They can then also: ${gained.map((g) => g.toLowerCase()).join(', ')}.` : '',
-			self ? 'You may lose access to this page.' : ''
-		]
-			.filter(Boolean)
-			.join(' ') || `Their role on the ${where} changes at once.`
+	const gained = $derived(
+		chosen ? gainedAbilityList(chosen, current, binding.scope, showTeams) : []
 	);
+	const consequences = $derived.by(() => {
+		if (gained.length) {
+			const abilities = gained.map((a) => a.lower()).join(', ');
+			return self
+				? m.people_role_change_gained_self({ abilities })
+				: m.people_role_change_gained({ abilities });
+		}
+		if (self) return m.people_role_change_self();
+		return m.people_role_change_here({
+			place: placeText(binding.scope, binding.scopeName, showTeams, 'the')
+		});
+	});
 
 	async function choose(key: string) {
 		const next = roles.find((r) => r.key === key);
@@ -71,7 +78,7 @@
 >
 	{@render change()}
 	<SelectField
-		aria-label="Role of {member.name}, {where}"
+		aria-label={m.people_role_of_label({ name: member.name, where })}
 		bind:value={() => (submission.pending && chosen ? chosen.key : binding.roleKey), choose}
 		options={roles.map((r) => ({ value: r.key, label: r.name }))}
 		class="w-36"
@@ -82,9 +89,9 @@
 {#if chosen}
 	<ConfirmDialog
 		bind:open={confirming}
-		title="Make {member.name} {chosen.name}?"
-		description={capitalize(consequences)}
-		actionLabel="Make {chosen.name}"
+		title={m.people_role_change_title({ name: member.name, role: chosen.name })}
+		description={consequences}
+		actionLabel={m.people_role_change_action({ role: chosen.name })}
 		action="/app/members?/setBinding"
 		danger={false}
 	>

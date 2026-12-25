@@ -3,7 +3,9 @@ import type { SelectOption } from '#lib/components/form/form-options.ts';
 import type { LimitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
 import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
 import type { ConnectOptions } from '#lib/features/connect/connect-options.server.ts';
-import { ENDPOINT_BUNDLES, endpointLabel, type EndpointBundleId } from '#lib/scopes.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { ENDPOINT_BUNDLES, ENDPOINT_INFO, isEndpoint, type EndpointBundleId } from '#lib/scopes.ts';
 
 /** A project the user can create tokens in. */
 export interface TokenProject {
@@ -36,22 +38,22 @@ export interface TokenSecret {
 
 export const DEFAULT_ENVIRONMENT = 'production';
 
-export const EXPIRY_OPTIONS: SelectOption[] = [
-	{ value: 'never', label: 'Never' },
-	{ value: '30', label: '30 days' },
-	{ value: '90', label: '90 days' },
-	{ value: '365', label: '1 year' },
-	{ value: 'date', label: 'On a date…' }
+export const expiryOptions = (): SelectOption[] => [
+	{ value: 'never', label: m.tokens_expiry_never() },
+	{ value: '30', label: m.tokens_expiry_days({ count: 30 }) },
+	{ value: '90', label: m.tokens_expiry_days({ count: 90 }) },
+	{ value: '365', label: m.tokens_expiry_year() },
+	{ value: 'date', label: m.tokens_expiry_date() }
 ];
 
-export const ENDPOINT_OPTIONS: { value: EndpointBundleId; label: string }[] = [
-	...ENDPOINT_BUNDLES.map((b) => ({ value: b.id, label: b.label })),
-	{ value: 'custom', label: 'Only selected…' }
+export const endpointOptions = (): { value: EndpointBundleId; label: string }[] => [
+	...ENDPOINT_BUNDLES.map((b) => ({ value: b.id, label: b.label() })),
+	{ value: 'custom', label: m.tokens_endpoints_only_selected() }
 ];
 
 /** A calendar day as people read it; the day itself has no time zone. */
 export function formatDay(isoDay: string): string {
-	return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString('en-US', {
+	return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString(getLocale(), {
 		dateStyle: 'medium',
 		timeZone: 'UTC'
 	});
@@ -69,23 +71,28 @@ export interface AdvancedValues {
 }
 
 function expiryText(v: AdvancedValues): string {
-	if (v.expires === 'never') return 'Never expires';
+	if (v.expires === 'never') return m.tokens_expiry_never_expires();
 	if (v.expires !== 'date') {
-		const label = EXPIRY_OPTIONS.find((o) => o.value === v.expires)?.label ?? `${v.expires} days`;
-		return `Expires in ${label}`;
+		const period =
+			expiryOptions().find((o) => o.value === v.expires)?.label ??
+			m.tokens_expiry_days({ count: Number(v.expires) });
+		return m.tokens_expires_in({ period });
 	}
-	return v.expiresOn ? `Expires on ${formatDay(v.expiresOn)}` : 'No expiry date chosen';
+	return v.expiresOn
+		? m.tokens_expires_on({ day: formatDay(v.expiresOn) })
+		: m.tokens_expiry_no_date();
 }
 
 function endpointText(v: AdvancedValues): string {
 	if (v.bundle !== 'custom') {
-		const label = ENDPOINT_OPTIONS.find((o) => o.value === v.bundle)?.label ?? '';
-		return label.toLowerCase();
+		return ENDPOINT_BUNDLES.find((b) => b.id === v.bundle)?.inline() ?? '';
 	}
-	if (v.endpoints.length === 0) return 'no endpoint selected';
-	return v.endpoints.length <= 2
-		? v.endpoints.map((e) => endpointLabel(e).toLowerCase()).join(' and ')
-		: `${v.endpoints.length} endpoints`;
+	if (v.endpoints.length === 0) return m.tokens_no_endpoint_selected();
+	if (v.endpoints.length > 2) return m.tokens_endpoints_count({ count: v.endpoints.length });
+	const [first = '', second = ''] = v.endpoints.map((e) =>
+		isEndpoint(e) ? ENDPOINT_INFO[e].inline() : e
+	);
+	return v.endpoints.length === 1 ? first : m.tokens_endpoints_two({ first, second });
 }
 
 /** Names every setting the closed section holds, so it hides nothing. */
@@ -94,9 +101,9 @@ export const advancedSummary = (v: AdvancedValues): string =>
 		expiryText(v),
 		endpointText(v),
 		v.environment.trim() || DEFAULT_ENVIRONMENT,
-		v.limits.charAt(0).toLowerCase() + v.limits.slice(1)
+		v.limits === m.limits_summary_none() ? m.limits_summary_none_inline() : v.limits
 	].join(', ');
 
 /** The levels a token takes its limits from, for people who cannot set any. */
 export const limitLevels = (showTeams: boolean): string =>
-	showTeams ? 'the project, its team and the organization' : 'the project and the organization';
+	showTeams ? m.tokens_limit_levels_team() : m.tokens_limit_levels_plain();

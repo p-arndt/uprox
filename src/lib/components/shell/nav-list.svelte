@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { isNavActive, type NavSection } from '#lib/nav.ts';
 
 	let {
@@ -8,7 +9,7 @@
 	}: { sections: NavSection[]; pathname: string; onNavigate?: () => void } = $props();
 </script>
 
-<nav aria-label="Main" class="flex flex-col gap-5 px-3">
+<nav aria-label={m.nav_list_label()} class="flex flex-col gap-5 px-3">
 	{#each sections as section (section.label)}
 		<ul aria-label={section.label} class="grid gap-0.5">
 			{#each section.items.filter((item) => !item.paletteOnly) as item (item.href)}

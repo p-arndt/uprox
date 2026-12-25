@@ -1,5 +1,6 @@
 /** Current spend standing against the budgets of every level of the hierarchy. */
 import { and, asc, eq, gt, inArray, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import { db } from '#lib/server/db/index.ts';
 import { project, settings, spendCounter, team, token } from '#lib/server/db/schema.ts';
 import {
@@ -42,7 +43,7 @@ async function organizationPools(visibility: Visibility): Promise<Pool[]> {
 	return rows.map((r) => ({
 		scope: 'organization',
 		id: 'organization',
-		name: 'Organization',
+		name: m.limits_level_organization(),
 		context: null,
 		...r
 	}));

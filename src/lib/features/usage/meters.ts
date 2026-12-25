@@ -16,7 +16,45 @@
  * an operator reconciles an invoice against.
  */
 
+import { m } from '#lib/paraglide/messages.js';
+import type { Text } from '#lib/features/usage/text.ts';
+
 export type MeterKey = 'input' | 'cacheRead' | 'cacheWrite' | 'output' | 'embedding';
+
+export interface MeterMeta {
+	label: Text;
+	/** for places where the type is one part of a longer name, such as a billing line */
+	short: Text;
+	hint: Text;
+}
+
+export const METER_META: Record<MeterKey, MeterMeta> = {
+	input: {
+		label: (o) => m.usage_meter_input({}, o),
+		short: (o) => m.usage_meter_input({}, o),
+		hint: (o) => m.usage_meter_input_hint({}, o)
+	},
+	cacheRead: {
+		label: (o) => m.usage_meter_cache_read({}, o),
+		short: (o) => m.usage_meter_cache_read({}, o),
+		hint: (o) => m.usage_meter_cache_read_hint({}, o)
+	},
+	cacheWrite: {
+		label: (o) => m.usage_meter_cache_write({}, o),
+		short: (o) => m.usage_meter_cache_write({}, o),
+		hint: (o) => m.usage_meter_cache_write_hint({}, o)
+	},
+	output: {
+		label: (o) => m.usage_meter_output({}, o),
+		short: (o) => m.usage_meter_output({}, o),
+		hint: (o) => m.usage_meter_output_hint({}, o)
+	},
+	embedding: {
+		label: (o) => m.usage_meter_embedding({}, o),
+		short: (o) => m.usage_meter_short_embedding({}, o),
+		hint: (o) => m.usage_meter_embedding_hint({}, o)
+	}
+};
 
 /** Display order — the order the composition bar stacks and the chart bands sit in. */
 export const METER_ORDER: readonly MeterKey[] = [

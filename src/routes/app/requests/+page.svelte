@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { ReadonlyURL } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -126,7 +127,7 @@
 			// the filters may have changed meanwhile
 			if (server === served) list = appendPage(list, next);
 		} catch {
-			if (server === served) moreError = 'The next page did not load.';
+			if (server === served) moreError = m.requests_more_failed();
 		} finally {
 			loadingMore = false;
 		}
@@ -180,7 +181,7 @@
 </script>
 
 <svelte:window {onkeydown} />
-<svelte:head><title>Requests · uprox</title></svelte:head>
+<svelte:head><title>{m.nav_requests()} · uprox</title></svelte:head>
 
 {#snippet details()}
 	<RequestDetail
@@ -200,11 +201,11 @@
 {/snippet}
 
 <PageShell>
-	<PageHeader title="Requests">
+	<PageHeader title={m.nav_requests()}>
 		{#snippet action()}
 			<div class="flex min-h-9 items-center gap-2.5 pr-2">
 				<Switch id="{id}-live" bind:checked={() => live, (on) => void go({ live: on })} />
-				<Label for="{id}-live" class="font-normal">Live</Label>
+				<Label for="{id}-live" class="font-normal">{m.requests_live()}</Label>
 			</div>
 			<Button
 				variant="outline"
@@ -212,7 +213,7 @@
 				aria-disabled={refreshing}
 				onclick={() => !refreshing && refresh()}
 			>
-				{refreshing ? 'Refreshing…' : 'Refresh'}
+				{refreshing ? m.requests_refreshing() : m.requests_refresh()}
 			</Button>
 		{/snippet}
 	</PageHeader>
@@ -228,9 +229,9 @@
 
 		{#if stopped && live}
 			<p class="flex flex-wrap items-center gap-3" role="status">
-				Live updates stopped.
+				{m.requests_live_stopped()}
 				<Button variant="outline" size="sm" class="border-edge" onclick={() => (stopped = false)}>
-					Resume
+					{m.requests_resume()}
 				</Button>
 			</p>
 		{/if}
@@ -249,7 +250,7 @@
 							class="absolute top-0.5 left-1/2 -translate-x-1/2"
 							onclick={showWaiting}
 						>
-							Show {news} new {news === 1 ? 'request' : 'requests'}
+							{m.requests_show_new({ count: news })}
 						</Button>
 					{/if}
 				</div>
@@ -269,19 +270,19 @@
 							hasMore={list.nextCursor !== null}
 							loading={loadingMore}
 							error={moreError}
-							unit={['request', 'requests']}
+							unit={[m.requests_unit_request(), m.requests_unit_requests()]}
 							onLoad={loadMore}
 						/>
 					{:else if filtered}
-						<EmptyState title="Nothing matches these filters.">
+						<EmptyState title={m.requests_none_match()}>
 							<Button variant="outline" class="border-edge" onclick={() => void go({ filter: {} })}>
-								Clear filters
+								{m.requests_clear_filters()}
 							</Button>
 						</EmptyState>
 					{:else}
 						<EmptyState
-							title="No requests yet"
-							description="Requests appear here a moment after a client sends them."
+							title={m.requests_empty_title()}
+							description={m.requests_empty_description()}
 						>
 							{#if data.newestTokenId}
 								<Button
@@ -289,32 +290,29 @@
 									variant="outline"
 									class="border-edge"
 								>
-									Show how to connect
+									{m.requests_show_connect()}
 								</Button>
 							{:else if canCreate}
-								<Button href="{resolve('/app/tokens')}?new=1">Create a token</Button>
+								<Button href="{resolve('/app/tokens')}?new=1">{m.requests_create_token()}</Button>
 							{/if}
 						</EmptyState>
 					{/if}
 				</div>
-				<p class="mt-6 max-w-[72ch] text-xs text-muted-foreground">
-					Calls with a missing, unknown or revoked token are not listed, because they belong to no
-					token. Clients see a 401.
-				</p>
+				<p class="mt-6 max-w-[72ch] text-xs text-muted-foreground">{m.requests_unlisted_note()}</p>
 			</div>
 
 			{#if data.requestId && wide.current}
 				<aside
 					bind:this={panel}
 					tabindex="-1"
-					aria-label="Request details"
+					aria-label={m.requests_details_label()}
 					class="sticky top-[calc(var(--shell-top)+1rem)] max-h-[calc(100dvh-var(--shell-top)-2rem)] overflow-y-auto border-l py-1 pl-8 outline-none"
 				>
 					<Button
 						variant="ghost"
 						size="icon-sm"
 						class="absolute top-0 right-0"
-						aria-label="Close details"
+						aria-label={m.requests_close_details()}
 						onclick={close}
 					>
 						<X />
@@ -322,7 +320,7 @@
 					{@render details()}
 				</aside>
 				<p class="sr-only" role="status">
-					Details are shown beside the list. Press Enter again to go to them.
+					{m.requests_details_beside()}
 				</p>
 			{/if}
 		</div>
@@ -332,7 +330,7 @@
 {#if !wide.current}
 	<Sheet.Root open={!!data.requestId} onOpenChange={(open) => !open && close()}>
 		<Sheet.Content class="w-full! max-w-none! overflow-y-auto px-4 pt-5 pb-10 sm:px-6">
-			<Sheet.Description class="sr-only">Details of one request</Sheet.Description>
+			<Sheet.Description class="sr-only">{m.requests_details_sr()}</Sheet.Description>
 			{@render details()}
 		</Sheet.Content>
 	</Sheet.Root>

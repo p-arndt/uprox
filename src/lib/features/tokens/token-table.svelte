@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
@@ -25,14 +26,15 @@
 		NO_FILTER,
 		parseTokenFilter,
 		sortTokens,
-		STATUS_OPTIONS,
+		statusOptions,
 		TOKEN_SORT,
 		TOKEN_SORT_KEYS,
 		tokenFilterParams,
 		type StatusFilter,
 		type TokenFilter
 	} from './token-list';
-	import { expiresSoon, nameList, REVOKE_CONSEQUENCE, type TokenRow } from './tokens';
+	import { expiresSoon, nameList, revokeConsequence, type TokenRow } from './tokens';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 
 	let {
 		tokens,
@@ -58,6 +60,7 @@
 	let revoking = $state(false);
 
 	const colours = $derived(projectColours(tokens.map((t) => t.projectName)));
+	const statuses = statusOptions();
 	const withProject = $derived(page.data.showProjects && !hideProject);
 	const result = $derived(filterTokens(tokens, filter, page.data.user.id));
 	const rows = $derived(sortTokens(result.rows, sort));
@@ -83,21 +86,28 @@
 	}
 
 	const columns: Column<TokenRow>[] = $derived([
-		{ key: 'name', label: 'Name', cell: nameCell, sortable: true },
+		{ key: 'name', label: m.tokens_column_name(), cell: nameCell, sortable: true },
 		...(withProject
-			? [{ key: 'project', label: 'Project', cell: projectCell, class: 'rows:hidden' }]
+			? [
+					{
+						key: 'project',
+						label: m.tokens_column_project(),
+						cell: projectCell,
+						class: 'rows:hidden'
+					}
+				]
 			: []),
 		{
 			key: 'environment',
-			label: 'Environment',
+			label: m.tokens_column_environment(),
 			text: (t: TokenRow) => t.environment,
 			class: 'rows:hidden'
 		},
-		{ key: 'lastUsed', label: 'Last used', cell: usedCell, sortable: true },
-		{ key: 'expires', label: 'Expires', cell: expiresCell, sortable: true },
+		{ key: 'lastUsed', label: m.tokens_column_last_used(), cell: usedCell, sortable: true },
+		{ key: 'expires', label: m.tokens_column_expires(), cell: expiresCell, sortable: true },
 		{
 			key: 'created',
-			label: 'Created',
+			label: m.tokens_column_created(),
 			cell: createdCell,
 			sortable: true,
 			class: 'rows:hidden'
@@ -110,7 +120,7 @@
 		{#if t.writable}
 			<Checkbox
 				class="mt-0.5"
-				aria-label="Select {t.name}"
+				aria-label={m.tokens_select_token({ name: t.name })}
 				bind:checked={
 					() => picked.includes(t.id),
 					(on) => (picked = on ? [...picked, t.id] : picked.filter((id) => id !== t.id))
@@ -128,7 +138,7 @@
 			</a>
 			{#if t.status !== 'active'}
 				<span class="ml-1.5 text-muted-foreground">
-					{t.status === 'expired' ? 'Expired' : 'Revoked'}
+					{t.status === 'expired' ? m.tokens_status_expired() : m.tokens_status_revoked()}
 				</span>
 			{/if}
 			<code class="block text-xs break-all text-muted-foreground">{t.display}</code>
@@ -149,7 +159,8 @@
 {#snippet usedCell(t: TokenRow)}<RelativeTime value={t.lastUsedAt} />{/snippet}
 {#snippet expiresCell(t: TokenRow)}
 	{#if expiresSoon(t)}
-		<span class="text-attention-ink"><RelativeTime value={t.expiresAt} />, soon</span>
+		{@const [before, after] = aroundSlot(m.tokens_meta_expires_soon({ time: SLOT }))}
+		<span class="text-attention-ink">{before}<RelativeTime value={t.expiresAt} />{after}</span>
 	{:else}
 		<RelativeTime value={t.expiresAt} />
 	{/if}
@@ -157,50 +168,50 @@
 {#snippet createdCell(t: TokenRow)}
 	<RelativeTime value={t.createdAt} />
 	<span class="block truncate text-xs text-muted-foreground">
-		{t.createdByName ?? 'Deleted account'}
+		{t.createdByName ?? m.tokens_deleted_account()}
 	</span>
 {/snippet}
 
 {#if tokens.length === 0}
 	<EmptyState
-		title="No tokens yet"
-		description={onnew
-			? 'Apps use a token to call uprox.'
-			: 'Ask someone with the Developer role to create one.'}
+		title={m.tokens_no_tokens()}
+		description={onnew ? m.tokens_no_tokens_hint() : m.tokens_no_tokens_hint_readonly()}
 	>
-		{#if onnew}<Button onclick={onnew}>New token</Button>{/if}
+		{#if onnew}<Button onclick={onnew}>{m.nav_new_token()}</Button>{/if}
 	</EmptyState>
 {:else}
 	<div>
 		<div class="mb-4 flex flex-wrap items-center gap-2" role="search">
 			<SearchInput
-				label="Search tokens"
-				placeholder={withProject ? 'Search by name, prefix or project' : 'Search by name or prefix'}
+				label={m.tokens_search_label()}
+				placeholder={withProject
+					? m.tokens_search_placeholder_project()
+					: m.tokens_search_placeholder()}
 				bind:value={() => filter.q, (q) => apply({ q })}
 				class="w-full sm:w-72"
 			/>
 			<SelectField
-				aria-label="Status"
+				aria-label={m.tokens_status_label()}
 				value={filter.status}
-				options={STATUS_OPTIONS}
+				options={statuses}
 				onValueChange={(status) => apply({ status: status as StatusFilter })}
 				class="w-auto min-w-28"
 			/>
 			{#if withProject && projectOptions.length > 1}
 				<SelectField
-					aria-label="Project"
+					aria-label={m.tokens_column_project()}
 					value={filter.project}
-					options={[{ value: '', label: 'All projects' }, ...projectOptions]}
+					options={[{ value: '', label: m.tokens_all_projects() }, ...projectOptions]}
 					onValueChange={(project) => apply({ project })}
 					class="w-auto max-w-52 min-w-32"
 				/>
 			{/if}
 			{#if environments.length > 1}
 				<SelectField
-					aria-label="Environment"
+					aria-label={m.tokens_column_environment()}
 					value={filter.environment}
 					options={[
-						{ value: '', label: 'All environments' },
+						{ value: '', label: m.tokens_all_environments() },
 						...environments.map((e) => ({ value: e, label: e }))
 					]}
 					onValueChange={(environment) => apply({ environment })}
@@ -209,15 +220,15 @@
 			{/if}
 			<label class="flex min-h-9 items-center gap-2 px-1 pointer-coarse:min-h-11">
 				<Checkbox bind:checked={() => filter.mine, (mine) => apply({ mine })} />
-				Created by me
+				{m.tokens_created_by_me()}
 			</label>
 			{#if isFiltered(filter)}
-				<Button variant="ghost" onclick={() => apply(NO_FILTER)}>Clear filters</Button>
+				<Button variant="ghost" onclick={() => apply(NO_FILTER)}>{m.tokens_clear_filters()}</Button>
 			{/if}
 		</div>
 
 		<DataTable
-			caption="Tokens"
+			caption={m.tokens_caption()}
 			{columns}
 			{rows}
 			rowKey={(t) => t.id}
@@ -231,7 +242,7 @@
 			{/snippet}
 			{#snippet empty()}
 				<div class="flex flex-wrap items-center gap-3 border-t py-6">
-					<p>Nothing matches these filters.</p>
+					<p>{m.tokens_nothing_matches()}</p>
 					{#if isFiltered(filter)}
 						<Button
 							variant="outline"
@@ -239,7 +250,7 @@
 							class="border-edge"
 							onclick={() => apply(NO_FILTER)}
 						>
-							Clear filters
+							{m.tokens_clear_filters()}
 						</Button>
 					{/if}
 				</div>
@@ -248,9 +259,9 @@
 
 		{#if result.hiddenRevoked > 0}
 			<p class="mt-3 flex flex-wrap items-center gap-x-2 text-muted-foreground">
-				{result.hiddenRevoked} revoked {result.hiddenRevoked === 1 ? 'token' : 'tokens'} hidden
+				{m.tokens_hidden_revoked({ count: result.hiddenRevoked })}
 				<Button variant="link" size="sm" class="px-1" onclick={() => apply({ status: 'all' })}>
-					Show
+					{m.tokens_show()}
 				</Button>
 			</p>
 		{/if}
@@ -259,9 +270,13 @@
 			<div
 				class="sticky bottom-0 z-20 mt-3 flex flex-wrap items-center gap-2 border-t bg-background py-3"
 			>
-				<p class="mr-auto font-medium tabular-nums" role="status">{selection.length} selected</p>
-				<Button variant="ghost" onclick={() => (picked = [])}>Clear</Button>
-				<Button variant="destructive" onclick={() => (revoking = true)}>Revoke…</Button>
+				<p class="mr-auto font-medium tabular-nums" role="status">
+					{m.tokens_selected({ count: selection.length })}
+				</p>
+				<Button variant="ghost" onclick={() => (picked = [])}>{m.tokens_clear()}</Button>
+				<Button variant="destructive" onclick={() => (revoking = true)}>
+					{m.tokens_menu_revoke()}
+				</Button>
 			</div>
 		{/if}
 	</div>
@@ -272,15 +287,18 @@
 <ConfirmDialog
 	bind:open={revoking}
 	title={selection.length === 1
-		? `Revoke ${selection[0]?.name}?`
-		: `Revoke ${selection.length} tokens?`}
+		? m.tokens_revoke_title({ name: selection[0]?.name ?? '' })
+		: m.tokens_revoke_many_title({ count: selection.length })}
 	description={selection.length === 1
-		? REVOKE_CONSEQUENCE
-		: `${nameList(selection.map((t) => t.name))}. ${REVOKE_CONSEQUENCE}`}
-	actionLabel={selection.length === 1 ? 'Revoke token' : 'Revoke tokens'}
+		? revokeConsequence()
+		: m.tokens_revoke_many_description({
+				names: nameList(selection.map((t) => t.name)),
+				consequence: revokeConsequence()
+			})}
+	actionLabel={selection.length === 1 ? m.tokens_revoke_token() : m.tokens_revoke_tokens()}
 	action="/app/tokens?/revoke"
 	onDone={() => {
-		toast(picked.length === 1 ? 'Token revoked' : 'Tokens revoked');
+		toast(picked.length === 1 ? m.tokens_revoked_toast() : m.tokens_revoked_many_toast());
 		picked = [];
 	}}
 >

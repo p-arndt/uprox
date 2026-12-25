@@ -1,5 +1,6 @@
 /** Client-safe types and rules of the connection forms and the connection table. */
 import type { ConnectionTest, GatewayResult } from '#lib/server/gateway-client.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 /** What a form needs to know about a provider; `PROVIDERS` entries fit as they are. */
 export interface ProviderInfo {
@@ -37,15 +38,11 @@ export type TestOutcome =
 export function testOutcome(result: GatewayResult<ConnectionTest>): TestOutcome {
 	if (result.status === 'unavailable') return { status: 'untested', reason: result.reason };
 	if (result.status === 'not_found') {
-		return { status: 'untested', reason: 'The gateway has not loaded this connection yet' };
+		return { status: 'untested', reason: m.connections_not_loaded_yet() };
 	}
 	return result.data.ok
 		? { status: 'ok', models: result.data.models }
 		: { status: 'failed', message: result.data.message };
-}
-
-export function modelCountText(count: number): string {
-	return `${count.toLocaleString('en-US')} ${count === 1 ? 'model' : 'models'}`;
 }
 
 /**
@@ -65,7 +62,7 @@ export function slugFromLabel(label: string): string {
 
 /** The provider's name, numbered when its slug is already in use. */
 export function defaultLabel(provider: ProviderInfo, existing: readonly ExistingConnection[]) {
-	const base = provider.id === 'custom' ? 'Custom' : provider.label;
+	const base = provider.id === 'custom' ? m.connections_custom_label() : provider.label;
 	const taken = new Set(existing.map((c) => c.slug));
 	let label = base;
 	for (let n = 2; taken.has(slugFromLabel(label)); n++) label = `${base} ${n}`;
@@ -75,29 +72,27 @@ export function defaultLabel(provider: ProviderInfo, existing: readonly Existing
 export function addressHint(provider: string): string {
 	switch (provider) {
 		case 'azure':
-			return 'The endpoint of your Azure resource. Models are called by their deployment name.';
+			return m.connections_address_hint_azure();
 		case 'ollama':
-			return 'For example http://ollama:11434';
+			return m.connections_address_hint_ollama();
 		default:
-			return 'The base URL of an OpenAI-compatible API, including its path, such as /v1.';
+			return m.connections_address_hint_default();
 	}
 }
 
 /** What to have at hand, for the provider list. */
 export function requirementText(provider: ProviderInfo): string {
-	if (!provider.requiresEndpoint) return 'API key';
-	return provider.optionalAuth ? 'Address' : 'Address and API key';
+	if (!provider.requiresEndpoint) return m.connections_api_key();
+	return provider.optionalAuth ? m.connections_address() : m.connections_requirement_address_key();
 }
 
 export function addressError(provider: ProviderInfo, address: string): string | null {
 	const value = address.trim();
 	if (!provider.requiresEndpoint) return null;
-	if (!value) return 'Enter the address';
+	if (!value) return m.connections_enter_address();
 	const protocols = provider.allowsHttp ? ['https:', 'http:'] : ['https:'];
 	if (!URL.canParse(value) || !protocols.includes(new URL(value).protocol)) {
-		return provider.allowsHttp
-			? 'Enter a full address that starts with https:// or http://'
-			: 'Enter a full address that starts with https://';
+		return provider.allowsHttp ? m.connections_address_http_https() : m.connections_address_https();
 	}
 	return null;
 }

@@ -4,6 +4,7 @@
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import type { Column } from '#lib/components/data/data-table.ts';
 	import RowMenu, { type RowAction } from '#lib/components/data/row-menu.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 
 	interface Alias {
 		id: string;
@@ -23,8 +24,13 @@
 	} = $props();
 
 	const columns: Column<Alias>[] = $derived([
-		{ key: 'name', label: 'Name', cell: name, class: 'w-1/3 rows:w-auto' },
-		{ key: 'targets', label: 'Targets in order', cell: targets, class: 'rows:col-span-2' }
+		{ key: 'name', label: m.aliases_col_name(), cell: name, class: 'w-1/3 rows:w-auto' },
+		{
+			key: 'targets',
+			label: m.aliases_col_targets(),
+			cell: targets,
+			class: 'rows:col-span-2'
+		}
 	]);
 </script>
 
@@ -34,7 +40,7 @@
 {#snippet targets(alias: Alias)}
 	<span class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rows:mt-1">
 		{#each alias.targets as target, i (target)}
-			{#if i > 0}<span class="text-muted-foreground">then</span>{/if}
+			{#if i > 0}<span class="text-muted-foreground">{m.aliases_then()}</span>{/if}
 			<span class="inline-flex max-w-full min-w-0 items-center gap-2.5">
 				<ModelMark model={target} class="size-5 rounded-md" />
 				<span class="min-w-0 break-all">{target}</span>
@@ -43,6 +49,13 @@
 	</span>
 {/snippet}
 
-<DataTable caption="Aliases" {columns} rows={aliases} rowKey={(a) => a.id} collapse="sm" {empty}>
+<DataTable
+	caption={m.aliases_table_caption()}
+	{columns}
+	rows={aliases}
+	rowKey={(a) => a.id}
+	collapse="sm"
+	{empty}
+>
 	{#snippet actions(alias)}<RowMenu name={alias.name} actions={actionsFor(alias)} />{/snippet}
 </DataTable>

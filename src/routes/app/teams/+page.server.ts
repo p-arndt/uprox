@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { m } from '#lib/paraglide/messages.js';
 import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
 import { organizationParent, teamRows } from '#lib/features/teams/team-data.server.ts';
 import { parseTeamSort } from '#lib/features/teams/team-list.ts';
@@ -33,7 +34,7 @@ async function named<T>(field: string, run: () => Promise<T>): Promise<T> {
 		return await run();
 	} catch (err) {
 		if (!(err instanceof InputError) || err.field !== 'name') throw err;
-		const message = err.status === 409 ? 'This name is already in use' : err.message;
+		const message = err.status === 409 ? m.people_error_name_in_use() : err.message;
 		throw new InputError(message, err.status, field);
 	}
 }
@@ -59,10 +60,10 @@ export const actions: Actions = {
 		const currentName = text(data, 'currentName').trim();
 		const name = text(data, 'newName').trim();
 		// Checked before anything is written, because the two changes are separate transactions.
-		if (!currentName) return fail(400, { field: 'currentName', message: 'Enter a name' });
-		if (!name) return fail(400, { field: 'newName', message: 'Enter a name' });
+		if (!currentName) return fail(400, { field: 'currentName', message: m.people_enter_name() });
+		if (!name) return fail(400, { field: 'newName', message: m.people_enter_name() });
 		if (slugFor(currentName) === slugFor(name)) {
-			return fail(400, { field: 'newName', message: 'Use two different names' });
+			return fail(400, { field: 'newName', message: m.people_error_names_equal() });
 		}
 		try {
 			await named('currentName', () =>

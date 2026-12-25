@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TrendBars from '#lib/components/data/trend-bars.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { headlineFigures } from '#lib/features/usage/headline.ts';
 	import type { UsageMetric } from '#lib/features/usage/metric.ts';
 	import type { UsageTotals, UsageTrendPoint } from '#lib/features/usage/types.ts';
@@ -13,6 +14,7 @@
 		prevTotals,
 		comparison,
 		comparedWith,
+		baseline,
 		period,
 		dates,
 		metric,
@@ -27,6 +29,8 @@
 		comparison: 'pending' | 'ready' | 'failed';
 		/** the previous window's exact dates */
 		comparedWith: string;
+		/** what the previous window is called, in words */
+		baseline: string;
 		/** the chosen range in words */
 		period: string;
 		/** the days it covers, where its name does not say */
@@ -41,17 +45,14 @@
 		point: { label: string; index: number } | null;
 	} = $props();
 
-	/** "Last 30 days" is compared with "the 30 days before"; other ranges name their dates. */
-	const before = $derived(period.replace(/^Last (?=\d)/, 'the '));
-	const baseline = $derived(before === period ? comparedWith : `${before} before`);
 	/** Said once above the figures instead of under each of them. */
 	const nothingBefore = $derived(prevTotals?.requests === 0);
 	const versus = $derived(
 		comparison === 'failed'
-			? 'no comparison available'
+			? m.usage_versus_failed()
 			: nothingBefore
-				? `no requests in ${baseline} to compare with`
-				: `compared with ${baseline}`
+				? m.usage_versus_nothing_before({ baseline })
+				: m.usage_versus_compared({ baseline })
 	);
 	const figures = $derived(headlineFigures(totals, prevTotals));
 	const courses = $derived(trend.map((at) => headlineFigures(at, null)));
@@ -72,13 +73,13 @@
 		<span class="shrink-0 font-medium">{point?.label ?? period}</span>
 		{#if !point}
 			<span class="max-w-full truncate text-muted-foreground" title={comparedWith}>
-				{dates ? `${dates}, ${versus}` : versus}
+				{dates ? m.usage_dates_and_versus({ dates, versus }) : versus}
 			</span>
 		{/if}
 	</p>
 	<div
 		role="group"
-		aria-label="Figures"
+		aria-label={m.usage_figures()}
 		class="mt-5 grid grid-cols-2 gap-y-6 @min-[44rem]/figures:grid-cols-3 @min-[59rem]/figures:grid-cols-6"
 	>
 		{#each figures as figure, i (figure.label)}

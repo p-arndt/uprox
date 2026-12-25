@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatUsd } from '#lib/format.ts';
 	import { usageLevel } from './usage-level';
 
@@ -33,7 +34,11 @@
 	} as const;
 	const tone = $derived(TONES[level.tone]);
 	const state = $derived(
-		level.tone === 'alarm' ? 'Limit reached' : level.tone === 'attention' ? 'Close to limit' : null
+		level.tone === 'alarm'
+			? m.usage_bar_limit_reached()
+			: level.tone === 'attention'
+				? m.usage_bar_close_to_limit()
+				: null
 	);
 </script>
 
@@ -43,7 +48,11 @@
 		<span class="tabular-nums {compact ? 'text-xs' : ''}">
 			{asShare && limit !== null ? `${level.percent}%` : format(used)}
 			<span class="text-muted-foreground">
-				{limit === null ? (compact ? 'no limit' : 'used, no limit') : `of ${format(limit)}`}
+				{limit === null
+					? compact
+						? m.usage_bar_no_limit()
+						: m.usage_bar_used_no_limit()
+					: m.usage_bar_of({ limit: format(limit) })}
 			</span>
 		</span>
 	</div>
@@ -56,7 +65,11 @@
 			aria-valuemin={0}
 			aria-valuemax={limit}
 			aria-valuenow={Math.min(used, limit)}
-			aria-valuetext="{format(used)} of {format(limit)}, {level.percent}%"
+			aria-valuetext={m.usage_bar_value_text({
+				used: format(used),
+				limit: format(limit),
+				percent: level.percent
+			})}
 		>
 			<div class="h-full rounded-full {tone.fill}" style:width="{level.fill * 100}%"></div>
 			{#if level.limitMark < 1}

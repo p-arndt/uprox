@@ -22,6 +22,7 @@ import {
 } from '#lib/server/gateway-client.ts';
 import { InputError, requireId, requireText, slugify, uniqueOr } from '#lib/server/input.ts';
 import { getProvider, type ProviderDef } from '#lib/server/providers.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 type ConnectionRow = typeof providerConnection.$inferSelect;
 
@@ -42,7 +43,6 @@ export interface ConnectionView {
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const SLUG_TAKEN = 'Another connection uses this slug';
 /** Four characters of a shorter key would give too much of it away. */
 const MIN_HINT_KEY_LENGTH = 16;
 
@@ -72,18 +72,14 @@ export async function listConnections(access: Access): Promise<ConnectionView[]>
 function checkSlug(value: string): string {
 	const slug = value.trim();
 	if (!SLUG.test(slug)) {
-		throw new InputError(
-			'Use 1 to 63 lower-case letters, digits and dashes, starting with a letter or digit',
-			400,
-			'slug'
-		);
+		throw new InputError(m.connections_slug_rule(), 400, 'slug');
 	}
 	return slug;
 }
 
 function requireProvider(id: string): ProviderDef {
 	const def = getProvider(id);
-	if (!def) throw new InputError('Unknown provider', 400, 'provider');
+	if (!def) throw new InputError(m.connections_unknown_provider(), 400, 'provider');
 	return def;
 }
 
@@ -97,32 +93,30 @@ function checkBaseUrl(def: ProviderDef, value: string | null | undefined): strin
 		throw new InputError(message, 400, 'baseUrl');
 	};
 	if (!def.requiresEndpoint) {
-		return raw ? reject(`${def.label} has a fixed address; leave the base URL empty`) : null;
+		return raw ? reject(m.connections_fixed_address({ provider: def.label })) : null;
 	}
-	if (!raw) return reject('Base URL is required');
-	if (raw.length > 2000 || !URL.canParse(raw)) return reject('Enter a valid URL');
+	if (!raw) return reject(m.connections_base_url_required());
+	if (raw.length > 2000 || !URL.canParse(raw)) return reject(m.connections_enter_valid_url());
 	const url = new URL(raw);
 	if (url.protocol !== 'https:' && !(def.allowsHttp && url.protocol === 'http:')) {
-		return reject(
-			def.allowsHttp ? 'The URL must start with https:// or http://' : 'The URL must use https://'
-		);
+		return reject(def.allowsHttp ? m.connections_url_http_https() : m.connections_url_https());
 	}
 	if (url.username || url.password) {
-		return reject('Put credentials in the key field, not in the URL');
+		return reject(m.connections_url_credentials());
 	}
-	if (/[?#]/.test(raw)) return reject('The URL must not contain a query or fragment');
+	if (/[?#]/.test(raw)) return reject(m.connections_url_query());
 	return url.origin + url.pathname.replace(/\/+$/, '');
 }
 
 function checkKey(def: ProviderDef, value: string | null | undefined): string {
 	const key = value?.trim() ?? '';
-	if (!key && !def.optionalAuth) throw new InputError('A key is required', 400, 'key');
+	if (!key && !def.optionalAuth) throw new InputError(m.connections_key_required(), 400, 'key');
 	// it becomes a header value
 	if (/[^\x21-\x7e]/.test(key) && !def.optionalAuth) {
-		throw new InputError('The key contains invalid characters', 400, 'key');
+		throw new InputError(m.connections_key_invalid_chars(), 400, 'key');
 	}
 	if (key.length > 4000 || /\p{Cc}/u.test(key)) {
-		throw new InputError('The key is not valid', 400, 'key');
+		throw new InputError(m.connections_key_not_valid(), 400, 'key');
 	}
 	return key;
 }
@@ -135,7 +129,7 @@ function keyColumns(def: ProviderDef, key: string) {
 
 function checkPriority(value: number): number {
 	if (!Number.isInteger(value) || Math.abs(value) > 1_000_000) {
-		throw new InputError('Priority must be a whole number', 400, 'priority');
+		throw new InputError(m.connections_priority_whole(), 400, 'priority');
 	}
 	return value;
 }
@@ -156,7 +150,7 @@ export async function createConnection(
 ): Promise<{ id: string; slug: string }> {
 	actor.access.require('connections.write');
 	const def = requireProvider(input.provider);
-	const label = requireText(input.label, 'label', 'Label');
+	const label = requireText(input.label, 'label', m.connections_label());
 	const slug = checkSlug(input.slug?.trim() || slugify(label) || def.id);
 	const values = {
 		provider: def.id,
@@ -168,7 +162,7 @@ export async function createConnection(
 		createdByUserId: actor.userId,
 		...keyColumns(def, checkKey(def, input.key))
 	};
-	return uniqueOr(SLUG_TAKEN, 'slug', () =>
+	return uniqueOr(m.connections_slug_taken, 'slug', () =>
 		db.transaction(async (tx) => {
 			const [row] = await tx
 				.insert(providerConnection)
@@ -191,9 +185,9 @@ async function lockConnection(tx: Transaction, id: string): Promise<ConnectionRo
 	const [row] = await tx
 		.select()
 		.from(providerConnection)
-		.where(eq(providerConnection.id, requireId(id, 'Connection')))
+		.where(eq(providerConnection.id, requireId(id, m.connections_not_found())))
 		.for('update');
-	if (!row) throw new InputError('Connection not found', 404);
+	if (!row) throw new InputError(m.connections_not_found(), 404);
 	return row;
 }
 
@@ -203,7 +197,9 @@ async function requireUnusedSlug(tx: Transaction, slug: string): Promise<void> {
 		.select({ name: modelAlias.name, targets: modelAlias.targets })
 		.from(modelAlias);
 	const user = aliases.find((a) => a.targets.some((t) => t.startsWith(`${slug}/`)));
-	if (user) throw new InputError(`The alias "${user.name}" uses this connection`, 409, 'slug');
+	if (user) {
+		throw new InputError(m.connections_alias_uses_slug({ name: user.name }), 409, 'slug');
+	}
 }
 
 /**
@@ -224,12 +220,14 @@ export async function updateConnection(
 	}
 ): Promise<void> {
 	actor.access.require('connections.write');
-	await uniqueOr(SLUG_TAKEN, 'slug', () =>
+	await uniqueOr(m.connections_slug_taken, 'slug', () =>
 		db.transaction(async (tx) => {
 			const row = await lockConnection(tx, id);
 			const def = requireProvider(row.provider);
 			const set: Partial<ConnectionRow> = {};
-			if (patch.label !== undefined) set.label = requireText(patch.label, 'label', 'Label');
+			if (patch.label !== undefined) {
+				set.label = requireText(patch.label, 'label', m.connections_label());
+			}
 			if (patch.slug !== undefined) set.slug = checkSlug(patch.slug);
 			if (patch.baseUrl !== undefined) set.baseUrl = checkBaseUrl(def, patch.baseUrl);
 			if (patch.priority !== undefined) set.priority = checkPriority(patch.priority);
@@ -245,7 +243,7 @@ export async function updateConnection(
 				changed.baseUrl &&
 				(!row.baseUrl || new URL(changed.baseUrl).origin !== new URL(row.baseUrl).origin);
 			if (movesHost && patch.key === undefined) {
-				throw new InputError('Enter the key again to use another host', 400, 'key');
+				throw new InputError(m.connections_key_again_host(), 400, 'key');
 			}
 			if (patch.key !== undefined) {
 				Object.assign(changed, keyColumns(def, checkKey(def, patch.key)));
@@ -302,5 +300,5 @@ export async function testConnection(
 	id: string
 ): Promise<GatewayResult<ConnectionTest>> {
 	actor.access.require('connections.write');
-	return testGatewayConnection(requireId(id, 'Connection'));
+	return testGatewayConnection(requireId(id, m.connections_not_found()));
 }

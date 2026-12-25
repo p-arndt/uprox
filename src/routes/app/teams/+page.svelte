@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import type { Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
@@ -38,19 +39,25 @@
 	}
 
 	const columns: Column<TeamRow>[] = $derived([
-		{ key: 'name', label: 'Name', cell: name, sortable: true },
-		{ key: 'projects', label: 'Projects', cell: projects, numeric: true, sortable: true },
+		{ key: 'name', label: m.people_col_name(), cell: name, sortable: true },
+		{
+			key: 'projects',
+			label: m.people_col_projects(),
+			cell: projects,
+			numeric: true,
+			sortable: true
+		},
 		{
 			key: 'requests',
-			label: 'Requests this month',
+			label: m.people_col_requests_month(),
 			cell: requests,
 			numeric: true,
 			sortable: true
 		},
-		{ key: 'spend', label: 'Spend this month', cell: spend, numeric: true, sortable: true },
+		{ key: 'spend', label: m.people_col_spend_month(), cell: spend, numeric: true, sortable: true },
 		{
 			key: 'budget',
-			label: 'Monthly budget',
+			label: m.people_col_budget_month(),
 			cell: budget,
 			sortable: true,
 			class: 'w-52 rows:w-auto'
@@ -58,7 +65,7 @@
 	]);
 </script>
 
-<svelte:head><title>Teams · uprox</title></svelte:head>
+<svelte:head><title>{m.nav_teams()} · uprox</title></svelte:head>
 
 {#snippet name(t: TeamRow)}
 	<div class="flex min-w-0 items-center gap-3.5">
@@ -71,7 +78,7 @@
 				{t.name}
 			</a>
 			<span class="line-clamp-1 text-muted-foreground">
-				{t.split.map((project) => project.name).join(', ') || 'No projects yet'}
+				{t.split.map((project) => project.name).join(', ') || m.people_no_projects_yet()}
 			</span>
 		</div>
 	</div>
@@ -98,7 +105,7 @@
 {#snippet budget(t: TeamRow)}
 	{#if t.budget}
 		<UsageBar
-			label="Monthly budget of {t.name}"
+			label={m.people_team_budget_label({ name: t.name })}
 			used={t.budget.spent}
 			limit={t.budget.limit}
 			compact
@@ -110,13 +117,13 @@
 {/snippet}
 
 <PageShell>
-	<PageHeader title="Teams">
+	<PageHeader title={m.nav_teams()}>
 		{#snippet action()}
-			{#if mayCreate}<Button onclick={() => (creating = true)}>New team</Button>{/if}
+			{#if mayCreate}<Button onclick={() => (creating = true)}>{m.people_new_team()}</Button>{/if}
 		{/snippet}
 	</PageHeader>
 	<DataTable
-		caption="Teams"
+		caption={m.nav_teams()}
 		{columns}
 		{rows}
 		rowKey={(t) => t.id}

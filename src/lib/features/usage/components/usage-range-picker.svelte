@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatDayRange, windowDays } from '#lib/features/usage/date-range.ts';
 	import type { UsageUrlOverrides } from '#lib/features/usage/url.ts';
 	import Calendar from '@lucide/svelte/icons/calendar';
@@ -79,7 +80,7 @@
 				class="border-edge font-normal max-sm:w-full pointer-coarse:min-h-11"
 			>
 				<Calendar class="text-muted-foreground" />
-				<span class="sr-only">Range:</span>
+				<span class="sr-only">{m.usage_range_label()}</span>
 				<span class="max-sm:flex-1 max-sm:text-left">{label}</span>
 				<ChevronDown class="text-muted-foreground" />
 			</Button>
@@ -108,7 +109,7 @@
 				{/each}
 				<li class="mt-1 border-t pt-1 sm:hidden">
 					<button type="button" class={ITEM} onclick={() => (choosingDates = true)}>
-						Custom range…
+						{m.usage_custom_range()}
 						{#if isCustom}<Check class="size-4 shrink-0" aria-hidden="true" />{/if}
 					</button>
 				</li>
@@ -123,13 +124,15 @@
 					class="[--accent:color-mix(in_oklab,var(--primary)_18%,transparent)]"
 				/>
 				<div class="px-2 pb-2 sm:hidden">
-					<Button variant="ghost" size="sm" onclick={() => (choosingDates = false)}>Back</Button>
+					<Button variant="ghost" size="sm" onclick={() => (choosingDates = false)}>
+						{m.usage_back()}
+					</Button>
 				</div>
 			</div>
 		</div>
 		<p class="border-t px-3 py-2 text-xs text-muted-foreground">
-			<span class={choosingDates ? '' : 'max-sm:hidden'}>Pick the first and the last day.</span>
-			Days are UTC.
+			<span class={choosingDates ? '' : 'max-sm:hidden'}>{m.usage_pick_days()}</span>
+			{m.usage_days_utc()}
 		</p>
 	</Popover.Content>
 </Popover.Root>

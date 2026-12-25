@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import Mail from '@lucide/svelte/icons/mail';
 	import { toast } from 'svelte-sonner';
 	import CopyField from '#lib/components/data/copy-field.svelte';
@@ -9,7 +10,7 @@
 	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
 	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
 	import type { InvitationView } from '#lib/server/members.ts';
-	import { capitalize, placeName } from './places';
+	import { placeText } from './places';
 
 	let {
 		invitations,
@@ -25,7 +26,7 @@
 	async function copy(invitation: InvitationView) {
 		try {
 			await navigator.clipboard.writeText(linkOf(invitation));
-			toast(`Invitation link for ${invitation.email} copied`);
+			toast(m.people_invitation_link_copied({ email: invitation.email }));
 		} catch {
 			// plain http has no clipboard; the link is then shown for copying by hand
 			sharing = invitation;
@@ -33,18 +34,18 @@
 	}
 
 	const columns: Column<InvitationView>[] = $derived([
-		{ key: 'email', label: 'Email', cell: address },
-		{ key: 'role', label: 'Role', text: (i) => i.roleName },
+		{ key: 'email', label: m.people_col_email(), cell: address },
+		{ key: 'role', label: m.people_col_role(), text: (i) => i.roleName },
 		...(showWhere
 			? [
 					{
 						key: 'where',
-						label: 'Where',
-						text: (i: InvitationView) => capitalize(placeName(i.scope, i.scopeName, showTeams))
+						label: m.people_col_where(),
+						text: (i: InvitationView) => placeText(i.scope, i.scopeName, showTeams, 'title')
 					}
 				]
 			: []),
-		{ key: 'expires', label: 'Expires', cell: expires }
+		{ key: 'expires', label: m.people_col_expires(), cell: expires }
 	]);
 </script>
 
@@ -62,7 +63,7 @@
 {#snippet expires(i: InvitationView)}<RelativeTime value={i.expiresAt} />{/snippet}
 
 <DataTable
-	caption="Open invitations"
+	caption={m.people_open_invitations()}
 	{columns}
 	rows={invitations}
 	rowKey={(i) => i.id}
@@ -71,10 +72,10 @@
 >
 	{#snippet actions(i)}
 		<RowMenu
-			name="the invitation for {i.email}"
+			name={m.people_invitation_for({ email: i.email })}
 			actions={[
-				{ label: 'Copy link', onSelect: () => copy(i) },
-				{ label: 'Withdraw…', destructive: true, onSelect: () => (withdrawing = i) }
+				{ label: m.people_copy_link(), onSelect: () => copy(i) },
+				{ label: m.people_withdraw_action(), destructive: true, onSelect: () => (withdrawing = i) }
 			]}
 		/>
 	{/snippet}
@@ -83,16 +84,16 @@
 <EntityDialog
 	open={sharing !== null}
 	onClose={() => (sharing = null)}
-	title="Invitation link for {sharing?.email}"
+	title={m.people_invitation_link_title({ email: sharing?.email ?? '' })}
 >
-	{#if sharing}<CopyField label="Invitation link" value={linkOf(sharing)} />{/if}
+	{#if sharing}<CopyField label={m.people_invitation_link_label()} value={linkOf(sharing)} />{/if}
 </EntityDialog>
 
 <ConfirmDialog
 	bind:open={() => withdrawing !== null, (open) => !open && (withdrawing = null)}
-	title="Withdraw the invitation for {withdrawing?.email}?"
-	description="The link stops working."
-	actionLabel="Withdraw invitation"
+	title={m.people_withdraw_title({ email: withdrawing?.email ?? '' })}
+	description={m.people_withdraw_description()}
+	actionLabel={m.people_withdraw_confirm()}
 	action="/app/members?/withdraw"
 >
 	{#snippet fields()}<input type="hidden" name="invitationId" value={withdrawing?.id} />{/snippet}

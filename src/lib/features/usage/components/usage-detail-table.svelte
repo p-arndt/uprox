@@ -7,10 +7,13 @@
 	import { OTHERS_COLOR } from '#lib/features/usage/colors.ts';
 	import {
 		dimensionLabel,
+		dimensionNoun,
 		isDerivedDimension,
+		valueHint,
 		valueLabel,
 		type UsageDimension
 	} from '#lib/features/usage/group.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
 	import {
 		formatCount,
@@ -91,24 +94,32 @@
 	const hasRate = $derived(rows.some((r) => r.ratePerMtok != null));
 	const columns = $derived<Column<DimensionUsageRow>[]>([
 		{ key: 'name', label: dimensionLabel(dim), cell: name, sortable: true },
-		{ key: 'spend', label: 'Spend', cell: spendCell, numeric: true, sortable: true },
+		{ key: 'spend', label: m.usage_spend(), cell: spendCell, numeric: true, sortable: true },
 		// The legend of the chart has the shares too.
 		{
 			key: 'share',
-			label: 'Share',
+			label: m.usage_share(),
 			cell: shareCell,
 			numeric: true,
 			sortable: true,
 			// takes the room the names leave, so the bars can be compared
 			class: `w-[30%] ${SPARE_COLUMN}`
 		},
-		...(splitsRequests ? [] : [figure('requests', 'Requests', (r) => formatCount(r.requests))]),
-		figure('input', 'Input', (r) => formatTokens(r.inputTokens)),
-		figure('output', 'Output', (r) => formatTokens(r.outputTokens)),
 		...(splitsRequests
 			? []
-			: [figure('perRequest', 'Cost per request', (r) => formatUsdFixed(perRequestCost(r), 4))]),
-		...(hasRate ? [figure('rate', 'Per 1M tokens', (r) => formatUsdRate(r.ratePerMtok))] : [])
+			: [figure('requests', m.usage_requests(), (r) => formatCount(r.requests))]),
+		figure('input', m.usage_input(), (r) => formatTokens(r.inputTokens)),
+		figure('output', m.usage_output(), (r) => formatTokens(r.outputTokens)),
+		...(splitsRequests
+			? []
+			: [
+					figure('perRequest', m.usage_cost_per_request(), (r) =>
+						formatUsdFixed(perRequestCost(r), 4)
+					)
+				]),
+		...(hasRate
+			? [figure('rate', m.usage_per_million_tokens(), (r) => formatUsdRate(r.ratePerMtok))]
+			: [])
 	]);
 	const linked = $derived(rows.some((r) => requestsHref?.(r)));
 	const marks = $derived(projectColours(rows.map((r) => r.label)));
@@ -126,8 +137,10 @@
 			{:else}
 				<UsageRowName {dim} value={row.key} label={row.label} />
 			{/if}
-			{#if row.hint}
-				<span class="truncate text-xs text-muted-foreground">{row.hint}</span>
+			{#if valueHint(dim, row.key, row.hint)}
+				<span class="truncate text-xs text-muted-foreground">
+					{valueHint(dim, row.key, row.hint)}
+				</span>
 			{/if}
 		</span>
 	</span>
@@ -160,13 +173,13 @@
 	{#if href}
 		<RowMenu
 			name={valueLabel(dim, row.key, row.label)}
-			actions={[{ label: 'Show requests', href }]}
+			actions={[{ label: m.usage_show_requests(), href }]}
 		/>
 	{/if}
 {/snippet}
 
 <DataTable
-	caption="Usage by {dimensionLabel(dim).toLowerCase()}"
+	caption={m.usage_table_caption({ dimension: dimensionNoun(dim) })}
 	{columns}
 	rows={table.visible}
 	rowKey={(r) => r.key}
@@ -177,6 +190,6 @@
 />
 {#if truncated && limit}
 	<p class="mt-3 text-muted-foreground">
-		The {limit} largest by spend. Add a filter or choose a shorter range to see others.
+		{m.usage_truncated({ limit })}
 	</p>
 {/if}

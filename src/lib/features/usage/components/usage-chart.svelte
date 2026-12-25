@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { OTHERS_COLOR, seriesColours } from '#lib/features/usage/colors.ts';
 	import { valueMatrix } from '#lib/features/usage/chart-math.ts';
 	import type { ChartType } from '#lib/features/usage/chart-type.ts';
@@ -38,6 +39,13 @@
 	} = $props();
 
 	const values = $derived(valueMatrix(series, buckets.length, metric));
+	const emptyText = $derived(
+		metric === 'cost'
+			? m.usage_empty_spend()
+			: metric === 'requests'
+				? m.usage_empty_requests()
+				: m.usage_empty_tokens()
+	);
 	const colours = $derived(seriesColours(dim, series));
 	// A series keeps the rank of the full list: hiding one must not repaint the others.
 	const drawn = $derived(
@@ -61,5 +69,5 @@
 	{type}
 	{highlighted}
 	bind:active
-	emptyText="No {metric === 'cost' ? 'spend' : metric} in this range."
+	{emptyText}
 />

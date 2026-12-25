@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { seriesColours } from '#lib/features/usage/colors.ts';
 	import type { UsageDimension } from '#lib/features/usage/group.ts';
 	import type { DimensionUsageRow, UsageAnalysis } from '#lib/features/usage/types.ts';
@@ -43,13 +44,13 @@
 	class="min-w-0 gap-5"
 >
 	<div class="overflow-x-auto overflow-y-hidden border-b">
-		<Tabs.List variant="line" class="h-10! gap-4 p-0" aria-label="Ways to look at the usage">
+		<Tabs.List variant="line" class="h-10! gap-4 p-0" aria-label={m.usage_ways_to_look()}>
 			{#each USAGE_VIEWS as tab (tab.key)}
 				<Tabs.Trigger
 					value={tab.key}
 					class="h-10 flex-none rounded-none px-0.5 group-data-[orientation=horizontal]/tabs:after:bottom-0"
 				>
-					{tab.label}
+					{tab.label()}
 				</Tabs.Trigger>
 			{/each}
 		</Tabs.List>
@@ -68,7 +69,7 @@
 		/>
 	</Tabs.Content>
 	<Tabs.Content value="peaks">
-		<UsageStreamedPanel state={rhythm.current} name="the peak hours">
+		<UsageStreamedPanel state={rhythm.current} failure={m.usage_panel_failed_peaks()}>
 			{#snippet children(value)}
 				{#if value}
 					<UsagePeakHours rhythm={value} metric={view.metric} window={analysis.window} />
@@ -77,33 +78,33 @@
 		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="speed">
-		<UsageStreamedPanel state={performance.current} name="speed and errors">
+		<UsageStreamedPanel state={performance.current} failure={m.usage_panel_failed_speed()}>
 			{#snippet children(value)}
 				{#if value}<UsagePerformance performance={value} totals={analysis.totals} />{/if}
 			{/snippet}
 		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="changes">
-		<UsageStreamedPanel state={movers.current} name="the changes">
+		<UsageStreamedPanel state={movers.current} failure={m.usage_panel_failed_changes()}>
 			{#snippet children(value)}
 				<UsageMovers movers={value} dim={analysis.groupBy} {comparedWith} />
 			{/snippet}
 		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="composition">
-		<UsageStreamedPanel state={donuts.current} name="the composition">
+		<UsageStreamedPanel state={donuts.current} failure={m.usage_panel_failed_composition()}>
 			{#snippet children(value)}
 				<UsageComposition panels={value} total={analysis.totals.costUsd} />
 			{/snippet}
 		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="efficiency">
-		<UsageStreamedPanel state={efficiency.current} name="the model efficiency">
+		<UsageStreamedPanel state={efficiency.current} failure={m.usage_panel_failed_efficiency()}>
 			{#snippet children(value)}<UsageModelEfficiency rows={value} />{/snippet}
 		</UsageStreamedPanel>
 	</Tabs.Content>
 	<Tabs.Content value="types">
-		<UsageStreamedPanel state={meters.current} name="the token types">
+		<UsageStreamedPanel state={meters.current} failure={m.usage_panel_failed_types()}>
 			{#snippet children(value)}
 				{#if value}<UsageTokenTypes breakdown={value} />{/if}
 			{/snippet}

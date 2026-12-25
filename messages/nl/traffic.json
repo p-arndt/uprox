@@ -1,0 +1,422 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"requests_live": "Live",
+	"requests_refresh": "Verversen",
+	"requests_refreshing": "Verversen…",
+	"requests_live_stopped": "Live-updates zijn gestopt.",
+	"requests_resume": "Hervatten",
+	"requests_show_new": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} nieuw verzoek tonen",
+				"countPlural=*": "{count} nieuwe verzoeken tonen"
+			}
+		}
+	],
+	"requests_details_beside": "De details worden naast de lijst getoond. Druk nogmaals op Enter om ernaartoe te gaan.",
+	"requests_close_details": "Details sluiten",
+	"requests_details_label": "Verzoekdetails",
+	"requests_none_match": "Niets voldoet aan deze filters.",
+	"requests_empty_title": "Nog geen verzoeken",
+	"requests_empty_description": "Verzoeken verschijnen hier even nadat een client ze stuurt.",
+	"requests_show_connect": "Toon hoe je verbindt",
+	"requests_create_token": "Token aanmaken",
+	"requests_unlisted_note": "Aanroepen met een ontbrekend, onbekend of ingetrokken token worden niet getoond, omdat ze bij geen enkel token horen. Clients krijgen een 401.",
+	"requests_more_failed": "De volgende pagina is niet geladen.",
+	"requests_none_yet": "Nog geen verzoeken. Ze verschijnen hier zodra een app er een stuurt.",
+	"requests_unit_request": "verzoek",
+	"requests_unit_requests": "verzoeken",
+	"requests_try_again": "Probeer opnieuw",
+	"requests_clear_filters": "Filters wissen",
+	"requests_no_reason": "Er is geen reden vastgelegd.",
+	"requests_view": "Verzoek bekijken",
+	"requests_no_other_yet": "Nog geen ander verzoek.",
+	"requests_no_request_yet": "Nog geen verzoek.",
+	"requests_keep_waiting": "Blijf wachten",
+	"requests_waiting_next": "Wachten op het volgende verzoek…",
+	"requests_waiting_first": "Wachten op het eerste verzoek…",
+	"requests_first_ok": "Eerste verzoek: {model}, OK, {duration}",
+	"requests_first_ok_cost": "Eerste verzoek: {model}, OK, {duration}, {cost}",
+	"requests_first_ok_cached": "Eerste verzoek: {model}, OK, {duration}, uit cache",
+	"requests_no_model": "geen model",
+	"requests_status_ok": "OK",
+	"requests_status_refused": "Geweigerd {code}",
+	"requests_status_failed": "Mislukt {code}",
+	"requests_no_tokens": "Geen tokens",
+	"requests_row_request_to": ", verzoek naar {model}",
+	"requests_row_request": ", verzoek",
+	"requests_col_time": "Tijd",
+	"requests_col_status": "Status",
+	"requests_col_model": "Model",
+	"requests_col_token": "Token",
+	"requests_col_tokens": "Invoer → uitvoer",
+	"requests_col_cost": "Kosten",
+	"requests_col_duration": "Duur",
+	"requests_caption": "Verzoeken, nieuwste eerst",
+	"requests_search_label": "Zoeken op verzoek-ID, model, token of fout",
+	"requests_status_label": "Status",
+	"requests_filter_all": "Alle",
+	"requests_filter_ok": "OK",
+	"requests_filter_refused": "Geweigerd",
+	"requests_filter_failed": "Mislukt",
+	"requests_range_label": "Tijdsbereik",
+	"requests_range_any": "Elk moment",
+	"requests_range_1h": "Laatste uur",
+	"requests_range_24h": "Laatste 24 uur",
+	"requests_range_7d": "Laatste 7 dagen",
+	"requests_range_30d": "Laatste 30 dagen",
+	"requests_more_filters": "Meer filters",
+	"requests_filter_team": "Team",
+	"requests_filter_project": "Project",
+	"requests_filter_token": "Token",
+	"requests_filter_connection": "Verbinding",
+	"requests_filter_environment": "Omgeving",
+	"requests_search_teams": "Teams zoeken",
+	"requests_search_projects": "Projecten zoeken",
+	"requests_search_tokens": "Tokens zoeken",
+	"requests_search_connections": "Verbindingen zoeken",
+	"requests_search_environments": "Omgevingen zoeken",
+	"requests_any": "Alle",
+	"requests_resets": "Reset {time}",
+	"requests_budget_daily": "{level}, dagelijks",
+	"requests_budget_monthly": "{level}, maandelijks",
+	"requests_spend_hidden": "Je kunt de uitgaven op dit niveau niet zien.",
+	"requests_change_limit": "Limiet wijzigen",
+	"requests_change_limit_of": "van {name}",
+	"request_heading_fallback": "Verzoek",
+	"request_id_label": "Verzoek-ID",
+	"request_copy_id": "Verzoek-ID kopiëren",
+	"request_load_failed": "Dit verzoek kon niet worden geladen.",
+	"request_not_found": "Dit verzoek is niet gevonden, of je hebt er geen toegang toe.",
+	"request_group_route": "Route",
+	"request_group_caller": "Aanroeper",
+	"request_group_usage": "Gebruik en kosten",
+	"request_group_timing": "Timing",
+	"request_term_requested_model": "Gevraagd model",
+	"request_term_sent_as": "Verstuurd als",
+	"request_term_connection": "Verbinding",
+	"request_term_endpoint": "Endpoint",
+	"request_term_streamed": "Gestreamd",
+	"request_term_translated": "Formaat vertaald",
+	"request_term_team": "Team",
+	"request_term_project": "Project",
+	"request_term_token": "Token",
+	"request_term_environment": "Omgeving",
+	"request_term_ip": "IP-adres",
+	"request_term_first_byte": "Eerste byte",
+	"request_term_total": "Totaal",
+	"request_term_input": "Invoer",
+	"request_term_cache_read": "waarvan uit cache gelezen",
+	"request_term_cache_write": "waarvan naar cache geschreven",
+	"request_term_output": "Uitvoer",
+	"request_term_cost": "Kosten",
+	"request_none_chosen": "Geen gekozen",
+	"request_connection_deleted": "Verwijderde verbinding",
+	"request_translated_yes": "Ja, de provider spreekt een ander formaat",
+	"request_yes": "Ja",
+	"request_no": "Nee",
+	"request_team_deleted": "Verwijderd team",
+	"request_project_deleted": "Verwijderd project",
+	"request_token_deleted": "Verwijderd token",
+	"request_cached_saved": "Beantwoord vanuit de uprox-cache. Bespaard {amount}.",
+	"request_no_tokens_used": "Er zijn geen tokens gebruikt.",
+	"request_unit_token": "token",
+	"request_unit_tokens": "tokens",
+	"request_no_price": "Er is geen prijs ingesteld voor {model}, dus dit verzoek telt niet mee voor budgetten.",
+	"request_set_price": "Prijs instellen",
+	"request_no_prompts": "uprox slaat geen prompts of antwoorden op.",
+	"request_cost_cached": "Uit cache",
+	"request_cost_unpriced": "Geen prijs",
+	"request_cost_none": "Geen kosten",
+	"request_raise_limit_or_wait": "Verhoog de limiet of wacht tot {until}.",
+	"request_rules_now": "Regels die nu gelden",
+	"request_rules_now_hint": "Regels zoals ze nu zijn. Ze kunnen sinds {time} zijn veranderd.",
+	"request_rules_failed": "De huidige regels konden niet worden geladen.",
+	"request_gateway_down_rules": "De gateway antwoordt niet, dus de huidige regels kunnen niet worden getoond.",
+	"request_token_inactive": "Dit token is niet meer actief, dus het heeft geen huidige regels.",
+	"request_no_budget_now": "Er geldt niet langer een budget voor dit token.",
+	"request_endpoints_of_token": "Endpoints van dit token:",
+	"request_all_endpoints": "Alle endpoints",
+	"request_provider_answered": "De provider antwoordde met {code}",
+	"request_provider_error_hint": "Het bericht van {provider} is naar de client gestuurd. uprox slaat het niet op.",
+	"request_provider_error_hint_unnamed": "Het bericht van de provider is naar de client gestuurd. uprox slaat het niet op.",
+	"request_provider_message_hint": "Het bericht hierboven komt van {provider}.",
+	"request_provider_message_hint_unnamed": "Het bericht hierboven komt van de provider.",
+	"request_client_closed": "De client heeft het verzoek gesloten",
+	"request_client_closed_hint": "Die verbrak de verbinding voordat het antwoord compleet was.",
+	"request_bad_request": "Het verzoek kon niet worden verwerkt",
+	"request_bad_request_hint": "Het antwoord aan de client noemt het veld. Pas het aan, of gebruik een model waarvan de provider het ondersteunt.",
+	"request_no_connection": "Geen verbinding bedient dit model",
+	"request_provider_unreachable": "De provider is niet bereikbaar",
+	"request_spend_not_recorded": "uprox kon de uitgaven niet vastleggen",
+	"request_spend_not_recorded_hint": "Verzoeken met een budget wachten tot de database weer schrijft.",
+	"request_failed_with": "Het verzoek is mislukt met {code}",
+	"request_failed_inside": "Het verzoek is binnen uprox mislukt.",
+	"request_budget_used_up": "Een budget is op",
+	"request_access_refused": "Dit token mag dit verzoek niet doen",
+	"request_access_refused_hint": "Het verzoek moet elke lijst passeren.",
+	"request_rate_limited": "Te veel verzoeken per minuut",
+	"request_rate_limited_hint": "De client kan het opnieuw proberen na de tijd in de Retry-After-header.",
+	"request_refused_with": "uprox heeft het verzoek geweigerd met {code}",
+	"connect_test_not_loaded": "De gateway heeft deze verbinding nog niet geladen.",
+	"connect_test_unavailable": "Niet getest. De gateway antwoordt niet: {reason}",
+	"connect_test_failed": "De test is mislukt: {message}",
+	"connect_test_works": "{label} werkt.",
+	"connect_test_works_models": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{label} werkt. {count} model gevonden.",
+				"countPlural=*": "{label} werkt. {count} modellen gevonden."
+			}
+		}
+	],
+	"connect_test_could_not_run": "De test kon niet worden uitgevoerd.",
+	"connect_testing": "Testen…",
+	"connect_test_button": "{label} testen",
+	"connect_no_provider": "Er is nog geen provider verbonden, dus verzoeken mislukken.",
+	"connect_search_models": "Modellen zoeken",
+	"connect_model_optional": "Model (optioneel)",
+	"connect_claude_code_decides": "Claude Code beslist",
+	"connect_model": "Model",
+	"connect_model_placeholder": "Voer een modelnaam in",
+	"connect_format_label": "API-formaat",
+	"connect_clear_model": "Model wissen",
+	"connect_keep_setting": "Om deze instelling te behouden, voeg je beide variabelen toe aan het {env}-blok van {file}.",
+	"connect_claude_code_models": "Claude Code is gemaakt voor Claude-modellen. Andere modellen werken misschien, met beperkingen.",
+	"connect_alias_option": "{name} (alias)",
+	"connect_format_responses": "Aanbevolen voor nieuwe code. Werkt met elk tekstmodel.",
+	"connect_format_messages": "Voor de Anthropic SDK en Claude Code. Werkt met elk tekstmodel.",
+	"connect_format_chat": "Voor tools die alleen Chat Completions kennen.",
+	"connect_copied": "Gekopieerd",
+	"connect_copy_blocked": "Druk op {shortcut} om te kopiëren",
+	"budget_reset_daily": "00:00 UTC",
+	"budget_reset_monthly": "{date}, 00:00 UTC",
+	"overview_setup_title": "Stuur je eerste verzoek",
+	"overview_skip": "Naar het overzicht",
+	"overview_forwards": "uprox stuurt verzoeken door met je providersleutel.",
+	"overview_no_provider": "Er is nog geen provider verbonden. Vraag een eigenaar of beheerder.",
+	"overview_token_note": "Je app gebruikt dit token in plaats van de providersleutel.",
+	"overview_ask_developer": "Vraag iemand met de rol Ontwikkelaar om er een aan te maken.",
+	"overview_step_request": "Stuur een verzoek",
+	"overview_token_created": "{name} aangemaakt",
+	"overview_token_new_for": "Nieuw token voor {name}",
+	"overview_token_created_title": "Token aangemaakt",
+	"overview_first_arrived": "Je eerste verzoek is aangekomen.",
+	"overview_go_to": "Naar het overzicht",
+	"overview_lost_token": "Token kwijt? Vernieuw het om een nieuwe te krijgen.",
+	"overview_rotate": "{name} vernieuwen",
+	"overview_field_name": "Naam",
+	"overview_token_name_placeholder": "bijv. support-bot",
+	"overview_name_required": "Voer een naam in",
+	"overview_project_required": "Kies een project",
+	"overview_create_token": "Token aanmaken",
+	"overview_range_label": "Tijdsbereik",
+	"overview_range_7_days": "7 dagen",
+	"overview_range_30_days": "30 dagen",
+	"overview_range_90_days": "90 dagen",
+	"overview_panel_figures": "de cijfers",
+	"overview_panel_latest": "de laatste verzoeken",
+	"overview_panel_failed": "{name} konden niet worden geladen.",
+	"overview_latest_title": "Laatste verzoeken",
+	"overview_all_requests": "Alle verzoeken",
+	"overview_latest_failed": "De verzoeken bij deze keuze konden niet worden geladen.",
+	"overview_latest_none": "Geen van de laatste verzoeken past bij deze keuze.",
+	"overview_no_tokens_used": "Geen tokens gebruikt",
+	"overview_tokens_used": "{shown} tokens",
+	"overview_to": "naar",
+	"overview_attention_label": "Vraagt aandacht",
+	"overview_attention_failed": "Wat aandacht vraagt, kon niet worden geladen.",
+	"overview_more": "nog {count}",
+	"overview_step_done": "Klaar",
+	"overview_split_model": "Model",
+	"overview_split_project": "Project",
+	"overview_split_token": "Token",
+	"overview_list_models": "Modellen",
+	"overview_list_projects": "Projecten",
+	"overview_list_tokens": "Tokens",
+	"overview_split_by": "Splitsen op",
+	"overview_showing_only": "Alleen tonen",
+	"overview_show_everything": "Alles tonen",
+	"overview_spent": "{amount} uitgegeven",
+	"overview_requests_note": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} verzoek",
+				"countPlural=*": "{shown} verzoeken"
+			}
+		}
+	],
+	"overview_period_last": "Laatste {range}",
+	"overview_compared_with": "vergeleken met de {range} ervoor",
+	"overview_including_refused": "inclusief geweigerde verzoeken",
+	"overview_no_requests_period": "Geen verzoeken in de laatste {range}.",
+	"overview_metric_spend": "Uitgaven",
+	"overview_metric_requests": "Verzoeken",
+	"overview_metric_failed": "Mislukt",
+	"overview_chart_label": "{metric} over tijd. Gebruik de pijltjestoetsen links en rechts om elke waarde te lezen.",
+	"overview_figure_sr": "{metric} {value}",
+	"overview_legend": "Legenda",
+	"overview_spend_in_month": "Uitgaven in {month}",
+	"overview_month_budget": "Budget {month}",
+	"overview_budget_progress_left": "{spent} van {budget}, {left} over",
+	"overview_budget_progress_none": "{spent} van {budget}, niets over",
+	"overview_budget_over_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Het dagbudget van de organisatie is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}.",
+				"window=*": "Het maandbudget van de organisatie is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}."
+			}
+		}
+	],
+	"overview_budget_over_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Het dagbudget van team {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}.",
+				"window=*": "Het maandbudget van team {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}."
+			}
+		}
+	],
+	"overview_budget_over_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Het dagbudget van groep {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}.",
+				"window=*": "Het maandbudget van groep {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}."
+			}
+		}
+	],
+	"overview_budget_over_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Het dagbudget van project {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}.",
+				"window=*": "Het maandbudget van project {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}."
+			}
+		}
+	],
+	"overview_budget_over_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Het dagbudget van token {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}.",
+				"window=*": "Het maandbudget van token {name} is op: {spent} van {budget}. Verzoeken worden geweigerd tot {reset}."
+			}
+		}
+	],
+	"overview_budget_warn_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Van het dagbudget van de organisatie is {percent}% gebruikt.",
+				"window=*": "Van het maandbudget van de organisatie is {percent}% gebruikt."
+			}
+		}
+	],
+	"overview_budget_warn_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Van het dagbudget van team {name} is {percent}% gebruikt.",
+				"window=*": "Van het maandbudget van team {name} is {percent}% gebruikt."
+			}
+		}
+	],
+	"overview_budget_warn_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Van het dagbudget van groep {name} is {percent}% gebruikt.",
+				"window=*": "Van het maandbudget van groep {name} is {percent}% gebruikt."
+			}
+		}
+	],
+	"overview_budget_warn_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Van het dagbudget van project {name} is {percent}% gebruikt.",
+				"window=*": "Van het maandbudget van project {name} is {percent}% gebruikt."
+			}
+		}
+	],
+	"overview_budget_warn_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Van het dagbudget van token {name} is {percent}% gebruikt.",
+				"window=*": "Van het maandbudget van token {name} is {percent}% gebruikt."
+			}
+		}
+	],
+	"overview_link_view": "Bekijken",
+	"overview_link_view_requests": "Verzoeken bekijken",
+	"overview_link_view_token": "Token bekijken",
+	"overview_link_set_prices": "Prijzen instellen",
+	"overview_failures": "{bad} van {requests} verzoeken zijn in het laatste uur mislukt of geweigerd.",
+	"overview_expiry_soon": "Token {name} verloopt binnen een dag.",
+	"overview_expiry_tomorrow": "Token {name} verloopt over 1 dag.",
+	"overview_expiry_days": "Token {name} verloopt over {days} dagen.",
+	"overview_unpriced": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} verzoek heeft geen prijs, dus het telt niet mee voor budgetten.",
+				"countPlural=*": "{shown} verzoeken hebben geen prijs, dus ze tellen niet mee voor budgetten."
+			}
+		}
+	],
+	"overview_connected": "{first} verbonden",
+	"overview_connected_more": "{first} en nog {count} verbonden",
+	"overview_connected_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} verbonden, {shown} model",
+				"modelsPlural=*": "{first} verbonden, {shown} modellen"
+			}
+		}
+	],
+	"overview_connected_more_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} en nog {count} verbonden, {shown} model",
+				"modelsPlural=*": "{first} en nog {count} verbonden, {shown} modellen"
+			}
+		}
+	],
+	"request_label_responses": "Responses-verzoek",
+	"request_label_token_count": "Tokentelling",
+	"request_label_messages": "Messages-verzoek",
+	"request_label_chat": "Chatverzoek",
+	"request_label_gemini": "Gemini-verzoek",
+	"request_label_generation": "Generatieverzoek",
+	"request_label_embeddings": "Embeddingsverzoek",
+	"request_label_image": "Afbeeldingsverzoek",
+	"request_label_transcription": "Transcriptieverzoek",
+	"request_label_files": "Bestandsverzoek",
+	"request_label_realtime": "Realtimesessie",
+	"request_label_models": "Modellijstverzoek",
+	"requests_details_sr": "Details van één verzoek"
+}

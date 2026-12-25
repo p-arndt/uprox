@@ -27,6 +27,7 @@
 	} from '#lib/features/usage/chart-math.ts';
 	import type { ChartType } from '#lib/features/usage/chart-type.ts';
 	import type { SeriesBucket } from '#lib/features/usage/range.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatUsdFixed } from '#lib/format.ts';
 
 	// Series over time. All numbers come from chart-math; this only lays them out.
@@ -152,7 +153,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
 			role="group"
-			aria-label="{label}. Use the arrow keys to read each point in time."
+			aria-label={m.usage_chart_group_label({ label })}
 			tabindex="0"
 			class="relative col-start-1 row-start-1 h-50 rounded-sm sm:h-64"
 			bind:clientWidth={width}
@@ -274,9 +275,16 @@
 	</div>
 	<p class="sr-only" aria-live="polite">
 		{#if active !== null}
-			{at(active)}: {additive ? `${format(totals[active] ?? 0)}. ` : ''}{rows
-				.map((r) => `${r.label} ${format(r.value)}`)
-				.join(', ')}
+			{const rowsText = $derived(
+				rows.map((r) => m.usage_point_row({ label: r.label, value: format(r.value) })).join(', ')
+			)}
+			{additive
+				? m.usage_point_announce_total({
+						bucket: at(active),
+						total: format(totals[active] ?? 0),
+						rows: rowsText
+					})
+				: m.usage_point_announce({ bucket: at(active), rows: rowsText })}
 		{/if}
 	</p>
 {/if}
@@ -287,9 +295,9 @@
 		<caption>{label}</caption>
 		<thead>
 			<tr>
-				<th scope="col">Time (UTC)</th>
+				<th scope="col">{m.usage_time_utc()}</th>
 				{#each series as s (s.key)}<th scope="col">{s.label}</th>{/each}
-				{#if additive}<th scope="col">Total</th>{/if}
+				{#if additive}<th scope="col">{m.usage_total()}</th>{/if}
 			</tr>
 		</thead>
 		<tbody>
@@ -298,7 +306,7 @@
 					<th scope="row">{at(b)}</th>
 					{#each series as s (s.key)}
 						{const value = $derived(s.values[b] ?? null)}
-						<td>{value === null ? 'No data' : format(value)}</td>
+						<td>{value === null ? m.usage_no_data() : format(value)}</td>
 					{/each}
 					{#if additive}<td>{format(totals[b] ?? 0)}</td>{/if}
 				</tr>

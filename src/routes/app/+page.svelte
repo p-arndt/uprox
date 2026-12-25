@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import PageHeader from '#lib/components/layout/page-header.svelte';
@@ -21,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>{setup ? 'Send your first request' : 'Overview'} · uprox</title>
+	<title>{setup ? m.overview_setup_title() : m.nav_overview()} · uprox</title>
 </svelte:head>
 
 {#if setup}
@@ -30,7 +31,7 @@
 	<Overview overview={data.overview} mayCreateToken={data.mayWriteTokens} />
 {:else}
 	<PageShell>
-		<PageHeader title="Overview" />
-		<p>No requests yet. They appear here once an app sends one.</p>
+		<PageHeader title={m.nav_overview()} />
+		<p>{m.requests_none_yet()}</p>
 	</PageShell>
 {/if}

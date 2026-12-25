@@ -16,6 +16,7 @@ import { logError, safeText } from '#lib/server/log.ts';
 import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
 import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '#lib/server/price-sync.ts';
 import { isSetupComplete } from '#lib/server/setup.ts';
+import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { redirect } from '@sveltejs/kit';
 import {
 	sequence,
@@ -163,8 +164,15 @@ const handleAccessLog: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
+/** Makes the reader's language known to every message this request renders or returns. */
+const handleLanguage: Handle = ({ event, resolve }) =>
+	paraglideMiddleware(event.request, ({ locale }) =>
+		resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', locale) })
+	);
+
 export const handle: Handle = sequence(
 	handleAccessLog,
+	handleLanguage,
 	handleSetup,
 	handleAuthApi,
 	handleBetterAuth

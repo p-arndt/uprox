@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import ConfirmDialog from '#lib/components/form/confirm-dialog.svelte';
 	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
@@ -22,26 +23,26 @@
 	<EntityDialog
 		{open}
 		onClose={() => (open = false)}
-		title="{team.name} still has projects"
-		description="Move or delete the {count} {count === 1
-			? 'project'
-			: 'projects'} of {team.name} first."
+		title={m.people_team_has_projects_title({ name: team.name })}
+		description={m.people_team_move_projects({ count, name: team.name })}
 	>
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={() => (open = false)}>Cancel</Button>
+			<Button variant="outline" class="border-edge" onclick={() => (open = false)}>
+				{m.people_cancel()}
+			</Button>
 			<Button href={resolve('/app/teams/[id]', { id: team.id })} onclick={() => (open = false)}>
-				Show projects
+				{m.people_show_projects()}
 			</Button>
 		</div>
 	</EntityDialog>
 {:else}
 	<ConfirmDialog
 		bind:open
-		title="Delete {team.name}?"
-		description="People lose the roles they hold on this team.{remaining
-			? ` Only ${remaining} remains, so teams disappear from the console.`
-			: ''}"
-		actionLabel="Delete team"
+		title={m.people_delete_team_title({ name: team.name })}
+		description={remaining
+			? m.people_delete_team_description_last({ remaining })
+			: m.people_delete_team_description()}
+		actionLabel={m.people_delete_team_action()}
 		action="?/delete"
 	/>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -64,11 +65,17 @@
 		round++;
 	}
 
-	const cost = $derived.by(() => {
+	const arrivedLabel = $derived.by(() => {
 		if (!entry) return '';
+		const model = entry.requestedModel ?? entry.model ?? m.requests_no_model();
+		const duration = formatDuration(entry.latencyMs);
 		const kind = costKind(entry);
-		if (kind === 'priced') return `, ${formatCost(entry.costUsd ?? 0)}`;
-		return kind === 'cached' ? ', cached' : '';
+		if (kind === 'priced') {
+			return m.requests_first_ok_cost({ model, duration, cost: formatCost(entry.costUsd ?? 0) });
+		}
+		return kind === 'cached'
+			? m.requests_first_ok_cached({ model, duration })
+			: m.requests_first_ok({ model, duration });
 	});
 </script>
 
@@ -77,19 +84,14 @@
 		href="{resolve('/app/requests')}?request={encodeURIComponent(request.requestId)}"
 		class="font-medium text-primary underline-offset-4 hover:underline"
 	>
-		View request
+		{m.requests_view()}
 	</a>
 {/snippet}
 
 <div role="status" class="grid gap-1">
 	{#if entry && arrived}
 		<p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<StatusMark
-				status="normal"
-				label="First request: {entry.requestedModel ??
-					entry.model ??
-					'no model'}, OK, {formatDuration(entry.latencyMs)}{cost}"
-			/>
+			<StatusMark status="normal" label={arrivedLabel} />
 			{@render view(entry)}
 		</p>
 	{:else}
@@ -99,21 +101,21 @@
 				{@render view(entry)}
 			</p>
 			{#if entry.detail !== why.title}
-				<p class="pl-5 break-words">{entry.detail || 'No reason was recorded.'}</p>
+				<p class="pl-5 break-words">{entry.detail || m.requests_no_reason()}</p>
 			{/if}
 		{/if}
 		{#if stopped}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-				{entry ? 'No other request yet.' : 'No request yet.'}
+				{entry ? m.requests_no_other_yet() : m.requests_no_request_yet()}
 				<Button variant="outline" size="sm" class="border-edge" onclick={keepWaiting}>
-					Keep waiting
+					{m.requests_keep_waiting()}
 				</Button>
 			</p>
 		{:else}
 			<p class="text-muted-foreground">
 				<StatusMark
 					status="pending"
-					label={entry ? 'Waiting for the next request…' : 'Waiting for the first request…'}
+					label={entry ? m.requests_waiting_next() : m.requests_waiting_first()}
 				/>
 			</p>
 		{/if}

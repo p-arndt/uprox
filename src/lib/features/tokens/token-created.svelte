@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
 	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -40,11 +41,7 @@
 	let secret = $state<HTMLElement | null>(null);
 	let copyButton = $state<HTMLElement | null>(null);
 
-	const advice = $derived(
-		recopyable
-			? "You can show it again from the token's page."
-			: "Copy it now. It is not stored and can't be shown again."
-	);
+	const advice = $derived(recopyable ? m.tokens_advice_show_again() : m.tokens_advice_copy_now());
 
 	function selectSecret() {
 		if (!secret) return;
@@ -70,7 +67,7 @@
 			tabindex="0"
 			role="textbox"
 			aria-readonly="true"
-			aria-label="Token {token.name}"
+			aria-label={m.tokens_secret_aria({ name: token.name })}
 			aria-describedby="{uid}-advice"
 			onfocus={selectSecret}
 			class="rounded-lg border border-edge bg-raised px-4 py-3 font-mono text-base leading-7 break-all select-all"
@@ -81,7 +78,7 @@
 			<CopyTextButton
 				bind:ref={copyButton}
 				text={token.plaintext}
-				label="Copy token"
+				label={m.tokens_copy_token()}
 				onselecttext={selectSecret}
 				{oncopied}
 			/>
@@ -97,7 +94,7 @@
 	</div>
 
 	<section aria-labelledby="{uid}-connect" class="min-w-0 border-t pt-5">
-		<h4 id="{uid}-connect" class="mb-4 text-base font-semibold">Connect your app</h4>
+		<h4 id="{uid}-connect" class="mb-4 text-base font-semibold">{m.tokens_connect_heading()}</h4>
 		{#if options.current}
 			<ConnectSnippets
 				baseUrl={page.data.gatewayUrl}
@@ -114,6 +111,8 @@
 
 	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
 		<div class="min-w-0 flex-1 basis-56"><FirstRequest tokenId={token.id} /></div>
-		{#if ondone}<Button variant="outline" class="border-edge" onclick={ondone}>Done</Button>{/if}
+		{#if ondone}<Button variant="outline" class="border-edge" onclick={ondone}>
+				{m.tokens_done()}
+			</Button>{/if}
 	</div>
 </div>

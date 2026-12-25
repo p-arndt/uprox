@@ -2,6 +2,7 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		countFilterValues,
 		dimensionLabel,
@@ -46,7 +47,9 @@
 		{/each}
 	{/each}
 	{#if count}
-		<Button variant="ghost" size="sm" onclick={() => view.setFilters([])}>Clear filters</Button>
+		<Button variant="ghost" size="sm" onclick={() => view.setFilters([])}>
+			{m.usage_clear_filters()}
+		</Button>
 	{/if}
 {/snippet}
 
@@ -64,7 +67,7 @@
 						variant="outline"
 						class="max-w-full border-edge pointer-coarse:min-h-11"
 					>
-						<span class="truncate">Range and filters{count ? ` (${count})` : ''}</span>
+						<span class="truncate">{m.usage_range_and_filters()}{count ? ` (${count})` : ''}</span>
 					</Button>
 				{/snippet}
 			</Sheet.Trigger>
@@ -72,8 +75,8 @@
 				side="bottom"
 				class="max-h-[85dvh] overflow-y-auto rounded-t-xl px-4 pt-5 pb-8"
 			>
-				<Sheet.Title class="text-base font-semibold">Range and filters</Sheet.Title>
-				<Sheet.Description class="sr-only">Changes apply at once.</Sheet.Description>
+				<Sheet.Title class="text-base font-semibold">{m.usage_range_and_filters()}</Sheet.Title>
+				<Sheet.Description class="sr-only">{m.usage_changes_apply()}</Sheet.Description>
 				<div class="mt-4 grid gap-3">
 					<UsageControls {analysis} {view} {options} />
 					<div class="flex flex-wrap items-center gap-2">{@render chips()}</div>
@@ -86,8 +89,8 @@
 		variant="outline"
 		size="icon"
 		class="border-edge"
-		aria-label="Refresh"
-		title="Refresh"
+		aria-label={m.usage_refresh()}
+		title={m.usage_refresh()}
 		aria-disabled={view.refreshing}
 		onclick={view.refresh}
 	>

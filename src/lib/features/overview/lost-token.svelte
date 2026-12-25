@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
@@ -48,9 +49,9 @@
 	>
 		<input type="hidden" name="id" value={token.id} />
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 [&_button]:border-edge">
-			<p>Lost the token? Rotate it to get a new one.</p>
+			<p>{m.overview_lost_token()}</p>
 			<SubmitButton variant="outline" pending={submission.pending}>
-				Rotate {token.name}
+				{m.overview_rotate({ name: token.name })}
 			</SubmitButton>
 		</div>
 		<FormError message={submission.message} />

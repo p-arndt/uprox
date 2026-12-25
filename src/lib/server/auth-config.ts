@@ -6,6 +6,7 @@ import {
 	OIDC_SCOPES,
 	OIDC_PROVIDER_NAME
 } from '$app/env/private';
+import { m } from '#lib/paraglide/messages.js';
 
 /**
  * Auth method configuration, driven entirely by environment variables.
@@ -22,7 +23,7 @@ import {
 
 export interface OidcConfig {
 	providerId: 'oidc';
-	providerName: string;
+	providerName: string | null;
 	clientId: string;
 	clientSecret: string;
 	/** Issuer base URL; the discovery doc is derived from it. */
@@ -75,13 +76,18 @@ export function getOidcConfig(): OidcConfig | null {
 
 	return {
 		providerId: 'oidc',
-		providerName: OIDC_PROVIDER_NAME?.trim() || 'Single sign-on',
+		providerName: OIDC_PROVIDER_NAME?.trim() || null,
 		clientId,
 		clientSecret,
 		issuer,
 		discoveryUrl: `${issuer}/.well-known/openid-configuration`,
 		scopes
 	};
+}
+
+/** The SSO button's label: the configured name, or a default when none is set. */
+export function ssoProviderName(): string {
+	return getOidcConfig()?.providerName ?? m.auth_sso_provider_default();
 }
 
 /** True when a usable OIDC provider is configured. */
@@ -127,9 +133,9 @@ export function mayCreateAccount(input: {
 export function oauthErrorMessage(code: string | null): string | null {
 	if (!code) return null;
 	if (code === 'signup_disabled') {
-		return 'Your account has not been set up yet. Ask an admin to invite you.';
+		return m.auth_sso_no_account();
 	}
-	return 'SSO sign-in failed. Please try again.';
+	return m.auth_sso_failed();
 }
 
 /**

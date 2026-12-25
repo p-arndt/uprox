@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import type { SelectOption } from './form-options';
 
@@ -8,7 +9,7 @@
 		name,
 		value = $bindable(''),
 		options,
-		placeholder = 'Select',
+		placeholder = m.components_select(),
 		prefix,
 		disabled = false,
 		onValueChange,

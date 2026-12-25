@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ModelMark from '#lib/components/brand/model-mark.svelte';
@@ -31,28 +32,32 @@
 
 {#snippet route()}
 	<DefinitionList>
-		<Definition term="Requested model">
+		<Definition term={m.request_term_requested_model()}>
 			{entry.requestedModel ?? '—'}
 		</Definition>
-		<Definition term="Sent as">
+		<Definition term={m.request_term_sent_as()}>
 			<span class="flex min-w-0 items-center gap-2.5">
 				{#if entry.model}<ModelMark model={entry.model} class="size-5 rounded-md" />{/if}
 				{entry.model ?? '—'}
 			</span>
 		</Definition>
-		<Definition term="Connection">
+		<Definition term={m.request_term_connection()}>
 			{#if !entry.connectionId}
-				None chosen
+				{m.request_none_chosen()}
 			{:else if entry.connectionLabel && can(bindings, 'connections.write')}
 				<a href={resolve('/app/connections')} class={LINK}>{entry.connectionLabel}</a>
 			{:else}
-				{entry.connectionLabel ?? 'Deleted connection'}
+				{entry.connectionLabel ?? m.request_connection_deleted()}
 			{/if}
 		</Definition>
-		<Definition term="Endpoint" note={entry.route}>{endpointLabel(entry.endpoint)}</Definition>
-		<Definition term="Streamed">{entry.streamed ? 'Yes' : 'No'}</Definition>
+		<Definition term={m.request_term_endpoint()} note={entry.route}>
+			{endpointLabel(entry.endpoint)}
+		</Definition>
+		<Definition term={m.request_term_streamed()}>
+			{entry.streamed ? m.request_yes() : m.request_no()}
+		</Definition>
 		{#if entry.translated}
-			<Definition term="Format translated">Yes, the provider speaks another format</Definition>
+			<Definition term={m.request_term_translated()}>{m.request_translated_yes()}</Definition>
 		{/if}
 	</DefinitionList>
 {/snippet}
@@ -60,65 +65,72 @@
 {#snippet caller()}
 	<DefinitionList>
 		{#if page.data.showTeams}
-			<Definition term="Team">{entry.teamName ?? 'Deleted team'}</Definition>
+			<Definition term={m.request_term_team()}>
+				{entry.teamName ?? m.request_team_deleted()}
+			</Definition>
 		{/if}
 		{#if page.data.showProjects}
-			<Definition term="Project">
+			<Definition term={m.request_term_project()}>
 				{#if entry.projectName}
 					<span class="flex min-w-0 items-center gap-2.5">
 						<ProjectMark name={entry.projectName} class="size-5" />
 						<span>{entry.projectName}</span>
 					</span>
 				{:else}
-					Deleted project
+					{m.request_project_deleted()}
 				{/if}
 			</Definition>
 		{/if}
-		<Definition term="Token">
+		<Definition term={m.request_term_token()}>
 			{#if entry.tokenName}
 				<a href={resolve('/app/tokens/[id]', { id: entry.tokenId })} class={LINK}>
 					{entry.tokenName}
 				</a>
 			{:else}
-				Deleted token
+				{m.request_token_deleted()}
 			{/if}
 		</Definition>
-		<Definition term="Environment">{entry.environment}</Definition>
-		<Definition term="IP address">{entry.ip ?? '—'}</Definition>
+		<Definition term={m.request_term_environment()}>{entry.environment}</Definition>
+		<Definition term={m.request_term_ip()}>{entry.ip ?? '—'}</Definition>
 	</DefinitionList>
 {/snippet}
 
 {#snippet usage()}
 	{#if kind === 'cached'}
-		<p>Answered from the uprox cache. Saved {formatCost(entry.savedUsd ?? 0)}.</p>
+		<p>{m.request_cached_saved({ amount: formatCost(entry.savedUsd ?? 0) })}</p>
 	{:else if !hasTokens && kind === 'none'}
-		<p class="text-muted-foreground">No tokens were used.</p>
+		<p class="text-muted-foreground">{m.request_no_tokens_used()}</p>
 	{:else}
 		<DefinitionList>
-			<Definition term="Input">
-				<Count value={entry.inputTokens} unit={['token', 'tokens']} />
+			<Definition term={m.request_term_input()}>
+				<Count value={entry.inputTokens} unit={[m.request_unit_token(), m.request_unit_tokens()]} />
 			</Definition>
 			{#if entry.cacheReadTokens}
-				<Definition term="of which cache read"><Count value={entry.cacheReadTokens} /></Definition>
+				<Definition term={m.request_term_cache_read()}>
+					<Count value={entry.cacheReadTokens} />
+				</Definition>
 			{/if}
 			{#if entry.cacheWriteTokens}
-				<Definition term="of which cache write">
+				<Definition term={m.request_term_cache_write()}>
 					<Count value={entry.cacheWriteTokens} />
 				</Definition>
 			{/if}
-			<Definition term="Output">
-				<Count value={entry.outputTokens} unit={['token', 'tokens']} />
+			<Definition term={m.request_term_output()}>
+				<Count
+					value={entry.outputTokens}
+					unit={[m.request_unit_token(), m.request_unit_tokens()]}
+				/>
 			</Definition>
 			{#if kind === 'priced'}
-				<Definition term="Cost">{formatUsd(entry.costUsd)}</Definition>
+				<Definition term={m.request_term_cost()}>{formatUsd(entry.costUsd)}</Definition>
 			{/if}
 		</DefinitionList>
 		{#if kind === 'unpriced' && model}
 			<p class="mt-3">
-				No price is set for {model}, so this request does not count towards budgets.
+				{m.request_no_price({ model })}
 				{#if can(bindings, 'prices.write')}
 					<a href="{resolve('/app/models')}?price={encodeURIComponent(model)}" class={LINK}>
-						Set price
+						{m.request_set_price()}
 					</a>
 				{/if}
 			</p>
@@ -128,13 +140,13 @@
 
 {#snippet timing()}
 	<DefinitionList>
-		<Definition term="First byte">{formatDuration(entry.firstByteMs)}</Definition>
-		<Definition term="Total">{formatDuration(entry.latencyMs)}</Definition>
+		<Definition term={m.request_term_first_byte()}>{formatDuration(entry.firstByteMs)}</Definition>
+		<Definition term={m.request_term_total()}>{formatDuration(entry.latencyMs)}</Definition>
 	</DefinitionList>
 {/snippet}
 
-{@render group('request-route', 'Route', route)}
-{@render group('request-caller', 'Caller', caller)}
-{@render group('request-usage', 'Usage and cost', usage)}
-{@render group('request-timing', 'Timing', timing)}
-<p class="border-t pt-4 text-muted-foreground">uprox does not store prompts or answers.</p>
+{@render group('request-route', m.request_group_route(), route)}
+{@render group('request-caller', m.request_group_caller(), caller)}
+{@render group('request-usage', m.request_group_usage(), usage)}
+{@render group('request-timing', m.request_group_timing(), timing)}
+<p class="border-t pt-4 text-muted-foreground">{m.request_no_prompts()}</p>

@@ -1,31 +1,32 @@
 <script lang="ts">
 	import RelativeTime from '#lib/components/data/relative-time.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { rangePhrase, USAGE_RANGES, widerRanges } from '#lib/features/usage/range.ts';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { rangePhrase, showRangeLabel, widerRanges } from '#lib/features/usage/range.ts';
 	import type { UsageAnalysis } from '#lib/features/usage/types.ts';
 	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 
 	let { analysis, view }: { analysis: UsageAnalysis; view: UsageView } = $props();
 
 	const wider = $derived(
-		widerRanges(analysis.range).map((key) => ({
-			key,
-			label: USAGE_RANGES.find((r) => r.key === key)?.label.toLowerCase() ?? key
-		}))
+		widerRanges(analysis.range).map((key) => ({ key, label: showRangeLabel(key) }))
 	);
+	const phrase = $derived(rangePhrase(analysis.range, view.rangeLabel));
+	const [lastBefore, lastAfter] = $derived(aroundSlot(m.usage_last_request({ time: SLOT })));
 </script>
 
 <div class="py-6">
 	<p class="text-base font-semibold">
-		No requests {rangePhrase(analysis.range, view.rangeLabel)}{view.filtered
-			? ' that match these filters'
-			: ''}.
+		{view.filtered
+			? m.usage_no_requests_in_filtered({ range: phrase })
+			: m.usage_no_requests_in({ range: phrase })}
 	</p>
 	<p class="mt-1 text-muted-foreground">
 		{#if analysis.lastRequestAt}
-			Last request: <RelativeTime value={analysis.lastRequestAt} />.
+			{lastBefore}<RelativeTime value={analysis.lastRequestAt} />{lastAfter}
 		{:else}
-			Usage appears here once an app sends a request.
+			{m.usage_appears_here()}
 		{/if}
 	</p>
 	{#if view.filtered || (analysis.lastRequestAt && wider.length)}
@@ -39,12 +40,14 @@
 						data-sveltekit-reset={false}
 						data-sveltekit-replacestate
 					>
-						Show {range.label}
+						{range.label}
 					</Button>
 				{/each}
 			{/if}
 			{#if view.filtered}
-				<Button variant="ghost" onclick={() => view.setFilters([])}>Clear filters</Button>
+				<Button variant="ghost" onclick={() => view.setFilters([])}>
+					{m.usage_clear_filters()}
+				</Button>
 			{/if}
 		</div>
 	{/if}

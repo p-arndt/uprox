@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { onMount } from 'svelte';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { relativeLabel } from './relative-time';
 
 	let {
 		value,
-		empty = 'Never'
+		empty = m.relative_time_never()
 	}: {
 		value: Date | string | null | undefined;
 		/** shown for null, e.g. "Never" or "No expiry" */
@@ -28,7 +30,7 @@
 		datetime={date.toISOString()}
 		class="whitespace-nowrap tabular-nums"
 		title={mounted
-			? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
+			? date.toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'medium' })
 			: undefined}
 	>
 		{relativeLabel(date.getTime(), now)}

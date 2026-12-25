@@ -2,6 +2,7 @@
 	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ProviderInfo, TestOutcome } from './connections';
+	import { m } from '#lib/paraglide/messages.js';
 	import { focusOnMount } from './focus';
 	import ReplaceKeyForm from './replace-key-form.svelte';
 	import TestResult from './test-result.svelte';
@@ -29,13 +30,17 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title="Replace the key of {connection?.label ?? ''}">
+<EntityDialog
+	{open}
+	onClose={close}
+	title={m.connections_replace_key_of({ label: connection?.label ?? '' })}
+>
 	{#if connection && provider}
 		{#if outcome}
 			<TestResult label={connection.label} {outcome} />
 			<div class="flex flex-wrap justify-end gap-2">
 				{#if outcome.status === 'failed'}
-					<Button variant="outline" onclick={close}>Keep anyway</Button>
+					<Button variant="outline" onclick={close}>{m.connections_keep_anyway()}</Button>
 					<Button
 						onclick={() => {
 							outcome = null;
@@ -43,10 +48,10 @@
 						}}
 						{@attach focusOnMount}
 					>
-						Replace key
+						{m.connections_replace_key()}
 					</Button>
 				{:else}
-					<Button onclick={close} {@attach focusOnMount}>Done</Button>
+					<Button onclick={close} {@attach focusOnMount}>{m.connections_done()}</Button>
 				{/if}
 			</div>
 		{:else}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
 	import SearchInput from '#lib/components/form/search-input.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import PageHeader from '#lib/components/layout/page-header.svelte';
@@ -25,9 +26,9 @@
 	const mayInvite = $derived(data.places.some((p) => p.roles.length > 0));
 
 	const roleOptions = $derived([
-		{ value: '', label: 'Any role' },
+		{ value: '', label: m.people_filter_any_role() },
 		...data.roles.map((r) => ({ value: r.key, label: r.name })),
-		{ value: 'none', label: 'Without access' }
+		{ value: 'none', label: m.people_filter_without_access() }
 	]);
 
 	let typing: ReturnType<typeof setTimeout> | undefined;
@@ -48,23 +49,25 @@
 	}
 </script>
 
-<svelte:head><title>Members · uprox</title></svelte:head>
+<svelte:head><title>{m.nav_members()} · uprox</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Members">
+	<PageHeader title={m.nav_members()}>
 		{#snippet action()}
-			{#if mayInvite}<Button onclick={() => setParams({ new: '1' })}>Invite member</Button>{/if}
+			{#if mayInvite}<Button onclick={() => setParams({ new: '1' })}>
+					{m.nav_invite_member()}
+				</Button>{/if}
 		{/snippet}
 	</PageHeader>
 
 	<div>
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<SearchInput
-				label="Search name or email"
+				label={m.people_search_label()}
 				bind:value={() => query, (value) => search((query = value))}
 			/>
 			<SelectField
-				aria-label="Role"
+				aria-label={m.people_role_label()}
 				class="w-full sm:w-44"
 				options={roleOptions}
 				bind:value={
@@ -76,10 +79,10 @@
 				}
 			/>
 			{#if isFiltered(filter)}
-				<Button variant="ghost" onclick={clear}>Clear filters</Button>
+				<Button variant="ghost" onclick={clear}>{m.people_clear_filters()}</Button>
 			{/if}
 			<p class="sr-only" role="status">
-				{members.length} of {data.members.length} members
+				{m.people_members_count({ shown: members.length, total: data.members.length })}
 			</p>
 		</div>
 		<MemberTable
@@ -93,7 +96,7 @@
 	</div>
 
 	{#if data.invitations.length}
-		<Section title="Open invitations">
+		<Section title={m.people_open_invitations()}>
 			<InvitationTable
 				invitations={data.invitations}
 				showWhere={data.showTeams || data.showProjects}

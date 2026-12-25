@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Check from '@lucide/svelte/icons/check';
@@ -51,9 +52,13 @@
 	<!-- Both labels share one cell, so the button keeps its width. -->
 	<span class="grid text-left *:[grid-area:1/1]">
 		<span class={result === 'copied' ? 'invisible' : ''}>{label}</span>
-		<span class={result === 'copied' ? '' : 'invisible'}>Copied</span>
+		<span class={result === 'copied' ? '' : 'invisible'}>{m.connect_copied()}</span>
 	</span>
 </Button>
 <span role="status" class={result === 'blocked' ? 'text-attention-ink' : 'sr-only'}>
-	{result === 'copied' ? 'Copied' : result === 'blocked' ? `Press ${shortcut} to copy` : ''}
+	{result === 'copied'
+		? m.connect_copied()
+		: result === 'blocked'
+			? m.connect_copy_blocked({ shortcut })
+			: ''}
 </span>

@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import Delta from './delta.svelte';
 
 	// The first figure is the one the page is about and is set larger. The rest are
@@ -34,7 +35,7 @@
 						class="inline-block h-[0.7em] w-24 animate-pulse rounded-sm bg-border"
 						aria-hidden="true"
 					></span>
-					<span class="sr-only">Loading</span>
+					<span class="sr-only">{m.components_loading()}</span>
 				{:else}
 					{stat.value}
 				{/if}

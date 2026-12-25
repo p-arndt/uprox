@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Wordmark from '#lib/components/brand/wordmark.svelte';
@@ -44,7 +45,7 @@
 	href="#main"
 	class="fixed top-2 left-2 z-50 -translate-y-16 rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:translate-y-0"
 >
-	Skip to content
+	{m.app_shell_skip()}
 </a>
 
 <CommandPalette bind:open={paletteOpen} {sections} />
@@ -57,7 +58,7 @@
 		<Button
 			variant="ghost"
 			size="icon"
-			aria-label="Go to page"
+			aria-label={m.components_go_to_page()}
 			onclick={() => (paletteOpen = true)}
 		>
 			<Search />
@@ -65,13 +66,15 @@
 		<Sheet.Root bind:open={menuOpen}>
 			<Sheet.Trigger>
 				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label="Menu"><Menu /></Button>
+					<Button {...props} variant="ghost" size="icon" aria-label={m.app_shell_menu()}>
+						<Menu />
+					</Button>
 				{/snippet}
 			</Sheet.Trigger>
 			<Sheet.Content side="left" class="overflow-y-auto bg-sidebar">
 				<Sheet.Header class="px-5.5 pt-5 pb-4">
 					<Sheet.Title class="text-sm font-medium">{organizationName}</Sheet.Title>
-					<Sheet.Description class="sr-only">Pages and account</Sheet.Description>
+					<Sheet.Description class="sr-only">{m.app_shell_pages_and_account()}</Sheet.Description>
 				</Sheet.Header>
 				<NavList {sections} {pathname} onNavigate={() => (menuOpen = false)} />
 				{@render foot()}

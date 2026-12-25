@@ -2,15 +2,18 @@
  * How a logged request ended, in words. The gateway logs three states: "ok", "deny" when
  * uprox said no, and "error" for everything else, including its own 400, 404, 502 and 503.
  */
+import { m } from '#lib/paraglide/messages.js';
 import type { Status } from '#lib/components/data/status-mark.svelte';
 import type { RequestEntry } from './types';
 
 type Ended = Pick<RequestEntry, 'status' | 'statusCode'>;
 
 export function statusMark(entry: Ended): { status: Status; label: string } {
-	if (entry.status === 'ok') return { status: 'normal', label: 'OK' };
-	if (entry.status === 'deny') return { status: 'attention', label: `Refused ${entry.statusCode}` };
-	return { status: 'alarm', label: `Failed ${entry.statusCode}` };
+	if (entry.status === 'ok') return { status: 'normal', label: m.requests_status_ok() };
+	if (entry.status === 'deny') {
+		return { status: 'attention', label: m.requests_status_refused({ code: entry.statusCode }) };
+	}
+	return { status: 'alarm', label: m.requests_status_failed({ code: entry.statusCode }) };
 }
 
 /** What a cost cell shows. "none" is a request that used nothing that could be priced. */
@@ -61,62 +64,60 @@ export function explain(
 	if (status === 'ok') return null;
 	if (status === 'deny') return refused(code);
 
-	const provider = entry.provider ?? 'the provider';
+	const provider = entry.provider;
 	if (detail === PROVIDER_ERROR) {
 		return plain(
-			`The provider answered with ${code}`,
-			`The message of ${provider} went to the client. uprox does not store it.`
+			m.request_provider_answered({ code }),
+			provider
+				? m.request_provider_error_hint({ provider })
+				: m.request_provider_error_hint_unnamed()
 		);
 	}
 	if (code === CLIENT_CLOSED) {
-		return plain(
-			'The client closed the request',
-			'It disconnected before the answer was complete.'
-		);
+		return plain(m.request_client_closed(), m.request_client_closed_hint());
 	}
 	if (code === 400) {
-		return plain(
-			'The request could not be served',
-			'The answer to the client names the field. Change it, or use a model whose provider supports it.'
-		);
+		return plain(m.request_bad_request(), m.request_bad_request_hint());
 	}
 	if (code === 404 && !connectionId) {
-		return { ...plain('No connection serves this model', null), offer: 'models' };
+		return { ...plain(m.request_no_connection(), null), offer: 'models' };
 	}
 	if (code === 502) {
-		return { ...plain('The provider could not be reached', null), offer: 'test' };
+		return { ...plain(m.request_provider_unreachable(), null), offer: 'test' };
 	}
-	if (code === 503) return spendNotRecorded;
-	return connectionId
-		? plain(`The provider answered with ${code}`, `The message above comes from ${provider}.`)
-		: plain(`The request failed with ${code}`, 'The request failed inside uprox.');
+	if (code === 503) return spendNotRecorded();
+	if (connectionId) {
+		return plain(
+			m.request_provider_answered({ code }),
+			provider
+				? m.request_provider_message_hint({ provider })
+				: m.request_provider_message_hint_unnamed()
+		);
+	}
+	return plain(m.request_failed_with({ code }), m.request_failed_inside());
 }
 
-const spendNotRecorded = plain(
-	'uprox could not record the spend',
-	'Budgeted requests wait until the database accepts writes again.'
-);
+function spendNotRecorded(): Explanation {
+	return plain(m.request_spend_not_recorded(), m.request_spend_not_recorded_hint());
+}
 
 function refused(code: number): Explanation {
 	switch (code) {
 		case 402:
-			return { ...plain('A budget is used up', null), rules: 'budget' };
+			return { ...plain(m.request_budget_used_up(), null), rules: 'budget' };
 		case 403:
 			return {
-				...plain('This token may not make this request', 'The request must pass every list.'),
+				...plain(m.request_access_refused(), m.request_access_refused_hint()),
 				rules: 'access'
 			};
 		case 429:
 			return {
-				...plain(
-					'Too many requests per minute',
-					'The client can retry after the time in the Retry-After header.'
-				),
+				...plain(m.request_rate_limited(), m.request_rate_limited_hint()),
 				rules: 'rate'
 			};
 		case 503:
-			return spendNotRecorded;
+			return spendNotRecorded();
 		default:
-			return plain(`uprox refused the request with ${code}`, null);
+			return plain(m.request_refused_with({ code }), null);
 	}
 }

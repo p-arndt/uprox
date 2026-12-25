@@ -101,15 +101,10 @@ export const DIMENSION_SQL: Record<SqlDimension, { value: SQL; label: SQL; hint?
 		value: sql`coalesce(${requestLog.status}, ${NULL_VALUE})`,
 		label: sql`max(${requestLog.status})`
 	},
-	// The stored values are the bare keys ('standard' | 'long'); the label is
-	// spelled out here rather than in the client so the CSV export and the table
-	// read the same.
+	// The stored keys ('standard' | 'long') are the labels too; the page spells them out.
 	tier: {
 		value: sql`coalesce(${requestLog.contextTier}, ${NULL_VALUE})`,
-		// No ELSE on purpose: a NULL tier must stay NULL so the row falls through to
-		// the "Unpriced" fallback instead of being called Standard.
-		label: sql`max(case ${requestLog.contextTier} when 'long' then 'Long context' when 'standard' then 'Standard' end)`,
-		hint: sql`max(case ${requestLog.contextTier} when 'long' then ${'over the model’s long-context threshold'}::text end)`
+		label: sql`max(${requestLog.contextTier})`
 	}
 };
 

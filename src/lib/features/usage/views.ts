@@ -1,12 +1,13 @@
 /** The tabs below the chart, addressed by `?view=`. */
+import { m } from '#lib/paraglide/messages.js';
 export const USAGE_VIEWS = [
-	{ key: 'breakdown', label: 'Breakdown' },
-	{ key: 'peaks', label: 'Peak hours' },
-	{ key: 'speed', label: 'Speed and errors' },
-	{ key: 'changes', label: 'Changes' },
-	{ key: 'composition', label: 'Composition' },
-	{ key: 'efficiency', label: 'Model efficiency' },
-	{ key: 'types', label: 'Token types' }
+	{ key: 'breakdown', label: () => m.usage_view_breakdown() },
+	{ key: 'peaks', label: () => m.usage_view_peaks() },
+	{ key: 'speed', label: () => m.usage_view_speed() },
+	{ key: 'changes', label: () => m.usage_view_changes() },
+	{ key: 'composition', label: () => m.usage_view_composition() },
+	{ key: 'efficiency', label: () => m.usage_view_efficiency() },
+	{ key: 'types', label: () => m.usage_view_types() }
 ] as const;
 
 export type UsageViewKey = (typeof USAGE_VIEWS)[number]['key'];

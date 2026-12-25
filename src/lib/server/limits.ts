@@ -4,6 +4,7 @@
  * by the gateway alone (see #lib/server/gateway-client).
  */
 import { inArray } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import { modelPatternsError } from '#lib/model-patterns.ts';
 import type { Scope } from '#lib/permissions.ts';
 import type { Actor } from '#lib/server/access.ts';
@@ -51,13 +52,13 @@ export function limitsFromRow(row: LimitColumns): Limits {
 	};
 }
 
-const LABELS: Record<keyof Limits, string> = {
-	allowedConnections: 'Allowed connections',
-	allowedModels: 'Allowed models',
-	dailyBudgetUsd: 'Daily budget',
-	monthlyBudgetUsd: 'Monthly budget',
-	requestsPerMinute: 'Requests per minute',
-	cacheTtlSeconds: 'Cache lifetime'
+const LABELS: Record<keyof Limits, () => string> = {
+	allowedConnections: m.limits_field_allowed_connections,
+	allowedModels: m.limits_field_allowed_models,
+	dailyBudgetUsd: m.limits_field_daily_budget,
+	monthlyBudgetUsd: m.limits_field_monthly_budget,
+	requestsPerMinute: m.limits_field_requests_per_minute,
+	cacheTtlSeconds: m.limits_field_cache_lifetime
 };
 
 const MAX_BUDGET_USD = 100_000_000;
@@ -72,7 +73,7 @@ function parseNumber(data: FormData, key: keyof Limits): number | null | undefin
 	if (!text) return null;
 	// Number() would also take "0x10", "1e9" and "Infinity"
 	if (!/^\d+(\.\d+)?$/.test(text)) {
-		throw new InputError(`${LABELS[key]} must be a positive number`, 400, key);
+		throw new InputError(m.limits_err_not_positive({ name: LABELS[key]() }), 400, key);
 	}
 	return Number(text);
 }
@@ -121,7 +122,7 @@ function checkBudget(patch: LimitsPatch, key: 'dailyBudgetUsd' | 'monthlyBudgetU
 	if (value == null) return;
 	// anything below a cent is a typo, and would block the first request
 	if (!(value >= 0.01 && value <= MAX_BUDGET_USD)) {
-		throw new InputError(`${LABELS[key]} must be between $0.01 and $100,000,000`, 400, key);
+		throw new InputError(m.limits_err_budget_range({ name: LABELS[key]() }), 400, key);
 	}
 }
 
@@ -133,7 +134,7 @@ function checkInteger(
 	const value = patch[key];
 	if (value == null) return;
 	if (!Number.isInteger(value) || value < min || value > MAX_INT) {
-		throw new InputError(`${LABELS[key]} must be a whole number of at least ${min}`, 400, key);
+		throw new InputError(m.limits_err_whole_number({ name: LABELS[key](), min }), 400, key);
 	}
 }
 
@@ -152,12 +153,16 @@ export function validateLimits(patch: LimitsPatch): LimitsPatch {
 		const list = out[key];
 		if (!list) continue;
 		if (list.length > MAX_LIST) {
-			throw new InputError(`${LABELS[key]} can hold at most ${MAX_LIST} entries`, 400, key);
+			throw new InputError(
+				m.limits_err_list_too_long({ name: LABELS[key](), max: MAX_LIST }),
+				400,
+				key
+			);
 		}
 		out[key] = [...new Set(list)];
 	}
 	if (out.allowedConnections && !out.allowedConnections.every(isId)) {
-		throw new InputError('Unknown connection', 400, 'allowedConnections');
+		throw new InputError(m.limits_err_unknown_connection(), 400, 'allowedConnections');
 	}
 	const modelsError = modelPatternsError(out.allowedModels ?? []);
 	if (modelsError) throw new InputError(modelsError, 400, 'allowedModels');
@@ -195,7 +200,7 @@ export async function limitChanges(
 			.where(inArray(providerConnection.id, next.allowedConnections))
 			.for('share');
 		if (found.length !== next.allowedConnections.length) {
-			throw new InputError('Unknown connection', 400, 'allowedConnections');
+			throw new InputError(m.limits_err_unknown_connection(), 400, 'allowedConnections');
 		}
 	}
 	const columns: Partial<LimitColumns> = {};

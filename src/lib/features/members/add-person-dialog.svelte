@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -43,6 +45,9 @@
 		people.find((m) => m.userId === person || m.email.toLowerCase() === person.toLowerCase())
 	);
 	const role = $derived(preferredRole(roles, chosenRole));
+	const [introBefore, introAfter] = $derived(
+		aroundSlot(m.people_invite_link_intro({ email: SLOT }))
+	);
 	const hint = $derived(roleHint(role, scope.type, page.data.showTeams));
 
 	function close() {
@@ -54,7 +59,7 @@
 
 	function validate(): Record<string, string | undefined> {
 		if (member) return {};
-		if (!person) return { email: 'Choose a member or enter an email address' };
+		if (!person) return { email: m.people_person_required() };
 		return { ...accountErrors({ email: person }) };
 	}
 
@@ -62,7 +67,7 @@
 		await refreshAll();
 		if (member || !('emailed' in data)) return close();
 		if (data.emailed) {
-			toast(`Invitation sent to ${person}`);
+			toast(m.people_invite_sent({ email: person }));
 			close();
 		} else {
 			link = { url: String(data.url), email: person };
@@ -70,14 +75,17 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title={link ? 'Invitation created' : 'Add person'}>
+<EntityDialog
+	{open}
+	onClose={close}
+	title={link ? m.people_invitation_created() : m.people_add_person()}
+>
 	{#if link}
 		<p>
-			No email was sent. Share this link with <span class="break-all">{link.email}</span>. It works
-			for 7 days.
+			{introBefore}<span class="break-all">{link.email}</span>{introAfter}
 		</p>
-		<CopyField label="Invitation link" value={link.url} />
-		<div class="flex justify-end"><Button onclick={close}>Done</Button></div>
+		<CopyField label={m.people_invitation_link_label()} value={link.url} />
+		<div class="flex justify-end"><Button onclick={close}>{m.people_done()}</Button></div>
 	{:else}
 		<form
 			method="post"
@@ -93,10 +101,8 @@
 				<input type="hidden" name="email" value={person} />
 			{/if}
 			<FormField
-				label="Person"
-				hint={person && !member
-					? 'This address has no account here yet, so it gets an invitation.'
-					: 'Choose a member, or type an email address to invite someone.'}
+				label={m.people_person_label()}
+				hint={person && !member ? m.people_person_hint_new() : m.people_person_hint()}
 				error={submission.errors.email ?? submission.errors.userId}
 			>
 				{#snippet children(control)}
@@ -104,8 +110,8 @@
 						{...control}
 						bind:value={person}
 						options={people.map((m) => ({ value: m.userId, label: `${m.name} (${m.email})` }))}
-						placeholder="Name or email address"
-						searchLabel="Name or email address"
+						placeholder={m.people_person_placeholder()}
+						searchLabel={m.people_person_placeholder()}
 						allowCustom
 					/>
 				{/snippet}
@@ -122,9 +128,9 @@
 			</div>
 			<FormError message={submission.message} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<Button variant="outline" onclick={close}>Cancel</Button>
+				<Button variant="outline" onclick={close}>{m.people_cancel()}</Button>
 				<SubmitButton pending={submission.pending}>
-					{person && !member ? 'Send invitation' : 'Add person'}
+					{person && !member ? m.people_send_invitation() : m.people_add_person()}
 				</SubmitButton>
 			</div>
 		</form>

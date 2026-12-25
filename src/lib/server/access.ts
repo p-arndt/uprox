@@ -2,6 +2,7 @@
  * What the signed-in user may do. hooks.server.ts builds one {@link Access} per
  * request and every server function asks it before reading or writing.
  */
+import { m } from '#lib/paraglide/messages.js';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import {
@@ -74,7 +75,7 @@ export class Access {
 }
 
 export function forbidden(): never {
-	error(403, 'You do not have permission to do this');
+	error(403, m.components_forbidden());
 }
 
 export async function loadAccess(userId: string, executor: Executor = db): Promise<Access> {

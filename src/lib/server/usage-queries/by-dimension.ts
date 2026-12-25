@@ -8,7 +8,6 @@ import {
 	type ResolvedRange
 } from '#lib/features/usage/range.ts';
 import {
-	NULL_VALUE,
 	OTHERS_KEY,
 	FILTERABLE_DIMENSIONS,
 	type UsageDimension,
@@ -26,7 +25,6 @@ import {
 } from '#lib/server/usage-queries/predicates.ts';
 import type { DimensionUsageRow, GroupedSeriesResult } from '#lib/features/usage/types.ts';
 import { foldGroupedRows } from '#lib/server/usage-queries/row-mapping.ts';
-import { meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
 import type { Visibility } from '#lib/server/visibility.ts';
 import { orgTokenMeters, orgTokenMetersSeries } from '#lib/server/usage-queries/meters.ts';
 import { orgBillingLines, orgBillingLineSeries } from '#lib/server/usage-queries/billing-lines.ts';
@@ -58,7 +56,7 @@ export async function orgUsageByDimension(
 			.filter((m) => m.tokens > 0)
 			.map((m) => ({
 				key: m.key,
-				label: meterLabel(m.key),
+				label: m.key,
 				hint: null,
 				costUsd: m.costUsd,
 				// A request contributes to several meters at once, so "requests per
@@ -107,7 +105,7 @@ export async function orgUsageByDimension(
 
 	return rows.map((r) => ({
 		key: r.key,
-		label: r.label ?? fallbackLabel(dim, r.key),
+		label: r.label ?? r.key,
 		hint: r.hint,
 		costUsd: Number(r.cost ?? 0),
 		requests: Number(r.requests ?? 0),
@@ -117,27 +115,8 @@ export async function orgUsageByDimension(
 	}));
 }
 
-/**
- * What to call a series whose joined row no longer exists or whose column was
- * NULL. Naming it beats showing a bare uuid, and beats dropping the row: the
- * spend was real and still has to reconcile against the total.
- */
-function fallbackLabel(dim: UsageDimension, key: string): string {
-	if (key === OTHERS_KEY) return 'Others';
-	// an id without a joined row means the entity was removed from the database
-	if (dim === 'team') return 'Deleted team';
-	if (dim === 'project') return 'Deleted project';
-	if (dim === 'token') return 'Deleted token';
-	if (dim === 'connection') return key === NULL_VALUE ? 'Unrouted' : 'Deleted connection';
-	if (key !== NULL_VALUE) return key;
-	if (dim === 'model') return 'No model';
-	if (dim === 'provider') return 'Unrouted';
-	// a denial, an error or an unpriced model never reached a rate card at all
-	if (dim === 'tier') return 'Unpriced';
-	// a line always builds its own label, so a bare sentinel can only be Others
-	if (dim === 'line') return 'Others';
-	return 'Unknown';
-}
+// Labels stay keys where the database has no name: the rows are cached across users and
+// languages, so the page names them when it renders (see valueLabel).
 
 /**
  * Traffic over the window, bucketed in time AND split by a dimension — the query
@@ -238,7 +217,7 @@ export async function orgUsageSeriesGrouped(
 	const meta = new Map(top.map((r) => [r.key, r]));
 	const axis = axisKeys.map((key) => ({
 		key,
-		label: meta.get(key)?.label ?? fallbackLabel(dim, key),
+		label: meta.get(key)?.label ?? key,
 		hint: meta.get(key)?.hint ?? null
 	}));
 	const { buckets, series } = foldGroupedRows(rows, axis);

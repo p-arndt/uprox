@@ -1,4 +1,5 @@
 /** Validation shared by the server modules, and how a rejected input reaches a form. */
+import { m } from '#lib/paraglide/messages.js';
 import { fail } from '@sveltejs/kit';
 
 /** Input the user can correct. The message is shown to them as it is. */
@@ -30,8 +31,8 @@ export function isId(value: unknown): value is string {
 }
 
 /** Postgres fails the whole statement on a malformed uuid, so ids are checked first. */
-export function requireId(value: unknown, what: string): string {
-	if (!isId(value)) throw new InputError(`${what} not found`, 404);
+export function requireId(value: unknown, notFound: string): string {
+	if (!isId(value)) throw new InputError(notFound, 404);
 	return value.toLowerCase();
 }
 
@@ -40,11 +41,12 @@ const CONTROL = /\p{Cc}/u;
 
 export function requireText(value: string, field: string, label: string, max = 100): string {
 	const text = value.trim();
-	if (!text) throw new InputError(`${label} is required`, 400, field);
+	if (!text) throw new InputError(m.components_input_required({ label }), 400, field);
 	if (text.length > max) {
-		throw new InputError(`${label} can have at most ${max} characters`, 400, field);
+		throw new InputError(m.components_input_too_long({ label, max }), 400, field);
 	}
-	if (CONTROL.test(text)) throw new InputError(`${label} contains invalid characters`, 400, field);
+	if (CONTROL.test(text))
+		throw new InputError(m.components_input_invalid_characters({ label }), 400, field);
 	return text;
 }
 
@@ -58,7 +60,7 @@ export function optionalText(
 	const text = value?.trim();
 	if (!text) return null;
 	if (text.length > max) {
-		throw new InputError(`${label} can have at most ${max} characters`, 400, field);
+		throw new InputError(m.components_input_too_long({ label, max }), 400, field);
 	}
 	return text;
 }
@@ -92,11 +94,15 @@ export function isUniqueViolation(err: unknown): boolean {
 }
 
 /** Runs a write and reports a unique index violation as `message`. */
-export async function uniqueOr<T>(message: string, field: string, run: () => Promise<T>) {
+export async function uniqueOr<T>(
+	message: () => string | Promise<string>,
+	field: string,
+	run: () => Promise<T>
+) {
 	try {
 		return await run();
 	} catch (err) {
-		if (isUniqueViolation(err)) throw new InputError(message, 409, field);
+		if (isUniqueViolation(err)) throw new InputError(await message(), 409, field);
 		throw err;
 	}
 }

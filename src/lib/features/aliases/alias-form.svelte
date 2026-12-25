@@ -6,6 +6,8 @@
 	import SubmitButton from '#lib/components/form/submit-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		actionProblem,
 		focusFirstError,
@@ -38,6 +40,7 @@
 	let nameError = $state<string | null>(null);
 	let formError = $state<string | null>(null);
 
+	const [replaceBefore, replaceAfter] = $derived(aroundSlot(m.aliases_replaces({ link: SLOT })));
 	const options = $derived(targetOptions(context, known));
 	const problems = $derived(targetErrors(entries.map((e) => e.value)));
 	// a duplicate shows at once, a missing choice only after an attempt to save
@@ -51,7 +54,7 @@
 		if (pending) return;
 		submitted = true;
 		formError = null;
-		nameError = name.trim() ? null : 'Enter a name';
+		nameError = name.trim() ? null : m.aliases_enter_name();
 		if (nameError || problems.some(Boolean)) {
 			await tick();
 			return focusFirstError(form);
@@ -74,7 +77,7 @@
 
 <form bind:this={form} class="grid min-w-0 grid-cols-1 gap-5" novalidate onsubmit={submit}>
 	<div class="grid gap-1.5">
-		<FormField label="Name" error={nameError} hint="Clients send this as the model">
+		<FormField label={m.aliases_col_name()} error={nameError} hint={m.aliases_name_hint()}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -88,14 +91,14 @@
 		</FormField>
 		{#if replaces}
 			<p class="text-attention-ink">
-				This replaces the model <span class="font-mono break-all">{name.trim()}</span> for all clients.
+				{replaceBefore}<span class="font-mono break-all">{name.trim()}</span>{replaceAfter}
 			</p>
 		{/if}
 	</div>
 	<TargetList bind:entries {options} {context} errors={shown} />
 	<FormError message={formError} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" onclick={oncancel}>Cancel</Button>
-		<SubmitButton {pending}>{alias ? 'Save alias' : 'Create alias'}</SubmitButton>
+		<Button variant="outline" onclick={oncancel}>{m.connections_cancel()}</Button>
+		<SubmitButton {pending}>{alias ? m.aliases_save() : m.aliases_create()}</SubmitButton>
 	</div>
 </form>

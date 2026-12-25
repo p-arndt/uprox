@@ -9,6 +9,7 @@ import { db, type Executor } from '#lib/server/db/index.ts';
 import { account, session, verification } from '#lib/server/db/auth.schema.ts';
 import { InputError } from '#lib/server/input.ts';
 import { countSignIn, refundSignIn } from '#lib/server/sign-in-limit.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 async function credentialOf(executor: Executor, userId: string) {
 	const [row] = await executor
@@ -36,19 +37,19 @@ export async function changeOwnPassword(input: {
 }): Promise<void> {
 	const { actor, sessionId, current, next } = input;
 	if (!isEmailAuthEnabled()) {
-		throw new InputError('Signing in with a password is switched off.');
+		throw new InputError(m.auth_password_sign_in_off());
 	}
 	const problem = accountErrors({ password: next }).password;
 	if (problem) throw new InputError(problem, 400, 'newPassword');
 
 	const row = await credentialOf(db, actor.userId);
-	if (!row) throw new InputError('This account has no password');
+	if (!row) throw new InputError(m.auth_no_password());
 
 	// Counted before the check, so guessing the current password is limited like sign-in.
 	const counted = await countSignIn({ ip: actor.ip, email: actor.email, device: undefined });
-	if (!counted) throw new InputError('Too many attempts. Try again in a minute.');
+	if (!counted) throw new InputError(m.auth_too_many_attempts());
 	if (!(await verifyPassword({ hash: row.password, password: current }))) {
-		throw new InputError('This is not your current password', 400, 'currentPassword');
+		throw new InputError(m.auth_current_password_wrong(), 400, 'currentPassword');
 	}
 	await refundSignIn(counted);
 
@@ -59,7 +60,7 @@ export async function changeOwnPassword(input: {
 			.set({ password: hash })
 			.where(and(eq(account.id, row.id), eq(account.password, row.password)))
 			.returning({ id: account.id });
-		if (!updated) throw new InputError('The password was changed meanwhile. Try again.');
+		if (!updated) throw new InputError(m.auth_password_changed_meanwhile());
 
 		await tx
 			.delete(session)

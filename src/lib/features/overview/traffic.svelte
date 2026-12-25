@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import X from '@lucide/svelte/icons/x';
 	import { BRAND_LABELS, brandOf } from '#lib/components/brand/model-brand.ts';
@@ -52,9 +53,11 @@
 	let split = $state<Selection['by']>('model');
 	let hovered = $state.raw<Selection | null>(null);
 
-	const secondName = $derived(second === 'project' ? 'Project' : 'Token');
+	const secondName = $derived(
+		second === 'project' ? m.overview_split_project() : m.overview_split_token()
+	);
 	const splits = $derived([
-		{ value: 'model', label: 'Model' },
+		{ value: 'model', label: m.overview_split_model() },
 		{ value: 'second', label: secondName }
 	] as const);
 
@@ -114,8 +117,8 @@
 						by === 'model' && BRAND_LABELS[brandOf(entry.key)]
 							? BRAND_LABELS[brandOf(entry.key)]!
 							: other === 'Spend'
-								? `${money(aside)} spent`
-								: `${formatCount(aside)} ${aside === 1 ? 'request' : 'requests'}`,
+								? m.overview_spent({ amount: money(aside) })
+								: m.overview_requests_note({ count: aside, shown: formatCount(aside) }),
 					colour: colourOf(by, entry),
 					sum: value,
 					value: metric === 'Spend' ? money(value) : formatCount(value),
@@ -198,10 +201,10 @@
 <SplitChart
 	bind:metric
 	{totals}
-	period="Last {range.label}"
+	period={m.overview_period_last({ range: range.label() })}
 	comparison={metric === 'Failed'
-		? 'including refused requests'
-		: `compared with the ${range.label} before`}
+		? m.overview_including_refused()
+		: m.overview_compared_with({ range: range.label() })}
 	about={lit || selection ? about : null}
 	others={inOrder[split === 'model' ? 'second' : 'model'].map(({ label }) => label)}
 	pinned={selection?.by === split ? selection.key : null}
@@ -217,7 +220,7 @@
 	{#snippet controls()}
 		<div class="flex items-center justify-between gap-3">
 			<QuietChoice
-				label="Split by"
+				label={m.overview_split_by()}
 				value={split}
 				options={splits}
 				onchange={(by) => (split = by)}
@@ -229,10 +232,10 @@
 					class="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 font-medium hover:bg-muted pointer-coarse:h-11"
 				>
 					<span class="truncate">
-						<span class="text-muted-foreground max-sm:hidden">Showing only</span>
+						<span class="text-muted-foreground max-sm:hidden">{m.overview_showing_only()}</span>
 						{nameOf(selection)}
 					</span>
-					<X class="size-4 shrink-0" aria-label="Show everything" />
+					<X class="size-4 shrink-0" aria-label={m.overview_show_everything()} />
 				</button>
 			{/if}
 		</div>
@@ -254,9 +257,14 @@
 
 {#if usage.models.length}
 	<div class="mt-9 grid gap-x-14 gap-y-9 lg:grid-cols-2">
-		{@render list('Models', 'model')}
-		{@render list(`${secondName}s`, 'second')}
+		{@render list(m.overview_list_models(), 'model')}
+		{@render list(
+			second === 'project' ? m.overview_list_projects() : m.overview_list_tokens(),
+			'second'
+		)}
 	</div>
 {:else}
-	<p class="mt-9 text-muted-foreground">No requests in the last {range.label}.</p>
+	<p class="mt-9 text-muted-foreground">
+		{m.overview_no_requests_period({ range: range.label() })}
+	</p>
 {/if}

@@ -3,6 +3,7 @@
  * so every change to a token has one address.
  */
 import { fail, type RequestEvent } from '@sveltejs/kit';
+import { m } from '#lib/paraglide/messages.js';
 import { requireActor } from '#lib/server/access.ts';
 import { isOn } from '#lib/server/form.ts';
 import { actionFailure } from '#lib/server/input.ts';
@@ -82,7 +83,7 @@ export const tokenActions = {
 		const actor = requireActor(event);
 		const data = await event.request.formData();
 		const ids = data.getAll('id').map(String);
-		if (ids.length === 0) return fail(400, { message: 'Select at least one token' });
+		if (ids.length === 0) return fail(400, { message: m.tokens_select_at_least_one() });
 		return change(async () => {
 			if (ids.length === 1) await revokeToken(actor, ids[0]!);
 			else await revokeTokens(actor, ids);

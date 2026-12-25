@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import StatusMark, { type Status } from '#lib/components/data/status-mark.svelte';
 
@@ -21,24 +22,23 @@
 	const COPY: Record<Kind, { status: Status; title: string; description: string }> = {
 		error: {
 			status: 'alarm',
-			title: 'This page could not be loaded',
-			description: 'Nothing was changed. Try again, and check the console logs if it keeps failing.'
+			title: m.components_page_load_failed(),
+			description: m.page_state_error_description()
 		},
 		forbidden: {
 			status: 'off',
-			title: 'You do not have access to this page',
-			description: 'An owner or admin can change your role under Members.'
+			title: m.page_state_forbidden_title(),
+			description: m.page_state_forbidden_description()
 		},
 		gateway: {
 			status: 'alarm',
-			title: 'The gateway does not respond',
-			description:
-				'This page needs live data from the gateway. Check that the gateway is running and that both services share the same internal secret.'
+			title: m.page_state_gateway_title(),
+			description: m.page_state_gateway_description()
 		},
 		'not-found': {
 			status: 'off',
-			title: 'Not found',
-			description: 'It may have been deleted, or the link is wrong.'
+			title: m.components_not_found(),
+			description: m.page_state_not_found_description()
 		}
 	};
 	const copy = $derived(COPY[kind]);

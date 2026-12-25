@@ -12,6 +12,7 @@
 	import SearchInput from '#lib/components/form/search-input.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { nextSort, parseSort, sortParams } from './list-url';
 	import { setParams } from '#lib/features/shell/url-params.ts';
 	import {
@@ -59,13 +60,21 @@
 	}
 
 	const columns: Column<ProjectRow>[] = $derived([
-		{ key: 'name', label: 'Name', cell: nameCell, sortable: true },
+		{ key: 'name', label: m.tokens_column_name(), cell: nameCell, sortable: true },
 		...(withTeam
-			? [{ key: 'team', label: 'Team', cell: teamCell, sortable: true, class: 'rows:hidden' }]
+			? [
+					{
+						key: 'team',
+						label: m.projects_column_team(),
+						cell: teamCell,
+						sortable: true,
+						class: 'rows:hidden'
+					}
+				]
 			: []),
 		{
 			key: 'tokens',
-			label: 'Active tokens',
+			label: m.projects_column_tokens(),
 			numeric: true,
 			sortable: true,
 			cell: tokensCell,
@@ -73,15 +82,21 @@
 		},
 		{
 			key: 'requests',
-			label: 'Requests this month',
+			label: m.projects_column_requests(),
 			numeric: true,
 			sortable: true,
 			cell: requestsCell
 		},
-		{ key: 'spend', label: 'Spend this month', numeric: true, sortable: true, cell: spendCell },
+		{
+			key: 'spend',
+			label: m.projects_column_spend(),
+			numeric: true,
+			sortable: true,
+			cell: spendCell
+		},
 		{
 			key: 'budget',
-			label: 'Monthly budget',
+			label: m.projects_column_budget(),
 			cell: budgetCell,
 			class: 'w-44 rows:w-auto rows:col-span-2'
 		}
@@ -113,7 +128,7 @@
 {#snippet budgetCell(p: ProjectRow)}
 	{#if p.budget}
 		<UsageBar
-			label="Monthly budget of {p.name}"
+			label={m.projects_budget_of({ name: p.name })}
 			used={p.budget.usedUsd}
 			limit={p.budget.limitUsd}
 			compact
@@ -121,7 +136,7 @@
 		/>
 	{:else}
 		<span class="text-muted-foreground">
-			<span aria-hidden="true">—</span><span class="sr-only">No budget set</span>
+			<span aria-hidden="true">—</span><span class="sr-only">{m.projects_no_budget()}</span>
 		</span>
 	{/if}
 {/snippet}
@@ -129,23 +144,28 @@
 <div>
 	{#if projects.length > 1}
 		<div class="mb-4 flex flex-wrap items-center gap-2" role="search">
-			<SearchInput label="Search projects" bind:value={() => q, (next) => apply({ q: next })} />
+			<SearchInput
+				label={m.projects_search_label()}
+				bind:value={() => q, (next) => apply({ q: next })}
+			/>
 			{#if withTeam && teams.length > 1}
 				<SelectField
-					aria-label="Team"
+					aria-label={m.projects_team_filter()}
 					value={team}
-					options={[{ value: '', label: 'All teams' }, ...teams]}
+					options={[{ value: '', label: m.projects_all_teams() }, ...teams]}
 					onValueChange={(next) => apply({ team: next })}
 					class="w-auto max-w-52 min-w-32"
 				/>
 			{/if}
 			{#if filtered}
-				<Button variant="ghost" onclick={() => apply({ q: '', team: '' })}>Clear filters</Button>
+				<Button variant="ghost" onclick={() => apply({ q: '', team: '' })}>
+					{m.tokens_clear_filters()}
+				</Button>
 			{/if}
 		</div>
 	{/if}
 	<DataTable
-		caption="Projects"
+		caption={m.projects_caption()}
 		{columns}
 		{rows}
 		rowKey={(p) => p.id}
@@ -156,7 +176,7 @@
 	>
 		{#snippet empty()}
 			<div class="flex flex-wrap items-center gap-3 border-t py-6">
-				<p>{filtered ? 'Nothing matches these filters.' : 'No projects yet.'}</p>
+				<p>{filtered ? m.tokens_nothing_matches() : m.projects_none_yet()}</p>
 				{#if filtered}
 					<Button
 						variant="outline"
@@ -164,7 +184,7 @@
 						class="border-edge"
 						onclick={() => apply({ q: '', team: '' })}
 					>
-						Clear filters
+						{m.tokens_clear_filters()}
 					</Button>
 				{/if}
 			</div>

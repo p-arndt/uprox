@@ -22,7 +22,14 @@ import {
 	type Limits,
 	type LimitsPatch
 } from '#lib/server/limits.ts';
-import { insertTeam, lockHierarchy, lockTeam, projectVisible } from '#lib/server/teams.ts';
+import { m } from '#lib/paraglide/messages.js';
+import {
+	hierarchy,
+	insertTeam,
+	lockHierarchy,
+	lockTeam,
+	projectVisible
+} from '#lib/server/teams.ts';
 
 type ProjectRow = typeof project.$inferSelect;
 
@@ -39,7 +46,11 @@ export interface ProjectView {
 	activeTokens: number;
 }
 
-const NAME_TAKEN = 'A project with this name already exists in the team';
+/** Teams stay unmentioned while the console shows only one, so the message follows what the user sees. */
+async function nameTaken(): Promise<string> {
+	const { showTeams } = await hierarchy();
+	return showTeams ? m.projects_name_taken_in_team() : m.projects_name_taken();
+}
 
 /** Live projects the user can see, by team and name. */
 export async function listProjects(
@@ -62,7 +73,9 @@ export async function listProjects(
 			and(
 				isNull(project.deletedAt),
 				projectVisible(access.visibility()),
-				filter.teamId ? eq(project.teamId, requireId(filter.teamId, 'Team')) : undefined,
+				filter.teamId
+					? eq(project.teamId, requireId(filter.teamId, m.people_error_team_not_found()))
+					: undefined,
 				filter.id ? eq(project.id, filter.id) : undefined
 			)
 		)
@@ -96,9 +109,9 @@ export async function lockProject(
 	const [row] = await tx
 		.select()
 		.from(project)
-		.where(and(eq(project.id, requireId(id, 'Project')), isNull(project.deletedAt)))
+		.where(and(eq(project.id, requireId(id, m.projects_not_found())), isNull(project.deletedAt)))
 		.for(strength);
-	if (!row) throw new InputError('Project not found', 404);
+	if (!row) throw new InputError(m.projects_not_found(), 404);
 	return { row, scope: { type: 'project', projectId: row.id, teamId: row.teamId } };
 }
 
@@ -111,9 +124,13 @@ export async function createProject(
 		limits?: LimitsPatch;
 	}
 ): Promise<{ id: string }> {
-	const name = requireText(input.name, 'name', 'Name');
-	const description = optionalText(input.description, 'description', 'Description');
-	return uniqueOr(NAME_TAKEN, 'name', () =>
+	const name = requireText(input.name, 'name', m.tokens_label_name());
+	const description = optionalText(
+		input.description,
+		'description',
+		m.projects_label_description()
+	);
+	return uniqueOr(nameTaken, 'name', () =>
 		db.transaction(async (tx) => {
 			const teamId =
 				'newTeam' in input
@@ -150,7 +167,7 @@ export async function updateProject(
 	id: string,
 	patch: { name?: string; description?: string | null; teamId?: string; limits?: LimitsPatch }
 ): Promise<void> {
-	await uniqueOr(NAME_TAKEN, 'name', () =>
+	await uniqueOr(nameTaken, 'name', () =>
 		db.transaction(async (tx) => {
 			const { row, scope } = await lockProject(tx, id, 'update');
 			const set: Partial<ProjectRow> = await limitChanges(
@@ -162,11 +179,15 @@ export async function updateProject(
 			);
 			const base: Partial<ProjectRow> = {};
 			if (patch.name !== undefined) {
-				const name = requireText(patch.name, 'name', 'Name');
+				const name = requireText(patch.name, 'name', m.tokens_label_name());
 				if (name !== row.name) Object.assign(base, { name, slug: slugFor(name) });
 			}
 			if (patch.description !== undefined) {
-				const description = optionalText(patch.description, 'description', 'Description');
+				const description = optionalText(
+					patch.description,
+					'description',
+					m.projects_label_description()
+				);
 				if (description !== row.description) base.description = description;
 			}
 			if (Object.keys(base).length) actor.access.require('projects.write', scope);
@@ -205,7 +226,7 @@ export async function deleteProject(actor: Actor, id: string): Promise<void> {
 			.from(project)
 			.where(isNull(project.deletedAt))
 			.limit(2);
-		if (live.length < 2) throw new InputError('The last project cannot be deleted', 409);
+		if (live.length < 2) throw new InputError(m.projects_last_project(), 409);
 		const now = new Date();
 		await tx.update(project).set({ deletedAt: now }).where(eq(project.id, row.id));
 		const revoked = await tx

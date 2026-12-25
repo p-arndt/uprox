@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ProjectMark from '#lib/components/brand/project-mark.svelte';
@@ -38,10 +40,16 @@
 	const close = () => (task = null);
 
 	const base = $derived(resolve('/app/projects/[id]', { id: project.id }));
-	const LABELS = { overview: 'Overview', tokens: 'Tokens', limits: 'Limits', access: 'Access' };
+	const LABELS = () => ({
+		overview: m.nav_overview(),
+		tokens: m.nav_tokens(),
+		limits: m.projects_tab_limits(),
+		access: m.projects_tab_access()
+	});
+	const createdParts = $derived(aroundSlot(m.projects_meta_created({ time: SLOT })));
 	const tabs = $derived(
 		data.tabs.map((tab) => ({
-			label: LABELS[tab],
+			label: LABELS()[tab],
 			href: tab === 'overview' ? base : `${base}?tab=${tab}`,
 			current: tab === data.tab
 		}))
@@ -49,30 +57,32 @@
 	const menu = $derived(
 		mayWrite
 			? [
-					{ label: 'Edit…', onSelect: () => (task = 'edit') },
+					{ label: m.projects_edit_menu(), onSelect: () => (task = 'edit') },
 					...(data.showTeams && data.moveTargets.length
-						? [{ label: 'Move to another team…', onSelect: () => (task = 'move') }]
+						? [{ label: m.projects_move_menu(), onSelect: () => (task = 'move') }]
 						: []),
 					...(data.showProjects
-						? [{ label: 'Delete…', destructive: true, onSelect: () => (task = 'delete') }]
+						? [
+								{
+									label: m.projects_delete_menu(),
+									destructive: true,
+									onSelect: () => (task = 'delete')
+								}
+							]
 						: [])
 				]
 			: []
 	);
-	const revoked = $derived(
-		project.activeTokens === 1
-			? 'Its active token is revoked.'
-			: `Its ${project.activeTokens} active tokens are revoked.`
-	);
+	const revoked = $derived(m.projects_revoked_tokens({ count: project.activeTokens }));
 </script>
 
-<svelte:head><title>{project.name} · Projects · uprox</title></svelte:head>
+<svelte:head><title>{m.projects_detail_title({ name: project.name })}</title></svelte:head>
 
 <PageShell>
 	<PageHeader
 		title={project.name}
 		description={project.description ?? undefined}
-		back={{ href: resolve('/app/projects'), label: 'Projects' }}
+		back={{ href: resolve('/app/projects'), label: m.nav_projects() }}
 	>
 		{#snippet mark()}<ProjectMark name={project.name} class="size-9" />{/snippet}
 		{#snippet meta()}
@@ -81,18 +91,18 @@
 					href={resolve('/app/teams/[id]', { id: project.teamId })}
 					class="text-foreground underline-offset-4 hover:underline"
 				>
-					Team {project.teamName}
+					{m.projects_team_link({ name: project.teamName })}
 				</a>
 			{/if}
-			<span>Created <RelativeTime value={project.createdAt} /></span>
+			<span>{createdParts[0]}<RelativeTime value={project.createdAt} />{createdParts[1]}</span>
 		{/snippet}
 		{#snippet action()}
-			{#if mayCreate}<Button onclick={openForm}>New token</Button>{/if}
+			{#if mayCreate}<Button onclick={openForm}>{m.nav_new_token()}</Button>{/if}
 			<RowMenu name={project.name} actions={menu} />
 		{/snippet}
 	</PageHeader>
 
-	<LinkTabs label="Project pages" {tabs} />
+	<LinkTabs label={m.projects_pages_label()} {tabs} />
 
 	{#if data.tokens}
 		<TokenTable
@@ -105,7 +115,7 @@
 	{:else if data.limits}
 		<!-- the line under the tabs already separates the first section -->
 		<div class="grid gap-10 *:first:border-t-0 *:first:pt-0 max-md:[&_td]:w-auto!">
-			<Section title="In effect" description="What a new token in this project gets.">
+			<Section title={m.tokens_in_effect()} description={m.projects_in_effect_desc()}>
 				<LimitsInEffect
 					result={data.limits.effective}
 					connections={data.limits.editor.connections}
@@ -113,7 +123,7 @@
 					{scope}
 				/>
 			</Section>
-			<Section title="Limits of this project">
+			<Section title={m.projects_limits_of_project()}>
 				<LimitsEditor
 					level="project"
 					name={project.name}
@@ -138,7 +148,7 @@
 	{:else if data.overview}
 		{#key project.id}<UsagePanel usage={data.overview} basePath={base} />{/key}
 	{:else}
-		<p class="text-muted-foreground">You don't have access to the usage of this project.</p>
+		<p class="text-muted-foreground">{m.projects_no_usage_access()}</p>
 	{/if}
 </PageShell>
 
@@ -157,12 +167,12 @@
 {/if}
 <ConfirmDialog
 	bind:open={() => task === 'delete', (open) => !open && close()}
-	title="Delete {project.name}?"
-	description="{revoked} Past requests and costs stay in Usage."
-	actionLabel="Delete project"
+	title={m.projects_delete_title({ name: project.name })}
+	description={m.projects_delete_description({ revoked })}
+	actionLabel={m.projects_delete_action()}
 	action="/app/projects?/delete"
 	confirmName={project.name}
-	onDone={() => toast('Project deleted')}
+	onDone={() => toast(m.projects_deleted_toast())}
 >
 	{#snippet fields()}<input type="hidden" name="id" value={project.id} />{/snippet}
 </ConfirmDialog>

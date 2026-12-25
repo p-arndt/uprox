@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import CopyButton from './copy-button.svelte';
 
@@ -53,7 +54,7 @@
 				{:else}
 					<p class="px-4 py-2 text-muted-foreground">{current.label}</p>
 				{/if}
-				<CopyButton text={current.code} label="Copy {current.label} code" />
+				<CopyButton text={current.code} label={m.code_block_copy({ label: current.label })} />
 			</div>
 			{#if samples.length > 1}
 				{#each samples as sample (sample.label)}

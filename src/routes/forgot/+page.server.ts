@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { accountErrors } from '#lib/features/auth/account-form.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { clientIp } from '#lib/server/access.ts';
 import { isEmailAuthEnabled } from '#lib/server/auth-config.ts';
 import { smtpConfigured } from '#lib/server/email.ts';
@@ -20,7 +21,7 @@ export const actions: Actions = {
 		const errors = accountErrors({ email });
 		if (errors.email) return fail(400, { email, field: 'email', message: errors.email });
 		if (!(await countPasswordReset(clientIp(event)))) {
-			return fail(429, { email, message: 'Too many attempts. Try again in a minute.' });
+			return fail(429, { email, message: m.auth_too_many_attempts() });
 		}
 		// Not awaited: the answer must take as long for unknown addresses as for known ones.
 		requestPasswordReset(email).catch((err: unknown) =>

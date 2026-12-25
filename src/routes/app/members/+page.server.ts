@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { m } from '#lib/paraglide/messages.js';
 import { parsePlace } from '#lib/features/members/places.ts';
 import { placeOptions } from '#lib/features/members/place-options.server.ts';
 import { requireAccess, requireActor } from '#lib/server/access.ts';
@@ -32,7 +33,7 @@ const text = (data: FormData, name: string) => data.get(name)?.toString() ?? '';
 /** The posted `scope`, see placeValue(). */
 function requirePlace(data: FormData) {
 	const place = parsePlace(text(data, 'scope'));
-	if (!place) throw new InputError('Choose where the role applies', 400, 'scope');
+	if (!place) throw new InputError(m.people_error_choose_place(), 400, 'scope');
 	return place;
 }
 

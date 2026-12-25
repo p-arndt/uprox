@@ -3,6 +3,8 @@
  * tested without a DOM.
  */
 import type { SeriesBucket } from '#lib/features/usage/range.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { formatCountCompact, formatDuration, formatTokens } from '#lib/format.ts';
 import { formatMetric, metricValue, type MetricPoint, type UsageMetric } from './metric';
 
@@ -15,7 +17,10 @@ export const formatFigure = (v: number, figure: ChartFigure): string =>
 /** Number of gridline intervals; 4 gives 5 labels including zero. */
 export const CHART_TICKS = 4;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Buckets are UTC-aligned server-side, so they're formatted in UTC too. */
+function monthShort(d: Date): string {
+	return new Intl.DateTimeFormat(getLocale(), { month: 'short', timeZone: 'UTC' }).format(d);
+}
 
 /**
  * Buckets are UTC-aligned server-side, so they're formatted in UTC too —
@@ -23,10 +28,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  */
 export function bucketLabel(iso: string, unit: SeriesBucket): string {
 	const d = new Date(iso);
-	const md = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+	const md = `${monthShort(d)} ${d.getUTCDate()}`;
 	if (unit === 'hour') return `${md} ${String(d.getUTCHours()).padStart(2, '0')}:00`;
-	if (unit === 'month') return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-	if (unit === 'week') return `Week of ${md}`;
+	if (unit === 'month') return `${monthShort(d)} ${d.getUTCFullYear()}`;
+	if (unit === 'week') return m.usage_week_of({ date: md });
 	return md;
 }
 

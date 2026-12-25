@@ -1,0 +1,422 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"requests_live": "En direct",
+	"requests_refresh": "Actualiser",
+	"requests_refreshing": "Actualisation…",
+	"requests_live_stopped": "Mises à jour en direct arrêtées.",
+	"requests_resume": "Reprendre",
+	"requests_show_new": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Afficher {count} nouvelle requête",
+				"countPlural=*": "Afficher {count} nouvelles requêtes"
+			}
+		}
+	],
+	"requests_details_beside": "Les détails s’affichent à côté de la liste. Appuyez à nouveau sur Entrée pour y accéder.",
+	"requests_close_details": "Fermer les détails",
+	"requests_details_label": "Détails de la requête",
+	"requests_none_match": "Aucun résultat pour ces filtres.",
+	"requests_empty_title": "Aucune requête pour l’instant",
+	"requests_empty_description": "Les requêtes apparaissent ici peu après l’envoi par un client.",
+	"requests_show_connect": "Voir comment se connecter",
+	"requests_create_token": "Créer un jeton",
+	"requests_unlisted_note": "Les appels avec un jeton absent, inconnu ou révoqué ne sont pas listés, car ils n’appartiennent à aucun jeton. Les clients reçoivent une erreur 401.",
+	"requests_more_failed": "La page suivante n’a pas pu être chargée.",
+	"requests_none_yet": "Aucune requête pour l’instant. Elles apparaissent ici dès qu’une application en envoie une.",
+	"requests_unit_request": "requête",
+	"requests_unit_requests": "requêtes",
+	"requests_try_again": "Réessayer",
+	"requests_clear_filters": "Effacer les filtres",
+	"requests_no_reason": "Aucun motif n’a été enregistré.",
+	"requests_view": "Voir la requête",
+	"requests_no_other_yet": "Aucune autre requête pour l’instant.",
+	"requests_no_request_yet": "Aucune requête pour l’instant.",
+	"requests_keep_waiting": "Continuer d’attendre",
+	"requests_waiting_next": "En attente de la prochaine requête…",
+	"requests_waiting_first": "En attente de la première requête…",
+	"requests_first_ok": "Première requête : {model}, OK, {duration}",
+	"requests_first_ok_cost": "Première requête : {model}, OK, {duration}, {cost}",
+	"requests_first_ok_cached": "Première requête : {model}, OK, {duration}, en cache",
+	"requests_no_model": "aucun modèle",
+	"requests_status_ok": "OK",
+	"requests_status_refused": "Refusée {code}",
+	"requests_status_failed": "Échouée {code}",
+	"requests_no_tokens": "Aucun jeton",
+	"requests_row_request_to": ", requête vers {model}",
+	"requests_row_request": ", requête",
+	"requests_col_time": "Heure",
+	"requests_col_status": "Statut",
+	"requests_col_model": "Modèle",
+	"requests_col_token": "Jeton",
+	"requests_col_tokens": "Entrée → sortie",
+	"requests_col_cost": "Coût",
+	"requests_col_duration": "Durée",
+	"requests_caption": "Requêtes, les plus récentes d’abord",
+	"requests_search_label": "Rechercher par identifiant de requête, modèle, jeton ou erreur",
+	"requests_status_label": "Statut",
+	"requests_filter_all": "Tous",
+	"requests_filter_ok": "OK",
+	"requests_filter_refused": "Refusées",
+	"requests_filter_failed": "Échouées",
+	"requests_range_label": "Période",
+	"requests_range_any": "À tout moment",
+	"requests_range_1h": "Dernière heure",
+	"requests_range_24h": "Dernières 24 heures",
+	"requests_range_7d": "7 derniers jours",
+	"requests_range_30d": "30 derniers jours",
+	"requests_more_filters": "Plus de filtres",
+	"requests_filter_team": "Équipe",
+	"requests_filter_project": "Projet",
+	"requests_filter_token": "Jeton",
+	"requests_filter_connection": "Connexion",
+	"requests_filter_environment": "Environnement",
+	"requests_search_teams": "Rechercher des équipes",
+	"requests_search_projects": "Rechercher des projets",
+	"requests_search_tokens": "Rechercher des jetons",
+	"requests_search_connections": "Rechercher des connexions",
+	"requests_search_environments": "Rechercher des environnements",
+	"requests_any": "Tous",
+	"requests_resets": "Réinitialisation {time}",
+	"requests_budget_daily": "{level}, par jour",
+	"requests_budget_monthly": "{level}, par mois",
+	"requests_spend_hidden": "Vous ne pouvez pas voir les dépenses de ce niveau.",
+	"requests_change_limit": "Modifier la limite",
+	"requests_change_limit_of": "de {name}",
+	"request_heading_fallback": "Requête",
+	"request_id_label": "Identifiant de la requête",
+	"request_copy_id": "Copier l’identifiant de la requête",
+	"request_load_failed": "Impossible de charger cette requête.",
+	"request_not_found": "Cette requête est introuvable, ou vous n’y avez pas accès.",
+	"request_group_route": "Acheminement",
+	"request_group_caller": "Appelant",
+	"request_group_usage": "Utilisation et coût",
+	"request_group_timing": "Délais",
+	"request_term_requested_model": "Modèle demandé",
+	"request_term_sent_as": "Envoyé comme",
+	"request_term_connection": "Connexion",
+	"request_term_endpoint": "Point d’accès",
+	"request_term_streamed": "Diffusée en continu",
+	"request_term_translated": "Format converti",
+	"request_term_team": "Équipe",
+	"request_term_project": "Projet",
+	"request_term_token": "Jeton",
+	"request_term_environment": "Environnement",
+	"request_term_ip": "Adresse IP",
+	"request_term_first_byte": "Premier octet",
+	"request_term_total": "Total",
+	"request_term_input": "Entrée",
+	"request_term_cache_read": "dont lus depuis le cache",
+	"request_term_cache_write": "dont écrits dans le cache",
+	"request_term_output": "Sortie",
+	"request_term_cost": "Coût",
+	"request_none_chosen": "Aucun",
+	"request_connection_deleted": "Connexion supprimée",
+	"request_translated_yes": "Oui, le fournisseur parle un autre format",
+	"request_yes": "Oui",
+	"request_no": "Non",
+	"request_team_deleted": "Équipe supprimée",
+	"request_project_deleted": "Projet supprimé",
+	"request_token_deleted": "Jeton supprimé",
+	"request_cached_saved": "Répondu depuis le cache uprox. Économie : {amount}.",
+	"request_no_tokens_used": "Aucun token n’a été utilisé.",
+	"request_unit_token": "token",
+	"request_unit_tokens": "tokens",
+	"request_no_price": "Aucun prix n’est défini pour {model}, donc cette requête ne compte pas dans les budgets.",
+	"request_set_price": "Définir le prix",
+	"request_no_prompts": "uprox ne stocke ni les prompts ni les réponses.",
+	"request_cost_cached": "En cache",
+	"request_cost_unpriced": "Sans prix",
+	"request_cost_none": "Aucun coût",
+	"request_raise_limit_or_wait": "Augmentez la limite ou attendez jusqu’au {until}.",
+	"request_rules_now": "Règles appliquées maintenant",
+	"request_rules_now_hint": "Règles telles qu’elles sont actuellement. Elles ont pu changer depuis {time}.",
+	"request_rules_failed": "Impossible de charger les règles actuelles.",
+	"request_gateway_down_rules": "La passerelle ne répond pas, donc les règles actuelles ne peuvent pas être affichées.",
+	"request_token_inactive": "Ce jeton n’est plus actif, il n’a donc aucune règle en vigueur.",
+	"request_no_budget_now": "Aucun budget ne s’applique plus à ce jeton.",
+	"request_endpoints_of_token": "Points d’accès de ce jeton :",
+	"request_all_endpoints": "Tous les points d’accès",
+	"request_provider_answered": "Le fournisseur a répondu avec {code}",
+	"request_provider_error_hint": "Le message de {provider} a été transmis au client. uprox ne le stocke pas.",
+	"request_provider_error_hint_unnamed": "Le message du fournisseur a été transmis au client. uprox ne le stocke pas.",
+	"request_provider_message_hint": "Le message ci-dessus vient de {provider}.",
+	"request_provider_message_hint_unnamed": "Le message ci-dessus vient du fournisseur.",
+	"request_client_closed": "Le client a fermé la requête",
+	"request_client_closed_hint": "Il s’est déconnecté avant la fin de la réponse.",
+	"request_bad_request": "La requête n’a pas pu être traitée",
+	"request_bad_request_hint": "La réponse au client indique le champ concerné. Modifiez-le, ou utilisez un modèle dont le fournisseur le prend en charge.",
+	"request_no_connection": "Aucune connexion ne dessert ce modèle",
+	"request_provider_unreachable": "Le fournisseur est injoignable",
+	"request_spend_not_recorded": "uprox n’a pas pu enregistrer la dépense",
+	"request_spend_not_recorded_hint": "Les requêtes soumises à budget attendent que la base de données accepte à nouveau les écritures.",
+	"request_failed_with": "La requête a échoué avec {code}",
+	"request_failed_inside": "La requête a échoué à l’intérieur d’uprox.",
+	"request_budget_used_up": "Un budget est épuisé",
+	"request_access_refused": "Ce jeton ne peut pas faire cette requête",
+	"request_access_refused_hint": "La requête doit passer toutes les listes.",
+	"request_rate_limited": "Trop de requêtes par minute",
+	"request_rate_limited_hint": "Le client peut réessayer après le délai indiqué dans l’en-tête Retry-After.",
+	"request_refused_with": "uprox a refusé la requête avec {code}",
+	"connect_test_not_loaded": "La passerelle n’a pas encore chargé cette connexion.",
+	"connect_test_unavailable": "Non testée. La passerelle ne répond pas : {reason}",
+	"connect_test_failed": "Le test a échoué : {message}",
+	"connect_test_works": "{label} fonctionne.",
+	"connect_test_works_models": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{label} fonctionne. {count} modèle trouvé.",
+				"countPlural=*": "{label} fonctionne. {count} modèles trouvés."
+			}
+		}
+	],
+	"connect_test_could_not_run": "Le test n’a pas pu être lancé.",
+	"connect_testing": "Test en cours…",
+	"connect_test_button": "Tester {label}",
+	"connect_no_provider": "Aucun fournisseur n’est encore connecté, les requêtes vont donc échouer.",
+	"connect_search_models": "Rechercher des modèles",
+	"connect_model_optional": "Modèle (facultatif)",
+	"connect_claude_code_decides": "Claude Code décide",
+	"connect_model": "Modèle",
+	"connect_model_placeholder": "Saisissez un nom de modèle",
+	"connect_format_label": "Format de l’API",
+	"connect_clear_model": "Effacer le modèle",
+	"connect_keep_setting": "Pour conserver ce réglage, ajoutez les deux variables au bloc {env} de {file}.",
+	"connect_claude_code_models": "Claude Code est conçu pour les modèles Claude. D’autres peuvent fonctionner, avec des limites.",
+	"connect_alias_option": "{name} (alias)",
+	"connect_format_responses": "Recommandé pour le nouveau code. Fonctionne avec tous les modèles de texte.",
+	"connect_format_messages": "Pour le SDK Anthropic et Claude Code. Fonctionne avec tous les modèles de texte.",
+	"connect_format_chat": "Pour les outils qui ne connaissent que Chat Completions.",
+	"connect_copied": "Copié",
+	"connect_copy_blocked": "Appuyez sur {shortcut} pour copier",
+	"budget_reset_daily": "00:00 UTC",
+	"budget_reset_monthly": "{date}, 00:00 UTC",
+	"overview_setup_title": "Envoyez votre première requête",
+	"overview_skip": "Passer à la vue d’ensemble",
+	"overview_forwards": "uprox transmet les requêtes avec la clé de votre fournisseur.",
+	"overview_no_provider": "Aucun fournisseur n’est encore connecté. Demandez à un propriétaire ou à un administrateur.",
+	"overview_token_note": "Votre application utilise ce jeton à la place de la clé du fournisseur.",
+	"overview_ask_developer": "Demandez à une personne avec le rôle Développeur d’en créer un.",
+	"overview_step_request": "Envoyer une requête",
+	"overview_token_created": "{name} créé",
+	"overview_token_new_for": "Nouveau jeton pour {name}",
+	"overview_token_created_title": "Jeton créé",
+	"overview_first_arrived": "Votre première requête est bien arrivée.",
+	"overview_go_to": "Aller à la vue d’ensemble",
+	"overview_lost_token": "Jeton perdu ? Renouvelez-le pour en obtenir un nouveau.",
+	"overview_rotate": "Renouveler {name}",
+	"overview_field_name": "Nom",
+	"overview_token_name_placeholder": "ex. support-bot",
+	"overview_name_required": "Saisissez un nom",
+	"overview_project_required": "Choisissez un projet",
+	"overview_create_token": "Créer le jeton",
+	"overview_range_label": "Période",
+	"overview_range_7_days": "7 jours",
+	"overview_range_30_days": "30 jours",
+	"overview_range_90_days": "90 jours",
+	"overview_panel_figures": "les chiffres",
+	"overview_panel_latest": "les dernières requêtes",
+	"overview_panel_failed": "Impossible de charger {name}.",
+	"overview_latest_title": "Dernières requêtes",
+	"overview_all_requests": "Toutes les requêtes",
+	"overview_latest_failed": "Impossible de charger les requêtes de ce choix.",
+	"overview_latest_none": "Aucune des dernières requêtes ne correspond à ce choix.",
+	"overview_no_tokens_used": "Aucun token utilisé",
+	"overview_tokens_used": "{shown} tokens",
+	"overview_to": "vers",
+	"overview_attention_label": "À traiter",
+	"overview_attention_failed": "Impossible de charger les points à traiter.",
+	"overview_more": "{count} de plus",
+	"overview_step_done": "Terminé",
+	"overview_split_model": "Modèle",
+	"overview_split_project": "Projet",
+	"overview_split_token": "Jeton",
+	"overview_list_models": "Modèles",
+	"overview_list_projects": "Projets",
+	"overview_list_tokens": "Jetons",
+	"overview_split_by": "Répartir par",
+	"overview_showing_only": "Affichage seulement de",
+	"overview_show_everything": "Tout afficher",
+	"overview_spent": "{amount} dépensés",
+	"overview_requests_note": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} requête",
+				"countPlural=*": "{shown} requêtes"
+			}
+		}
+	],
+	"overview_period_last": "Sur {range}",
+	"overview_compared_with": "par rapport aux {range} précédents",
+	"overview_including_refused": "y compris les requêtes refusées",
+	"overview_no_requests_period": "Aucune requête au cours des derniers {range}.",
+	"overview_metric_spend": "Dépenses",
+	"overview_metric_requests": "Requêtes",
+	"overview_metric_failed": "Échouées",
+	"overview_chart_label": "{metric} dans le temps. Utilisez les flèches gauche et droite pour lire chaque valeur.",
+	"overview_figure_sr": "{metric} {value}",
+	"overview_legend": "Légende",
+	"overview_spend_in_month": "Dépenses de {month}",
+	"overview_month_budget": "Budget de {month}",
+	"overview_budget_progress_left": "{spent} sur {budget}, il reste {left}",
+	"overview_budget_progress_none": "{spent} sur {budget}, il ne reste rien",
+	"overview_budget_over_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "L’organisation a utilisé son budget journalier : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}.",
+				"window=*": "L’organisation a utilisé son budget mensuel : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}."
+			}
+		}
+	],
+	"overview_budget_over_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "L’équipe {name} a utilisé son budget journalier : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}.",
+				"window=*": "L’équipe {name} a utilisé son budget mensuel : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}."
+			}
+		}
+	],
+	"overview_budget_over_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le groupe {name} a utilisé son budget journalier : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}.",
+				"window=*": "Le groupe {name} a utilisé son budget mensuel : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}."
+			}
+		}
+	],
+	"overview_budget_over_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le projet {name} a utilisé son budget journalier : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}.",
+				"window=*": "Le projet {name} a utilisé son budget mensuel : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}."
+			}
+		}
+	],
+	"overview_budget_over_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le jeton {name} a utilisé son budget journalier : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}.",
+				"window=*": "Le jeton {name} a utilisé son budget mensuel : {spent} sur {budget}. Les requêtes sont refusées jusqu’au {reset}."
+			}
+		}
+	],
+	"overview_budget_warn_organization": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "L’organisation a utilisé {percent} % de son budget journalier.",
+				"window=*": "L’organisation a utilisé {percent} % de son budget mensuel."
+			}
+		}
+	],
+	"overview_budget_warn_team": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "L’équipe {name} a utilisé {percent} % de son budget journalier.",
+				"window=*": "L’équipe {name} a utilisé {percent} % de son budget mensuel."
+			}
+		}
+	],
+	"overview_budget_warn_group": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le groupe {name} a utilisé {percent} % de son budget journalier.",
+				"window=*": "Le groupe {name} a utilisé {percent} % de son budget mensuel."
+			}
+		}
+	],
+	"overview_budget_warn_project": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le projet {name} a utilisé {percent} % de son budget journalier.",
+				"window=*": "Le projet {name} a utilisé {percent} % de son budget mensuel."
+			}
+		}
+	],
+	"overview_budget_warn_token": [
+		{
+			"declarations": ["input window"],
+			"selectors": ["window"],
+			"match": {
+				"window=daily": "Le jeton {name} a utilisé {percent} % de son budget journalier.",
+				"window=*": "Le jeton {name} a utilisé {percent} % de son budget mensuel."
+			}
+		}
+	],
+	"overview_link_view": "Voir",
+	"overview_link_view_requests": "Voir les requêtes",
+	"overview_link_view_token": "Voir le jeton",
+	"overview_link_set_prices": "Définir les prix",
+	"overview_failures": "{bad} requêtes sur {requests} ont échoué ou été refusées au cours de la dernière heure.",
+	"overview_expiry_soon": "Le jeton {name} expire dans la journée.",
+	"overview_expiry_tomorrow": "Le jeton {name} expire dans 1 jour.",
+	"overview_expiry_days": "Le jeton {name} expire dans {days} jours.",
+	"overview_unpriced": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} requête n’a pas de prix, elle ne compte donc pas dans les budgets.",
+				"countPlural=*": "{shown} requêtes n’ont pas de prix, elles ne comptent donc pas dans les budgets."
+			}
+		}
+	],
+	"overview_connected": "{first} connecté",
+	"overview_connected_more": "{first} et {count} de plus connectés",
+	"overview_connected_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} connecté, {shown} modèle",
+				"modelsPlural=*": "{first} connecté, {shown} modèles"
+			}
+		}
+	],
+	"overview_connected_more_models": [
+		{
+			"declarations": ["input models", "input shown", "local modelsPlural = models: plural"],
+			"selectors": ["modelsPlural"],
+			"match": {
+				"modelsPlural=one": "{first} et {count} de plus connectés, {shown} modèle",
+				"modelsPlural=*": "{first} et {count} de plus connectés, {shown} modèles"
+			}
+		}
+	],
+	"request_label_responses": "Requête Responses",
+	"request_label_token_count": "Comptage de tokens",
+	"request_label_messages": "Requête Messages",
+	"request_label_chat": "Requête Chat",
+	"request_label_gemini": "Requête Gemini",
+	"request_label_generation": "Requête de génération",
+	"request_label_embeddings": "Requête d’embeddings",
+	"request_label_image": "Requête d’image",
+	"request_label_transcription": "Requête de transcription",
+	"request_label_files": "Requête de fichiers",
+	"request_label_realtime": "Session temps réel",
+	"request_label_models": "Requête de liste des modèles",
+	"requests_details_sr": "Détails d’une requête"
+}

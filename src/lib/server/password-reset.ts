@@ -18,12 +18,12 @@ import { account, session, user, verification } from '#lib/server/db/schema.ts';
 import { organizationName, sendPasswordResetEmail, smtpConfigured } from '#lib/server/email.ts';
 import { InputError, requireId } from '#lib/server/input.ts';
 import { lockOwnership, requireGrant } from '#lib/server/members.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 const LINK_TTL_MS = 60 * 60 * 1000;
 // Per account, so that the public form cannot flood an inbox.
 const MAIL_COOLDOWN_MS = 5 * 60 * 1000;
 const PREFIX = 'password-reset:';
-const INVALID = 'This link is no longer valid. Ask for a new one.';
 
 interface LinkValue {
 	userId: string;
@@ -70,9 +70,9 @@ export async function createPasswordLink(
 	memberId: string,
 	origin: string
 ): Promise<{ url: string; emailed: boolean }> {
-	const userId = requireId(memberId, 'Member');
-	if (userId === actor.userId) throw new InputError('Change your own password under Account');
-	if (!isEmailAuthEnabled()) throw new InputError('Signing in with a password is switched off');
+	const userId = requireId(memberId, m.auth_member_not_found());
+	if (userId === actor.userId) throw new InputError(m.auth_reset_own_account());
+	if (!isEmailAuthEnabled()) throw new InputError(m.auth_reset_password_off());
 	const { token, email } = await db.transaction(async (tx) => {
 		await lockOwnership(tx);
 		const access = await loadAccess(actor.userId, tx);
@@ -80,9 +80,9 @@ export async function createPasswordLink(
 		const target = await loadAccess(userId, tx);
 		for (const b of target.bindings) requireGrant(access, b.permissions, b.scope);
 		const [row] = await tx.select({ email: user.email }).from(user).where(eq(user.id, userId));
-		if (!row) throw new InputError('Member not found', 404);
+		if (!row) throw new InputError(m.auth_member_not_found(), 404);
 		if (!(await hasPasswordAccount(tx, userId))) {
-			throw new InputError('This person signs in with SSO and has no password');
+			throw new InputError(m.auth_reset_sso_only());
 		}
 		await deleteExpired(tx);
 		const token = randomBytes(32).toString('base64url');
@@ -207,7 +207,7 @@ export async function resetPassword(
 	const problem = accountErrors({ password }).password;
 	if (problem) throw new InputError(problem, 400, 'password');
 	// Hashing is slow on purpose, so nobody without a link may trigger it.
-	if (!(await findPasswordReset(token))) throw new InputError(INVALID);
+	if (!(await findPasswordReset(token))) throw new InputError(m.auth_link_invalid());
 	const hash = await hashPassword(password);
 	await db.transaction(async (tx) => {
 		await lockOwnership(tx);
@@ -220,17 +220,17 @@ export async function resetPassword(
 				)
 			)
 			.returning({ value: verification.value });
-		if (!consumed) throw new InputError(INVALID);
+		if (!consumed) throw new InputError(m.auth_link_invalid());
 		const { userId, by } = parseValue(consumed.value);
 		const [target] = await tx.select({ email: user.email }).from(user).where(eq(user.id, userId));
-		if (!target) throw new InputError(INVALID);
-		if (by && !(await mayStillGrant(tx, by, userId))) throw new InputError(INVALID);
+		if (!target) throw new InputError(m.auth_link_invalid());
+		if (by && !(await mayStillGrant(tx, by, userId))) throw new InputError(m.auth_link_invalid());
 		const updated = await tx
 			.update(account)
 			.set({ password: hash })
 			.where(and(eq(account.userId, userId), eq(account.providerId, 'credential')))
 			.returning({ id: account.id });
-		if (updated.length === 0) throw new InputError(INVALID);
+		if (updated.length === 0) throw new InputError(m.auth_link_invalid());
 		await tx.delete(session).where(eq(session.userId, userId));
 		await tx.delete(verification).where(
 			and(

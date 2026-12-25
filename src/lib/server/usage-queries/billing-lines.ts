@@ -15,7 +15,6 @@ import {
 	allocateCost,
 	sumMeterValues,
 	effectiveRatePerMtok,
-	type MeterKey,
 	type MeterTokenSums
 } from '#lib/features/usage/meters.ts';
 import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
@@ -25,7 +24,7 @@ import type {
 	GroupedSeries,
 	GroupedSeriesResult
 } from '#lib/features/usage/types.ts';
-import { METER_SUM_SELECT, meterShortLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { METER_SUM_SELECT } from '#lib/server/usage-queries/meter-sql.ts';
 import { bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
 import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 
@@ -83,9 +82,10 @@ export async function orgBillingLines(
 		for (const meter of METER_ORDER) {
 			// A meter with no volume isn't a line on the bill, so it isn't a row.
 			if (tokens[meter] <= 0) continue;
+			const key = encodeBillingLineKey({ model, tier, meter });
 			lines.push({
-				key: encodeBillingLineKey({ model, tier, meter }),
-				label: billingLineLabel(model, tier, meter),
+				key,
+				label: key,
 				hint: r.provider,
 				costUsd: costs[meter],
 				// A request feeds several meters at once, so "requests per line" has no
@@ -109,21 +109,6 @@ export async function orgBillingLines(
 
 	lines.sort((a, b) => b.costUsd - a.costUsd || b.inputTokens - a.inputTokens);
 	return opts.limit ? lines.slice(0, opts.limit) : lines;
-}
-
-/**
- * A line's display name: model, the rate card it billed against when that isn't
- * the ordinary one, then the meter. Long context earns a segment of its own
- * because it *is* a different price for the same model — the single most
- * surprising line on a bill, and invisible under any other grouping.
- */
-function billingLineLabel(model: string, tier: string, meter: MeterKey): string {
-	const name = model === NULL_VALUE ? 'No model' : model;
-	// Kept deliberately terse: three parts have to fit one legend entry, and the
-	// model is the part a reader scans for, so it must not be the part that gets
-	// truncated. Hence "Long" over "Long context" and the short meter names.
-	const card = tier === 'long' ? ' · Long' : '';
-	return `${name}${card} · ${meterShortLabel(meter)}`;
 }
 
 /**
@@ -168,7 +153,6 @@ export async function orgBillingLineSeries(
 	});
 
 	const axis = hasOthers ? [...top.map((r) => r.key), OTHERS_KEY] : top.map((r) => r.key);
-	const labels = new Map(top.map((r) => [r.key, r.label] as const));
 
 	const series: GroupedSeries[] = axis.map((key) => {
 		const points = buckets.map((_, b) => {
@@ -184,7 +168,7 @@ export async function orgBillingLineSeries(
 		});
 		return {
 			key,
-			label: key === OTHERS_KEY ? 'Others' : (labels.get(key) ?? key),
+			label: key,
 			hint: null,
 			points,
 			costUsd: points.reduce((a, c) => a + c.costUsd, 0),

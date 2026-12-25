@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
 	import Section from '#lib/components/layout/section.svelte';
 	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
@@ -28,14 +29,14 @@
 	<UsagePanel usage={overview.usage} basePath={resolve('/app/tokens/[id]', { id: tokenId })} />
 {/if}
 {#if overview.requests}
-	<Section title="Latest requests">
+	<Section title={m.tokens_latest_requests()}>
 		{#snippet action()}
 			{#if overview.requests?.length}
 				<a
 					href="{resolve('/app/requests')}?token={tokenId}"
 					class="font-medium text-primary underline-offset-4 hover:underline"
 				>
-					All requests of this token
+					{m.tokens_all_requests()}
 				</a>
 			{/if}
 		{/snippet}
@@ -43,7 +44,7 @@
 			<RequestList rows={overview.requests} showProjects={page.data.showProjects} hideToken />
 		{:else}
 			<p class="text-muted-foreground">
-				No requests yet. They appear here a moment after a client sends them.
+				{m.tokens_no_requests()}
 			</p>
 		{/if}
 	</Section>

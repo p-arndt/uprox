@@ -1,7 +1,9 @@
+import { getLocale } from '#lib/paraglide/runtime.js';
+
 /**
  * The one formatter for date ranges on the usage pages: the range picker's button, the line
- * above the figures and the comparisons all read the same way. Like the figures (see format.ts)
- * and the axis of the chart, dates are written in English, whatever the locale of the viewer.
+ * above the figures and the comparisons all read the same way. Dates follow the reader's
+ * language; figures stay in the format of en-US (see format.ts).
  *
  * Everything is formatted in UTC: the windows are UTC-aligned (see range.ts), and
  * rendering them in local time would shift a "Jan 1 – Jan 31" custom range to
@@ -9,7 +11,6 @@
  */
 
 const DAY_MS = 86_400_000;
-const LOCALE = 'en-US';
 
 function parseYmd(value: string): Date | null {
 	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -21,7 +22,7 @@ function parseYmd(value: string): Date | null {
 function formatSpan(start: Date, end: Date, now: Date, time?: Intl.DateTimeFormatOptions): string {
 	const thisYear = now.getUTCFullYear();
 	const obvious = start.getUTCFullYear() === thisYear && end.getUTCFullYear() === thisYear;
-	const f = new Intl.DateTimeFormat(LOCALE, {
+	const f = new Intl.DateTimeFormat(getLocale(), {
 		month: 'short',
 		day: 'numeric',
 		year: obvious ? undefined : 'numeric',

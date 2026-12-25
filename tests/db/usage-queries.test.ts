@@ -7,7 +7,8 @@ import {
 	NULL_VALUE,
 	OTHERS_KEY,
 	USAGE_DIMENSIONS,
-	type UsageDimension
+	type UsageDimension,
+	valueLabel
 } from '#lib/features/usage/group.ts';
 import {
 	orgUsageByDimension,
@@ -166,7 +167,7 @@ describe('dimensions', () => {
 		const projects = await orgUsageByDimension(ALL, range, 'project');
 		expect(projects.map((r) => r.label)).toEqual(['b-project', 'a-project']);
 		const connections = await orgUsageByDimension(ALL, range, 'connection');
-		expect(connections.map((r) => [r.key, r.label])).toEqual([
+		expect(connections.map((r) => [r.key, valueLabel('connection', r.key, r.label)])).toEqual([
 			[NULL_VALUE, 'Unrouted'],
 			[connectionId, 'Europe']
 		]);

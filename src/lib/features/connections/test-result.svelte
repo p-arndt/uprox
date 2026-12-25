@@ -1,7 +1,8 @@
 <script lang="ts">
 	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import Notice from '#lib/components/layout/notice.svelte';
-	import { modelCountText, type TestOutcome } from './connections';
+	import type { TestOutcome } from './connections';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { label, outcome }: { label: string; outcome: TestOutcome } = $props();
 </script>
@@ -11,15 +12,16 @@
 		<StatusMark
 			status="normal"
 			label={outcome.models === null
-				? `${label} works.`
-				: `${label} works. ${modelCountText(outcome.models)} found.`}
+				? m.connections_works({ label })
+				: m.connections_works_with_models({
+						label,
+						count: outcome.models,
+						shown: outcome.models.toLocaleString('en-US')
+					})}
 		/>
 	</p>
 {:else if outcome.status === 'failed'}
-	<Notice tone="alarm" title="Saved, but the test failed: {outcome.message}" />
+	<Notice tone="alarm" title={m.connections_test_failed({ message: outcome.message })} />
 {:else}
-	<Notice
-		tone="attention"
-		title="Saved, but not tested. The gateway is not answering: {outcome.reason}"
-	/>
+	<Notice tone="attention" title={m.connections_untested({ reason: outcome.reason })} />
 {/if}

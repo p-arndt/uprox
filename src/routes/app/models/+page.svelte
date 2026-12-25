@@ -16,6 +16,7 @@
 	import AliasesTab from './aliases-tab.svelte';
 	import ModelsTab from './models-tab.svelte';
 	import { ALL_CLEARED, withParams } from './url';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 
@@ -60,7 +61,7 @@
 			reset: false,
 			refreshAll: true
 		});
-		if (!back) toast(`Price of ${model} saved`);
+		if (!back) toast(m.models_price_saved({ model }));
 	}
 
 	async function updatePrices() {
@@ -75,25 +76,25 @@
 		}
 		const count = Number(result.data?.count ?? 0);
 		await refreshAll();
-		toast(`Prices updated, ${count.toLocaleString('en-US')} models.`);
+		toast(m.models_prices_updated({ count, shown: count.toLocaleString('en-US') }));
 	}
 </script>
 
-<svelte:head><title>Models · uprox</title></svelte:head>
+<svelte:head><title>{m.models_page_title()}</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Models">
+	<PageHeader title={m.nav_models()}>
 		{#snippet action()}
 			{#if tab === 'aliases'}
 				{#if canConnect && data.aliases.length}
-					<Button onclick={() => set({ new: '1' })}>New alias</Button>
+					<Button onclick={() => set({ new: '1' })}>{m.models_new_alias()}</Button>
 				{/if}
 			{:else if canPrice}
-				<Button onclick={() => set({ price: '' })}>Set price</Button>
+				<Button onclick={() => set({ price: '' })}>{m.models_set_price()}</Button>
 				{#if data.priceSync}
 					<RowMenu
-						name="models"
-						actions={[{ label: 'Update prices', onSelect: () => void updatePrices() }]}
+						name={m.models_menu_name()}
+						actions={[{ label: m.models_update_prices(), onSelect: () => void updatePrices() }]}
 					/>
 				{/if}
 			{/if}
@@ -101,7 +102,7 @@
 	</PageHeader>
 
 	{#if updating}
-		<p role="status" class="text-muted-foreground">Updating prices…</p>
+		<p role="status" class="text-muted-foreground">{m.models_updating()}</p>
 	{:else if updateProblem}
 		<Notice tone="alarm" title={updateProblem} />
 	{/if}
@@ -112,8 +113,8 @@
 		class="-mt-4 block min-w-0"
 	>
 		<Tabs.List variant="line" class="h-10! w-full justify-start gap-6 border-b p-0">
-			<Tabs.Trigger value="models" class={TAB_TRIGGER}>Models</Tabs.Trigger>
-			<Tabs.Trigger value="aliases" class={TAB_TRIGGER}>Aliases</Tabs.Trigger>
+			<Tabs.Trigger value="models" class={TAB_TRIGGER}>{m.nav_models()}</Tabs.Trigger>
+			<Tabs.Trigger value="aliases" class={TAB_TRIGGER}>{m.models_tab_aliases()}</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="models" class="pt-6">
 			<ModelsTab {data} {canPrice} {canConnect} {hrefWith} {set} onEditPrice={editPrice} />
@@ -127,7 +128,9 @@
 <EntityDialog
 	open={canPrice && params.has('price')}
 	onClose={closePrice}
-	title={params.get('price') ? `Price of ${params.get('price')}` : 'Set price'}
+	title={params.get('price')
+		? m.models_price_title({ model: params.get('price') ?? '' })
+		: m.models_set_price()}
 	class="sm:max-w-lg"
 >
 	{#key params.get('price')}

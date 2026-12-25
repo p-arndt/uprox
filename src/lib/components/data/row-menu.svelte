@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { goto } from '$app/navigation';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -39,7 +40,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="icon-sm" aria-label="Actions for {name}">
+				<Button {...props} variant="ghost" size="icon-sm" aria-label={m.row_menu_actions({ name })}>
 					<Ellipsis />
 				</Button>
 			{/snippet}

@@ -3,7 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
 import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
 import { requireAccess, requireActor } from '#lib/server/access.ts';
-import { getOidcConfig } from '#lib/server/auth-config.ts';
+import { getOidcConfig, ssoProviderName } from '#lib/server/auth-config.ts';
 import { smtpConfigured } from '#lib/server/email.ts';
 import { isOn } from '#lib/server/form.ts';
 import { actionFailure } from '#lib/server/input.ts';
@@ -36,7 +36,7 @@ export const load: PageServerLoad = async (event) => {
 				}
 			: null,
 		mailConfigured: smtpConfigured(),
-		ssoName: getOidcConfig()?.providerName ?? null
+		ssoName: getOidcConfig() ? ssoProviderName() : null
 	};
 };
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import type { RoleView } from '#lib/server/members.ts';
 
@@ -12,7 +13,7 @@
 </script>
 
 <div>
-	<p id="{id}-label" class="mb-1 leading-5 font-medium">Role</p>
+	<p id="{id}-label" class="mb-1 leading-5 font-medium">{m.people_role_label()}</p>
 	<RadioGroup.Root
 		name="role"
 		bind:value

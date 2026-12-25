@@ -8,6 +8,7 @@
 	import type { ModelRow, ModelView } from './catalog';
 	import { longThreshold, rateDecimals, ratesOf, type Rates } from './pricing';
 	import RateValue from './rate-value.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		rows,
@@ -47,15 +48,21 @@
 	});
 
 	const columns: Column<ModelRow>[] = $derived([
-		{ key: 'model', label: 'Model', cell: model, sortable: true },
-		{ key: 'served', label: 'Served by', cell: served, class: 'rows:col-span-2' },
-		{ key: 'input', label: 'Input', numeric: true, sortable: true, cell: input },
-		{ key: 'output', label: 'Output', numeric: true, sortable: true, cell: output },
-		{ key: 'read', label: 'Cache read', numeric: true, cell: read, class: 'rows:hidden' },
-		{ key: 'write', label: 'Cache write', numeric: true, cell: write, class: 'rows:hidden' },
+		{ key: 'model', label: m.models_col_model(), cell: model, sortable: true },
+		{ key: 'served', label: m.models_col_served(), cell: served, class: 'rows:col-span-2' },
+		{ key: 'input', label: m.models_input(), numeric: true, sortable: true, cell: input },
+		{ key: 'output', label: m.models_output(), numeric: true, sortable: true, cell: output },
+		{ key: 'read', label: m.models_cache_read(), numeric: true, cell: read, class: 'rows:hidden' },
+		{
+			key: 'write',
+			label: m.models_cache_write(),
+			numeric: true,
+			cell: write,
+			class: 'rows:hidden'
+		},
 		...(long
-			? [{ key: 'from', label: 'From, in tokens', numeric: true, text: threshold }]
-			: [{ key: 'price', label: 'Price', cell: price, class: 'rows:col-span-2' }])
+			? [{ key: 'from', label: m.models_col_from(), numeric: true, text: threshold }]
+			: [{ key: 'price', label: m.models_price(), cell: price, class: 'rows:col-span-2' }])
 	]);
 </script>
 
@@ -74,7 +81,7 @@
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			<CopyButton
 				text={row.model}
-				label="Copy {row.model}"
+				label={m.models_copy({ name: row.model })}
 				class="relative z-10 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
 			/>
 		</span>
@@ -84,7 +91,9 @@
 	{#if row.servedBy.length}
 		{row.servedBy.map((c) => c.label).join(', ')}
 	{:else}
-		<span class="text-muted-foreground">{known ? 'No connection' : 'Unknown'}</span>
+		<span class="text-muted-foreground">
+			{known ? m.models_no_connection() : m.models_unknown()}
+		</span>
 	{/if}
 {/snippet}
 {#snippet input(row: ModelRow)}
@@ -101,18 +110,18 @@
 {/snippet}
 {#snippet price(row: ModelRow)}
 	{#if !row.price}
-		<StatusMark status="attention" label="No price" />
+		<StatusMark status="attention" label={m.models_no_price()} />
 	{:else if row.price.source === 'custom'}
-		Custom
+		{m.models_custom()}
 	{:else}
-		<span class="text-muted-foreground">Default</span>
+		<span class="text-muted-foreground">{m.models_default()}</span>
 	{/if}
 {/snippet}
 
 <!-- Opening the panel must not move the list behind it. -->
 <div data-sveltekit-reset={false}>
 	<DataTable
-		caption="Models and their prices in USD per 1M tokens"
+		caption={m.models_table_caption()}
 		{columns}
 		{rows}
 		rowKey={(row) => row.model}

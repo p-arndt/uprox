@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { m } from '#lib/paraglide/messages.js';
 	import { refreshAll } from '$app/navigation';
 	import FormError from '#lib/components/form/form-error.svelte';
 	import SubmitButton from '#lib/components/form/submit-button.svelte';
@@ -45,7 +46,7 @@
 		>
 			<TokenCreated
 				token={issued}
-				title="New token for {issued.name}"
+				title={m.tokens_new_for({ name: issued.name })}
 				recopyable={token.recopyable}
 				{connect}
 				reminders={guard.reminders}
@@ -58,10 +59,11 @@
 	<AlertDialog.Root open onOpenChange={(value) => !value && !form.pending && onclose()}>
 		<AlertDialog.Content class="gap-5 rounded-xl">
 			<AlertDialog.Header class="place-items-start text-left">
-				<AlertDialog.Title class="text-base font-semibold">Rotate {token.name}?</AlertDialog.Title>
+				<AlertDialog.Title class="text-base font-semibold">
+					{m.tokens_rotate_title({ name: token.name })}
+				</AlertDialog.Title>
 				<AlertDialog.Description class="text-sm">
-					The current token stops working within 30 seconds. Apps that use it need the new one.
-					Limits and history stay.
+					{m.tokens_rotate_description()}
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<form
@@ -73,8 +75,8 @@
 				<input type="hidden" name="id" value={token.id} />
 				<FormError message={form.message} />
 				<div class="flex flex-wrap justify-end gap-2">
-					<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-					<SubmitButton pending={form.pending} danger>Rotate token</SubmitButton>
+					<AlertDialog.Cancel type="button">{m.tokens_cancel()}</AlertDialog.Cancel>
+					<SubmitButton pending={form.pending} danger>{m.tokens_rotate_button()}</SubmitButton>
 				</div>
 			</form>
 		</AlertDialog.Content>

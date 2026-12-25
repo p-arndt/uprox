@@ -21,6 +21,7 @@
 	import { formatRate, priceAfterReset } from '#lib/features/pricing/pricing.ts';
 	import UnpricedNotice from '#lib/features/pricing/unpriced-notice.svelte';
 	import type { PageData } from './$types';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		data,
@@ -116,27 +117,27 @@
 			summary={data.unpriced}
 			{canPrice}
 			priceHref={(model) => hrefWith({ price: model })}
-			onpriced={() => toast('Past requests priced')}
+			onpriced={() => toast(m.models_past_priced())}
 		/>
 	{/if}
 
 	{#if data.connections.length === 0}
-		<Notice title="No provider is connected yet.">
-			The list shows every model with a known price.
+		<Notice title={m.models_none_connected()}>
+			{m.models_list_explainer()}
 			{#snippet action()}
 				{#if canConnect}
 					<Button variant="outline" size="sm" class="border-edge" href={connectHref}>
-						Connect a provider
+						{m.nav_connect_provider()}
 					</Button>
 				{/if}
 			{/snippet}
 		</Notice>
 	{:else if !known}
-		<Notice title="The gateway is not answering, so it is unknown which models are available.">
+		<Notice title={m.models_gateway_unknown()}>
 			{data.gatewayProblem}
 			{#snippet action()}
 				<Button variant="outline" size="sm" class="border-edge" onclick={() => void refreshAll()}>
-					Try again
+					{m.connections_try_again()}
 				</Button>
 			{/snippet}
 		</Notice>
@@ -145,8 +146,7 @@
 	<div class="grid gap-3">
 		<ModelFilters {view} {providers} showUnavailable={known} onchange={change} />
 		<p class="text-muted-foreground" role="status">
-			{rows.length.toLocaleString('en-US')}
-			{rows.length === 1 ? 'model' : 'models'}, prices in USD per 1M tokens
+			{m.models_count_line({ count: rows.length, shown: rows.length.toLocaleString('en-US') })}
 		</p>
 	</div>
 
@@ -161,18 +161,20 @@
 			{#snippet empty()}
 				{#if known && !view.all && !data.rows.some((row) => row.servedBy.length)}
 					<EmptyState
-						title="No connection has listed its models yet"
-						description="The gateway asks every provider for its models. This can take a few seconds after connecting."
+						title={m.models_none_listed()}
+						description={m.models_none_listed_description()}
 					>
-						<Button variant="outline" onclick={() => set({ show: 'all' })}>Show all known</Button>
+						<Button variant="outline" onclick={() => set({ show: 'all' })}>
+							{m.models_show_all_known()}
+						</Button>
 					</EmptyState>
 				{:else}
-					<EmptyState title="Nothing matches these filters.">
+					<EmptyState title={m.models_nothing_matches()}>
 						<Button
 							variant="outline"
 							onclick={() => change({ q: '', provider: '', show: '', card: '' })}
 						>
-							Clear filters
+							{m.models_clear_filters()}
 						</Button>
 					</EmptyState>
 				{/if}
@@ -180,7 +182,7 @@
 		</ModelTable>
 		{#if rows.length > limit}
 			<Button variant="outline" size="sm" class="mt-3" onclick={() => (limit += PAGE)}>
-				Show {Math.min(PAGE, rows.length - limit)} more
+				{m.models_show_more({ count: Math.min(PAGE, rows.length - limit) })}
 			</Button>
 		{/if}
 	</div>
@@ -204,11 +206,22 @@
 
 <ConfirmDialog
 	bind:open={() => confirming, closeReset}
-	title="{hasDefault ? 'Reset' : 'Delete'} the price of {resetting?.model ?? ''}?"
+	title={hasDefault
+		? m.models_reset_price_title({ model: resetting?.model ?? '' })
+		: m.models_delete_price_title({ model: resetting?.model ?? '' })}
 	description={next
-		? `New requests use the ${hasDefault ? 'default' : `price of ${next.from}`}: ${formatRate(next.input)} in, ${formatRate(next.output)} out. Past costs don't change.`
-		: "New requests have no price, so they don't count towards costs and budgets. Past costs don't change."}
-	actionLabel={hasDefault ? 'Reset price' : 'Delete price'}
+		? hasDefault
+			? m.models_new_default_price({
+					input: formatRate(next.input),
+					output: formatRate(next.output)
+				})
+			: m.models_new_price_of({
+					from: next.from,
+					input: formatRate(next.input),
+					output: formatRate(next.output)
+				})
+		: m.models_no_price_after()}
+	actionLabel={hasDefault ? m.models_reset_price() : m.models_delete_price()}
 	action="?/resetPrice"
 >
 	{#snippet fields()}<input type="hidden" name="id" value={resetting?.price?.id ?? ''} />{/snippet}

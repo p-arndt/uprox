@@ -3,6 +3,7 @@
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import { formatUsdFixed } from '#lib/format.ts';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { dimensionLabel, type UsageDimension } from '#lib/features/usage/group.ts';
 	import type { UsageMover } from '#lib/features/usage/types.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
@@ -19,52 +20,74 @@
 		comparedWith: string;
 	} = $props();
 
-	const marks = $derived(projectColours(movers.map((m) => m.label)));
-	const largest = $derived(Math.max(0, ...movers.map((m) => Math.abs(m.deltaUsd))));
+	const marks = $derived(projectColours(movers.map((mover) => mover.label)));
+	const largest = $derived(Math.max(0, ...movers.map((mover) => Math.abs(mover.deltaUsd))));
 	const signed = (value: number) => `${value > 0 ? '+' : '−'}${formatUsdFixed(Math.abs(value))}`;
 
-	function percent(m: UsageMover): string {
-		if (m.isNew) return 'New';
-		if (m.isGone) return 'Stopped';
-		if (m.deltaPct === null) return '—';
-		return `${m.deltaPct > 0 ? '+' : '−'}${Math.abs(m.deltaPct).toFixed(0)}%`;
+	function percent(mover: UsageMover): string {
+		if (mover.isNew) return m.usage_mover_new();
+		if (mover.isGone) return m.usage_mover_stopped();
+		if (mover.deltaPct === null) return '—';
+		return `${mover.deltaPct > 0 ? '+' : '−'}${Math.abs(mover.deltaPct).toFixed(0)}%`;
 	}
 
 	const columns = $derived<Column<UsageMover>[]>([
 		{ key: 'name', label: dimensionLabel(dim), cell: name },
-		{ key: 'before', label: 'Before', text: (m) => formatUsdFixed(m.previousUsd), numeric: true },
-		{ key: 'now', label: 'Now', text: (m) => formatUsdFixed(m.currentUsd), numeric: true },
-		{ key: 'change', label: 'Change', text: (m) => signed(m.deltaUsd), numeric: true },
-		{ key: 'percent', label: 'In percent', text: percent, numeric: true },
-		{ key: 'bar', label: 'Less or more', cell: bar, class: 'w-56 rows:hidden' }
+		{
+			key: 'before',
+			label: m.usage_before(),
+			text: (mover) => formatUsdFixed(mover.previousUsd),
+			numeric: true
+		},
+		{
+			key: 'now',
+			label: m.usage_now(),
+			text: (mover) => formatUsdFixed(mover.currentUsd),
+			numeric: true
+		},
+		{
+			key: 'change',
+			label: m.usage_change(),
+			text: (mover) => signed(mover.deltaUsd),
+			numeric: true
+		},
+		{ key: 'percent', label: m.usage_in_percent(), text: percent, numeric: true },
+		{ key: 'bar', label: m.usage_less_or_more(), cell: bar, class: 'w-56 rows:hidden' }
 	]);
 </script>
 
-{#snippet name(m: UsageMover)}
+{#snippet name(mover: UsageMover)}
 	<span class="flex min-w-0 items-center gap-2.5">
-		<UsageRowMark {dim} value={m.key} label={m.label} colour={marks.get(m.label)} />
-		<UsageRowName {dim} value={m.key} label={m.label} />
+		<UsageRowMark {dim} value={mover.key} label={mover.label} colour={marks.get(mover.label)} />
+		<UsageRowName {dim} value={mover.key} label={mover.label} />
 	</span>
 {/snippet}
 <!-- Direction is the side of the middle line, not a colour: a rise is not an error. -->
-{#snippet bar(m: UsageMover)}
-	{const width = $derived(largest > 0 ? (Math.abs(m.deltaUsd) / largest) * 50 : 0)}
+{#snippet bar(mover: UsageMover)}
+	{const width = $derived(largest > 0 ? (Math.abs(mover.deltaUsd) / largest) * 50 : 0)}
 	<span class="relative block h-4" aria-hidden="true">
 		<span class="absolute inset-y-0 left-1/2 w-px bg-edge"></span>
 		<span
-			class="absolute top-1 h-2 bg-primary {m.deltaUsd > 0 ? 'rounded-r-full' : 'rounded-l-full'}"
+			class="absolute top-1 h-2 bg-primary {mover.deltaUsd > 0
+				? 'rounded-r-full'
+				: 'rounded-l-full'}"
 			style:width="{width}%"
-			style:left={m.deltaUsd > 0 ? '50%' : undefined}
-			style:right={m.deltaUsd > 0 ? undefined : '50%'}
+			style:left={mover.deltaUsd > 0 ? '50%' : undefined}
+			style:right={mover.deltaUsd > 0 ? undefined : '50%'}
 		></span>
 	</span>
 {/snippet}
 
 {#if movers.length}
 	<p class="mb-3 text-muted-foreground">
-		The largest changes in spend against {comparedWith}.
+		{m.usage_movers_intro({ compared: comparedWith })}
 	</p>
-	<DataTable caption="Changes in spend" {columns} rows={movers} rowKey={(m) => m.key} />
+	<DataTable
+		caption={m.usage_movers_caption()}
+		{columns}
+		rows={movers}
+		rowKey={(mover) => mover.key}
+	/>
 {:else}
-	<p class="text-muted-foreground">Spend did not change against {comparedWith}.</p>
+	<p class="text-muted-foreground">{m.usage_movers_none({ compared: comparedWith })}</p>
 {/if}

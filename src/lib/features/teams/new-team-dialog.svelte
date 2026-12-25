@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import DisclosureSection from '#lib/components/form/disclosure-section.svelte';
 	import EntityDialog from '#lib/components/form/entity-dialog.svelte';
@@ -25,7 +26,7 @@
 	const form = new FormState();
 	let name = $state('');
 	let advanced = $state(false);
-	let summary = $state('No limits of its own');
+	let summary = $state(m.people_no_own_limits());
 
 	const LIMIT_ERRORS = Object.keys(NOTHING_SET);
 	const limitField = $derived(LIMIT_ERRORS.find((key) => form.errors[key]));
@@ -42,7 +43,7 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title="New team" class="sm:max-w-xl">
+<EntityDialog {open} onClose={close} title={m.people_new_team()} class="sm:max-w-xl">
 	<form
 		method="post"
 		action="?/create"
@@ -50,11 +51,11 @@
 		novalidate
 		use:enhance={form.submit({
 			validate: (data) => ({
-				name: data.get('name')?.toString().trim() ? undefined : 'Enter a name'
+				name: data.get('name')?.toString().trim() ? undefined : m.people_enter_name()
 			})
 		})}
 	>
-		<FormField label="Name" error={form.errors.name}>
+		<FormField label={m.people_name_label()} error={form.errors.name}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -67,7 +68,7 @@
 			{/snippet}
 		</FormField>
 		{#if limits}
-			<DisclosureSection title="Limits" {summary} bind:open={advanced}>
+			<DisclosureSection title={m.people_limits_title()} {summary} bind:open={advanced}>
 				<LimitsEditor
 					embedded
 					level="team"
@@ -82,8 +83,8 @@
 		{/if}
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={close}>Cancel</Button>
-			<SubmitButton pending={form.pending}>Create team</SubmitButton>
+			<Button variant="outline" class="border-edge" onclick={close}>{m.people_cancel()}</Button>
+			<SubmitButton pending={form.pending}>{m.people_create_team()}</SubmitButton>
 		</div>
 	</form>
 </EntityDialog>

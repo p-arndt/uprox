@@ -1,5 +1,6 @@
 /** The price form's fields and their checks, shared by the dialog and the action. */
 import type { EffectiveModelPrice, ModelPriceInput } from '#lib/server/pricing.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 export const LONG_PRICE_FIELDS = [
 	'longInputPerMtok',
@@ -30,10 +31,10 @@ const MAX_TOKENS = 2_147_483_647;
 
 function readPrice(text: string): number | string | null {
 	if (!text) return null;
-	if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return 'Enter a number such as 2.50';
-	if (/\.\d{5}/.test(text)) return 'Use at most 4 decimals';
+	if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return m.models_price_number();
+	if (/\.\d{5}/.test(text)) return m.models_price_decimals();
 	const value = Number(text);
-	return value > MAX_PRICE ? 'Enter a lower price' : value;
+	return value > MAX_PRICE ? m.models_price_too_high() : value;
 }
 
 function readTokens(text: string): number | string | null {
@@ -42,13 +43,13 @@ function readTokens(text: string): number | string | null {
 	const value = Number(digits);
 	return /^\d+$/.test(digits) && value >= 1 && value <= MAX_TOKENS
 		? value
-		: 'Enter a whole number of tokens, such as 272000';
+		: m.models_tokens_whole();
 }
 
 function checkModel(model: string): string | null {
-	if (!model) return 'Enter a model';
-	if (/[\s*,]/.test(model)) return 'A model name cannot contain spaces, commas or *';
-	return model.length > 200 ? 'Use at most 200 characters' : null;
+	if (!model) return m.models_model_required();
+	if (/[\s*,]/.test(model)) return m.models_model_chars();
+	return model.length > 200 ? m.models_model_length() : null;
 }
 
 export type ParsedPriceForm =
@@ -74,13 +75,13 @@ export function parsePriceForm(read: (field: PriceFormField) => string): ParsedP
 	const maxOutputTokens = take('maxOutputTokens', readTokens(text('maxOutputTokens')));
 
 	const { inputPerMtok, outputPerMtok } = prices;
-	if (inputPerMtok === null) errors.inputPerMtok ??= 'Enter the input price';
-	if (outputPerMtok === null) errors.outputPerMtok ??= 'Enter the output price';
+	if (inputPerMtok === null) errors.inputPerMtok ??= m.models_input_required();
+	if (outputPerMtok === null) errors.outputPerMtok ??= m.models_output_required();
 	// without an input price the long card does not exist, and the rest would be ignored
 	const hasLong =
 		longMinPromptTokens !== null || LONG_PRICE_FIELDS.some((field) => prices[field] !== null);
 	if (hasLong && prices.longInputPerMtok === null) {
-		errors.longInputPerMtok ??= 'Enter the long-context input price, or clear the other fields';
+		errors.longInputPerMtok ??= m.models_long_input_required();
 	}
 	if (inputPerMtok === null || outputPerMtok === null || Object.keys(errors).length > 0) {
 		return { ok: false, errors };
@@ -110,7 +111,7 @@ export function priceFormValues(model: string, price: EffectiveModelPrice | null
 export function advancedSummary(values: PriceFormValues): string {
 	const cache = values.cacheReadPerMtok.trim() || values.cacheWritePerMtok.trim();
 	return [
-		cache ? 'Own cache prices' : 'Automatic cache prices',
-		values.longInputPerMtok.trim() ? 'long-context prices' : 'no long-context prices'
+		cache ? m.models_summary_own_cache() : m.models_summary_auto_cache(),
+		values.longInputPerMtok.trim() ? m.models_summary_long() : m.models_summary_no_long()
 	].join(', ');
 }

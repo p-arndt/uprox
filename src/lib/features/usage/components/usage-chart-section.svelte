@@ -1,14 +1,22 @@
 <script lang="ts">
 	import QuietChoice from '#lib/components/form/quiet-choice.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
-	import { CHART_TYPES, type ChartType } from '#lib/features/usage/chart-type.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { CHART_TYPES, chartTypeLabel, type ChartType } from '#lib/features/usage/chart-type.ts';
 	import {
-		dimensionLabel,
+		dimensionNoun,
 		isDerivedDimension,
 		type UsageDimension
 	} from '#lib/features/usage/group.ts';
 	import type { UsageMetric } from '#lib/features/usage/metric.ts';
-	import { BUCKET_OPTIONS } from '#lib/features/usage/range.ts';
+	import {
+		BUCKET_CHOICES,
+		automaticIntervalLabel,
+		baselineOf,
+		bucketName,
+		type ResolvedRangeKey,
+		type SeriesBucket
+	} from '#lib/features/usage/range.ts';
 	import { bucketLabel } from '#lib/features/usage/chart-math.ts';
 	import type {
 		GroupedSeriesResult,
@@ -23,6 +31,7 @@
 		totals,
 		prevTotals,
 		comparison,
+		range,
 		comparedWith,
 		period,
 		dates,
@@ -39,6 +48,7 @@
 		totals: UsageTotals;
 		prevTotals: UsageTotals | null;
 		comparison: 'pending' | 'ready' | 'failed';
+		range: ResolvedRangeKey;
 		comparedWith: string;
 		period: string;
 		dates: string | null;
@@ -54,32 +64,28 @@
 		onChart: (chart: ChartType) => void;
 	} = $props();
 
-	const METRICS = [
-		{ value: 'cost', label: 'Spend' },
-		{ value: 'requests', label: 'Requests' },
-		{ value: 'tokens', label: 'Tokens' }
-	] as const;
+	const METRICS: readonly UsageMetric[] = ['cost', 'requests', 'tokens'];
 	// While the interval is automatic, the control says which one that is.
-	const automatic = $derived(
-		bucket === 'auto'
-			? `Automatic (${BUCKET_OPTIONS.find((b) => b.key === grouped.unit)?.label.toLowerCase()})`
-			: 'Automatic'
-	);
-	const buckets = $derived(
-		BUCKET_OPTIONS.map(({ key, label }) => ({
+	const intervals = $derived(
+		BUCKET_CHOICES.map((key) => ({
 			value: key as string,
-			label: key === 'auto' ? automatic : label
+			label:
+				key !== 'auto'
+					? bucketName(key)
+					: bucket === 'auto'
+						? automaticIntervalLabel(grouped.unit)
+						: m.usage_interval_automatic()
 		}))
 	);
+	const chartTypes = CHART_TYPES.map((value) => ({ value, label: chartTypeLabel(value) }));
 
 	// One request has several token types, so requests cannot be counted per type.
 	const metrics = $derived(
-		isDerivedDimension(groupBy) ? METRICS.filter((m) => m.value !== 'requests') : METRICS
+		isDerivedDimension(groupBy) ? METRICS.filter((m) => m !== 'requests') : METRICS
 	);
-	const metric = $derived<UsageMetric>(metrics.some((m) => m.value === picked) ? picked : 'cost');
-	const title = $derived(
-		`${METRICS.find((m) => m.value === metric)?.label} per ${grouped.unit} by ${dimensionLabel(groupBy).toLowerCase()}`
-	);
+	const metric = $derived<UsageMetric>(metrics.includes(picked) ? picked : 'cost');
+	const title = $derived(chartTitle(metric, grouped.unit, dimensionNoun(groupBy)));
+	const baseline = $derived(baselineOf(range, comparedWith));
 
 	let highlighted = $state<string | null>(null);
 	// The keys of one dimension mean nothing to the next. Passed through a derived, because every
@@ -98,6 +104,37 @@
 		if (active === null || at === undefined || trend[active]?.bucket !== at) return null;
 		return { label: bucketLabel(at, grouped.unit), index: active };
 	});
+
+	/** "Spend per day by model": one sentence per metric and interval, the dimension in it. */
+	function chartTitle(figure: UsageMetric, unit: SeriesBucket, dimension: string): string {
+		const p = { dimension };
+		switch (figure) {
+			case 'cost':
+				return unit === 'hour'
+					? m.usage_chart_title_cost_hour(p)
+					: unit === 'day'
+						? m.usage_chart_title_cost_day(p)
+						: unit === 'week'
+							? m.usage_chart_title_cost_week(p)
+							: m.usage_chart_title_cost_month(p);
+			case 'requests':
+				return unit === 'hour'
+					? m.usage_chart_title_requests_hour(p)
+					: unit === 'day'
+						? m.usage_chart_title_requests_day(p)
+						: unit === 'week'
+							? m.usage_chart_title_requests_week(p)
+							: m.usage_chart_title_requests_month(p);
+			case 'tokens':
+				return unit === 'hour'
+					? m.usage_chart_title_tokens_hour(p)
+					: unit === 'day'
+						? m.usage_chart_title_tokens_day(p)
+						: unit === 'week'
+							? m.usage_chart_title_tokens_week(p)
+							: m.usage_chart_title_tokens_month(p);
+		}
+	}
 </script>
 
 <section aria-labelledby={id}>
@@ -110,17 +147,18 @@
 		{period}
 		{dates}
 		{metric}
-		metrics={metrics.map((m) => m.value)}
+		{metrics}
+		{baseline}
 		{onMetric}
 		{trend}
 		{point}
 	/>
 	<div class="mt-8 mb-5 flex items-center justify-between gap-3">
-		<QuietChoice label="Show as" value={chart} options={CHART_TYPES} onchange={onChart} />
+		<QuietChoice label={m.usage_show_as()} value={chart} options={chartTypes} onchange={onChart} />
 		<SelectField
-			aria-label="Interval"
+			aria-label={m.usage_interval_label()}
 			value={bucket}
-			options={buckets}
+			options={intervals}
 			onValueChange={onBucket}
 			class="w-32 min-w-0 bg-transparent hover:bg-muted sm:w-44"
 		/>

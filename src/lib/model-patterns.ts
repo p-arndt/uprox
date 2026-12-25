@@ -8,13 +8,15 @@
  * silently never match, so it is rejected instead.
  */
 
+import { m } from '#lib/paraglide/messages.js';
+
 /** The error for a malformed pattern, or null when it is valid. */
 export function modelPatternError(pattern: string): string | null {
 	const star = pattern.indexOf('*');
 	if (star !== -1 && star !== pattern.length - 1) {
-		return `“${pattern}”: * is only allowed at the end (prefix match)`;
+		return m.models_pattern_star({ pattern });
 	}
-	if (/\s/.test(pattern)) return `“${pattern}”: model patterns cannot contain spaces`;
+	if (/\s/.test(pattern)) return m.models_pattern_spaces({ pattern });
 	return null;
 }
 

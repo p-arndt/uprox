@@ -91,7 +91,7 @@ describe('abilities', () => {
 	});
 
 	it('do not promise a team admin what only counts on the organization', () => {
-		const rows = abilityRows([named('admin', TEAM, 'team Core')], true);
+		const rows = abilityRows([named('admin', TEAM, 'Team Core')], true);
 		const where = (p: string) => rows.find((r) => r.permission === p)?.where;
 		expect(where('members.write')).toBe('Team Core');
 		expect(where('connections.write')).toBeNull();
@@ -99,7 +99,7 @@ describe('abilities', () => {
 
 	it('name only the organization role when both grant it', () => {
 		const rows = abilityRows(
-			[named('viewer', PROJECT, 'project Search'), named('developer', ORG, 'whole organization')],
+			[named('viewer', PROJECT, 'Project Search'), named('developer', ORG, 'Whole organization')],
 			true
 		);
 		expect(rows[0]).toMatchObject({ where: 'Everywhere', through: ['developer'] });

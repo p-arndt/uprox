@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { refreshAll } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 
 	let { email }: { email: string } = $props();
+
+	const [before, after] = $derived(aroundSlot(m.no_access_signed_in({ email: SLOT })));
 
 	let checking = $state(false);
 	let checked = $state(false);
@@ -17,22 +21,21 @@
 	}
 </script>
 
-<svelte:head><title>No access · uprox</title></svelte:head>
+<svelte:head><title>{m.no_access_title()}</title></svelte:head>
 
-<AuthShell title="You don't have access yet">
+<AuthShell title={m.no_access_heading()}>
 	<p>
-		You are signed in as <span class="font-medium break-all">{email}</span>, but no role has been
-		assigned to this account. Ask an owner or admin to add one under Members.
+		{before}<span class="font-medium break-all">{email}</span>{after}
 	</p>
 	<div class="flex flex-wrap items-center gap-2">
 		<Button aria-disabled={checking} onclick={check}>
-			{checking ? 'Checking…' : 'Check again'}
+			{checking ? m.components_checking() : m.components_check_again()}
 		</Button>
 		<form method="post" action="/signout">
-			<Button type="submit" variant="outline" class="border-edge">Sign out</Button>
+			<Button type="submit" variant="outline" class="border-edge">{m.no_access_sign_out()}</Button>
 		</form>
 	</div>
 	<p role="status" class="min-h-5 text-muted-foreground">
-		{checked && !checking ? 'Still no role on this account.' : ''}
+		{checked && !checking ? m.no_access_still_none() : ''}
 	</p>
 </AuthShell>

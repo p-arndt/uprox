@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { refreshAll } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Notice from '#lib/components/layout/notice.svelte';
@@ -13,9 +14,8 @@
 	}
 </script>
 
-<Notice tone="alarm" title="The console cannot reach the gateway">
-	LLM requests may be failing. You can still change settings, but effective limits and connection
-	tests are unavailable.
+<Notice tone="alarm" title={m.gateway_notice_title()}>
+	{m.gateway_notice_body()}
 	{#snippet action()}
 		<Button
 			variant="outline"
@@ -24,7 +24,7 @@
 			aria-disabled={checking}
 			onclick={check}
 		>
-			{checking ? 'Checking…' : 'Check again'}
+			{checking ? m.components_checking() : m.components_check_again()}
 		</Button>
 	{/snippet}
 </Notice>

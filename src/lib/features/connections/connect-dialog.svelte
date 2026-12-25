@@ -12,6 +12,7 @@
 		TestOutcome
 	} from './connections';
 	import { focusOnMount } from './focus';
+	import { m } from '#lib/paraglide/messages.js';
 	import { actionProblem, postAction } from './post-action';
 	import ProviderList from './provider-list.svelte';
 	import ReplaceKeyForm from './replace-key-form.svelte';
@@ -43,10 +44,10 @@
 	const chosen = $derived(providers.find((p) => p.id === provider));
 	const title = $derived(
 		!chosen
-			? 'Connect a provider'
+			? m.connections_connect_provider()
 			: replacing && saved
-				? `Replace the key of ${saved.label}`
-				: `Connect ${chosen.label}`
+				? m.connections_replace_key_of({ label: saved.label })
+				: m.connections_connect_named({ provider: chosen.label })
 	);
 
 	function reset() {
@@ -119,12 +120,14 @@
 					aria-disabled={deleting}
 					onclick={discard}
 				>
-					Delete
+					{m.connections_delete()}
 				</Button>
-				<Button variant="outline" onclick={close}>Keep anyway</Button>
-				<Button onclick={() => (replacing = true)} {@attach focusOnMount}>Replace key</Button>
+				<Button variant="outline" onclick={close}>{m.connections_keep_anyway()}</Button>
+				<Button onclick={() => (replacing = true)} {@attach focusOnMount}>
+					{m.connections_replace_key()}
+				</Button>
 			{:else}
-				<Button onclick={close} {@attach focusOnMount}>Done</Button>
+				<Button onclick={close} {@attach focusOnMount}>{m.connections_done()}</Button>
 			{/if}
 		</div>
 	{:else}

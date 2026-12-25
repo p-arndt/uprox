@@ -1,5 +1,6 @@
 /** Traffic by time, model and project (or token) at once, for the overview. */
 import { inArray, sql } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import { NULL_VALUE, OTHERS_KEY } from '#lib/features/usage/group.ts';
 import {
 	BEFORE,
@@ -107,16 +108,18 @@ export async function overviewUsage(
 		second,
 		seconds.filter((key) => key !== OTHERS_KEY)
 	);
+	// Named when the page is built, not in the query cache, so the names follow the reader's language.
 	const nameSecond = (key: string): Entry => ({
 		key,
 		label:
 			key === OTHERS_KEY
-				? 'Others'
-				: (names.get(key) ?? (second === 'project' ? 'Deleted project' : 'Deleted token'))
+				? m.usage_others()
+				: (names.get(key) ??
+					(second === 'project' ? m.usage_deleted_project() : m.usage_deleted_token()))
 	});
 	const nameModel = (key: string): Entry => ({
 		key,
-		label: key === OTHERS_KEY ? 'Others' : key === NULL_VALUE ? 'No model' : key
+		label: key === OTHERS_KEY ? m.usage_others() : key === NULL_VALUE ? m.usage_no_model() : key
 	});
 	return {
 		range: range.key,

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		id,
@@ -42,5 +43,5 @@
 		{/each}
 	</div>
 {:else}
-	<p class="text-muted-foreground">No provider is connected yet.</p>
+	<p class="text-muted-foreground">{m.limits_no_provider()}</p>
 {/if}

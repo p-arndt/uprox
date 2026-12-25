@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { refreshAll } from '$app/navigation';
 	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -15,14 +16,14 @@
 
 {#if result.failed}
 	<div role="alert" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-		<p>Could not load what needs attention.</p>
+		<p>{m.overview_attention_failed()}</p>
 		<Button variant="outline" size="sm" class="border-edge" onclick={() => refreshAll()}>
-			Try again
+			{m.requests_try_again()}
 		</Button>
 	</div>
 {:else if rows.length}
 	<section
-		aria-label="Needs attention"
+		aria-label={m.overview_attention_label()}
 		class="mt-4 rounded-xl px-3.5 {rows.some((row) => row.tone === 'alarm')
 			? 'bg-alarm-wash'
 			: 'bg-attention-wash'}"
@@ -46,7 +47,7 @@
 		</ul>
 		{#if hidden > 0}
 			<Button variant="ghost" size="sm" class="mb-1.5 -ml-2" onclick={() => (all = true)}>
-				{hidden} more
+				{m.overview_more({ count: hidden })}
 			</Button>
 		{/if}
 	</section>

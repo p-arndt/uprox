@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
 	import type { MemberBinding, RoleView } from '#lib/server/members.ts';
 	import { abilityRows, type AbilityRow } from './abilities';
-	import { placeName } from './places';
+	import { placeText } from './places';
 
 	let {
 		bindings,
@@ -18,7 +19,7 @@
 				roleName: b.roleName,
 				permissions: roles.find((r) => r.key === b.roleKey)?.permissions ?? [],
 				scope: b.scope,
-				where: placeName(b.scope, b.scopeName, showTeams)
+				where: placeText(b.scope, b.scopeName, showTeams, 'title')
 			})),
 			showTeams
 		)
@@ -41,9 +42,11 @@
 	{#each groups as { key, first, rows: abilities } (key)}
 		<div>
 			<h3 class="text-base font-medium break-words">
-				{first.where ?? 'Not allowed'}
+				{first.where ?? m.people_not_allowed()}
 				{#if first.where}
-					<span class="font-normal text-muted-foreground">through {first.through.join(', ')}</span>
+					<span class="font-normal text-muted-foreground">
+						{m.people_through({ roles: first.through.join(', ') })}
+					</span>
 				{/if}
 			</h3>
 			<ul class="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -54,7 +57,7 @@
 						{:else}
 							<Minus class="size-4 shrink-0" aria-hidden="true" />
 						{/if}
-						{ability.label}
+						{ability.label()}
 					</li>
 				{/each}
 			</ul>

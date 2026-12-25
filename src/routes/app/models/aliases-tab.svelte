@@ -13,6 +13,7 @@
 	import { effectivePermissions } from '#lib/permissions.ts';
 	import { requestFilterParams } from '#lib/request-view.ts';
 	import type { PageData } from './$types';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		data,
@@ -52,16 +53,21 @@
 
 	function actionsFor(alias: Alias): RowAction[] {
 		const actions: RowAction[] = [];
-		if (canConnect) actions.push({ label: 'Edit…', onSelect: () => set({ alias: alias.name }) });
+		if (canConnect) {
+			actions.push({
+				label: m.connections_action_edit(),
+				onSelect: () => set({ alias: alias.name })
+			});
+		}
 		if (readsRequests) {
 			actions.push({
-				label: 'Requests',
+				label: m.nav_requests(),
 				href: `${resolve('/app/requests')}?${requestFilterParams({ q: alias.name })}`
 			});
 		}
 		if (canConnect) {
 			actions.push({
-				label: 'Delete…',
+				label: m.connections_action_delete(),
 				destructive: true,
 				onSelect: () => {
 					deleting = alias;
@@ -75,11 +81,8 @@
 
 <AliasTable aliases={data.aliases} {actionsFor}>
 	{#snippet empty()}
-		<EmptyState
-			title="No aliases yet"
-			description="An alias gives a model your own name and a fallback if a provider fails."
-		>
-			{#if canConnect}<Button onclick={() => set({ new: '1' })}>New alias</Button>{/if}
+		<EmptyState title={m.aliases_none()} description={m.aliases_none_description()}>
+			{#if canConnect}<Button onclick={() => set({ new: '1' })}>{m.models_new_alias()}</Button>{/if}
 		</EmptyState>
 	{/snippet}
 </AliasTable>
@@ -87,7 +90,7 @@
 <EntityDialog
 	{open}
 	onClose={close}
-	title={shown ? `Edit ${shown.name}` : 'New alias'}
+	title={shown ? m.aliases_edit_title({ name: shown.name }) : m.models_new_alias()}
 	class="sm:max-w-lg"
 >
 	{#key shown?.id}
@@ -106,11 +109,11 @@
 
 <ConfirmDialog
 	bind:open={confirming}
-	title="Delete {deleting?.name ?? ''}?"
+	title={m.aliases_delete_title({ name: deleting?.name ?? '' })}
 	description={deleting && isServed(deleting.name, context)
-		? `Requests for ${deleting.name} go to the model again.`
-		: `Requests for ${deleting?.name ?? ''} fail with a 404.`}
-	actionLabel="Delete alias"
+		? m.aliases_delete_kept({ name: deleting.name })
+		: m.aliases_delete_gone({ name: deleting?.name ?? '' })}
+	actionLabel={m.aliases_delete_action()}
 	action="?/deleteAlias"
 	confirmName={deleting?.name}
 >

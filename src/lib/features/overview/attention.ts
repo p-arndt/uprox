@@ -1,6 +1,6 @@
 /** What on the overview needs someone to act, worst first. */
+import { m } from '#lib/paraglide/messages.js';
 import type { BudgetWarning } from '#lib/features/budget/budget.ts';
-import { teamNoun } from '#lib/features/members/places.ts';
 import { formatCount, formatUsd } from '#lib/format.ts';
 import { resetLabel } from './month';
 
@@ -44,16 +44,17 @@ export function expiringTokens<
 		.sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime());
 }
 
-function subject(b: BudgetWarning, showTeams: boolean): string {
-	if (b.scope === 'organization') return 'The organization';
-	const noun = b.scope === 'team' ? teamNoun(showTeams) : b.scope;
-	return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${b.name}`;
+type Subject = 'organization' | 'team' | 'group' | 'project' | 'token';
+
+/** A team is called a group until a second team exists, see showTeams. */
+function subjectOf(b: BudgetWarning, showTeams: boolean): Subject {
+	return b.scope === 'team' && !showTeams ? 'group' : b.scope;
 }
 
 const PAGES = { team: 'teams', project: 'projects', token: 'tokens' } as const;
 
 function budgetLink(b: AttentionInput['budgets'][number]): AttentionRow['link'] {
-	const label = b.mayChange ? 'Change limit' : 'View';
+	const label = b.mayChange ? m.requests_change_limit() : m.overview_link_view();
 	if (b.scope === 'organization') {
 		return { label, href: b.mayChange ? '/app/settings' : '/app/usage' };
 	}
@@ -61,20 +62,55 @@ function budgetLink(b: AttentionInput['budgets'][number]): AttentionRow['link'] 
 	return { label, href: b.mayChange ? `${page}?tab=limits` : page };
 }
 
+function budgetText(b: AttentionInput['budgets'][number], showTeams: boolean, now: Date): string {
+	const subject = subjectOf(b, showTeams);
+	const window = b.window;
+	const name = b.name;
+	if (b.level === 'warn') {
+		const percent = Math.floor(b.fraction * 100);
+		switch (subject) {
+			case 'organization':
+				return m.overview_budget_warn_organization({ window, percent });
+			case 'team':
+				return m.overview_budget_warn_team({ window, percent, name });
+			case 'group':
+				return m.overview_budget_warn_group({ window, percent, name });
+			case 'project':
+				return m.overview_budget_warn_project({ window, percent, name });
+			default:
+				return m.overview_budget_warn_token({ window, percent, name });
+		}
+	}
+	const values = {
+		window,
+		name,
+		spent: formatUsd(b.spentUsd),
+		budget: formatUsd(b.budgetUsd),
+		reset: resetLabel(b.window, now)
+	};
+	switch (subject) {
+		case 'organization':
+			return m.overview_budget_over_organization(values);
+		case 'team':
+			return m.overview_budget_over_team(values);
+		case 'group':
+			return m.overview_budget_over_group(values);
+		case 'project':
+			return m.overview_budget_over_project(values);
+		default:
+			return m.overview_budget_over_token(values);
+	}
+}
+
 function budgetRow(
 	b: AttentionInput['budgets'][number],
 	showTeams: boolean,
 	now: Date
 ): AttentionRow {
-	const who = subject(b, showTeams);
-	const text =
-		b.level === 'over'
-			? `${who} has used its ${b.window} budget: ${formatUsd(b.spentUsd)} of ${formatUsd(b.budgetUsd)}. Requests are refused until ${resetLabel(b.window, now)}.`
-			: `${who} has used ${Math.floor(b.fraction * 100)}% of its ${b.window} budget.`;
 	return {
 		key: `budget:${b.scope}:${b.id}`,
 		tone: b.level === 'over' ? 'alarm' : 'attention',
-		text,
+		text: budgetText(b, showTeams, now),
 		link: budgetLink(b)
 	};
 }
@@ -86,9 +122,9 @@ function failureRow({ requests, errors, denied }: AttentionInput['lastHour']): A
 		{
 			key: 'failures',
 			tone: 'alarm',
-			text: `${formatCount(bad)} of ${formatCount(requests)} requests failed or were refused in the last hour.`,
+			text: m.overview_failures({ bad: formatCount(bad), requests: formatCount(requests) }),
 			link: {
-				label: 'View requests',
+				label: m.overview_link_view_requests(),
 				href: `/app/requests?status=${denied > errors ? 'denied' : 'error'}&range=1h`
 			}
 		}
@@ -97,8 +133,9 @@ function failureRow({ requests, errors, denied }: AttentionInput['lastHour']): A
 
 function expiryText(name: string, expiresAt: Date, now: Date): string {
 	const days = Math.floor((expiresAt.getTime() - now.getTime()) / DAY_MS);
-	const when = days < 1 ? 'within a day' : days === 1 ? 'in 1 day' : `in ${days} days`;
-	return `Token ${name} expires ${when}.`;
+	if (days < 1) return m.overview_expiry_soon({ name });
+	if (days === 1) return m.overview_expiry_tomorrow({ name });
+	return m.overview_expiry_days({ name, days });
 }
 
 export function attentionRows(input: AttentionInput): AttentionRow[] {
@@ -113,15 +150,15 @@ export function attentionRows(input: AttentionInput): AttentionRow[] {
 			key: `expiry:${t.id}`,
 			tone: 'attention',
 			text: expiryText(t.name, t.expiresAt, now),
-			link: { label: 'View token', href: `/app/tokens/${t.id}` }
+			link: { label: m.overview_link_view_token(), href: `/app/tokens/${t.id}` }
 		})),
 		...(unpriced > 0
 			? [
 					{
 						key: 'unpriced',
 						tone: 'attention' as const,
-						text: `${formatCount(unpriced)} ${unpriced === 1 ? 'request has' : 'requests have'} no price, so ${unpriced === 1 ? "it doesn't" : "they don't"} count towards budgets.`,
-						link: { label: 'Set prices', href: '/app/models' }
+						text: m.overview_unpriced({ count: unpriced, shown: formatCount(unpriced) }),
+						link: { label: m.overview_link_set_prices(), href: '/app/models' }
 					}
 				]
 			: [])

@@ -5,10 +5,10 @@ import { writeAudit } from '#lib/server/audit.ts';
 import { db, type Transaction } from '#lib/server/db/index.ts';
 import { modelAlias, providerConnection } from '#lib/server/db/schema.ts';
 import { InputError, requireId, requireText, uniqueOr } from '#lib/server/input.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 export type AliasView = typeof modelAlias.$inferSelect;
 
-const NAME_TAKEN = 'An alias with this name already exists';
 const MAX_TARGETS = 10;
 const MAX_NAME = 200;
 
@@ -18,13 +18,26 @@ export async function listAliases(access: Access): Promise<AliasView[]> {
 	return db.select().from(modelAlias).orderBy(asc(modelAlias.name));
 }
 
-function checkModelName(value: string, field: string, label: string): string {
-	const name = requireText(value, field, label, MAX_NAME);
+function checkModelName(value: string, field: string, kind: 'name' | 'target'): string {
+	const name = requireText(
+		value,
+		field,
+		kind === 'name' ? m.aliases_label_name() : m.aliases_label_target(),
+		MAX_NAME
+	);
 	if (/[\s*,]/.test(name)) {
-		throw new InputError(`${label} cannot contain spaces, commas or *`, 400, field);
+		throw new InputError(
+			kind === 'name' ? m.aliases_name_chars() : m.aliases_target_chars(),
+			400,
+			field
+		);
 	}
 	if (name.startsWith('/') || name.endsWith('/')) {
-		throw new InputError(`${label} cannot start or end with /`, 400, field);
+		throw new InputError(
+			kind === 'name' ? m.aliases_name_slash() : m.aliases_target_slash(),
+			400,
+			field
+		);
 	}
 	return name;
 }
@@ -36,15 +49,15 @@ function checkModelName(value: string, field: string, label: string): string {
  * that forces that connection.
  */
 async function checkAlias(tx: Transaction, input: { name: string; targets: readonly string[] }) {
-	const name = checkModelName(input.name, 'name', 'Name');
+	const name = checkModelName(input.name, 'name', 'name');
 	const targets = [
 		...new Set(
-			input.targets.filter((t) => t.trim()).map((t) => checkModelName(t, 'targets', 'A target'))
+			input.targets.filter((t) => t.trim()).map((t) => checkModelName(t, 'targets', 'target'))
 		)
 	];
-	if (targets.length === 0) throw new InputError('Add at least one target', 400, 'targets');
+	if (targets.length === 0) throw new InputError(m.aliases_add_target(), 400, 'targets');
 	if (targets.length > MAX_TARGETS) {
-		throw new InputError(`An alias can have at most ${MAX_TARGETS} targets`, 400, 'targets');
+		throw new InputError(m.aliases_max_targets({ max: MAX_TARGETS }), 400, 'targets');
 	}
 	const prefix = (value: string) =>
 		value.includes('/') ? [value.slice(0, value.indexOf('/'))] : [];
@@ -58,10 +71,10 @@ async function checkAlias(tx: Transaction, input: { name: string; targets: reado
 				.for('share')
 		: [];
 	if (used.some((c) => name.startsWith(`${c.slug}/`))) {
-		throw new InputError('The name starts with the slug of a connection', 400, 'name');
+		throw new InputError(m.aliases_name_slug_taken(), 400, 'name');
 	}
 	if (targets.length === 1 && targets[0] === name) {
-		throw new InputError('An alias needs a target other than itself', 400, 'targets');
+		throw new InputError(m.aliases_target_self(), 400, 'targets');
 	}
 	return { name, targets };
 }
@@ -71,7 +84,7 @@ export async function createAlias(
 	input: { name: string; targets: readonly string[] }
 ): Promise<{ id: string }> {
 	actor.access.require('connections.write');
-	return uniqueOr(NAME_TAKEN, 'name', () =>
+	return uniqueOr(m.aliases_name_taken, 'name', () =>
 		db.transaction(async (tx) => {
 			const values = await checkAlias(tx, input);
 			const [row] = await tx.insert(modelAlias).values(values).returning({ id: modelAlias.id });
@@ -94,8 +107,8 @@ export async function updateAlias(
 	input: { name: string; targets: readonly string[] }
 ): Promise<void> {
 	actor.access.require('connections.write');
-	const aliasId = requireId(id, 'Alias');
-	await uniqueOr(NAME_TAKEN, 'name', () =>
+	const aliasId = requireId(id, m.aliases_not_found());
+	await uniqueOr(m.aliases_name_taken, 'name', () =>
 		db.transaction(async (tx) => {
 			const values = await checkAlias(tx, input);
 			const [row] = await tx
@@ -103,7 +116,7 @@ export async function updateAlias(
 				.set(values)
 				.where(eq(modelAlias.id, aliasId))
 				.returning({ id: modelAlias.id });
-			if (!row) throw new InputError('Alias not found', 404);
+			if (!row) throw new InputError(m.aliases_not_found(), 404);
 			await writeAudit(tx, actor, {
 				action: 'alias.update',
 				targetType: 'alias',
@@ -117,13 +130,13 @@ export async function updateAlias(
 
 export async function deleteAlias(actor: Actor, id: string): Promise<void> {
 	actor.access.require('connections.write');
-	const aliasId = requireId(id, 'Alias');
+	const aliasId = requireId(id, m.aliases_not_found());
 	await db.transaction(async (tx) => {
 		const [row] = await tx
 			.delete(modelAlias)
 			.where(eq(modelAlias.id, aliasId))
 			.returning({ name: modelAlias.name });
-		if (!row) throw new InputError('Alias not found', 404);
+		if (!row) throw new InputError(m.aliases_not_found(), 404);
 		await writeAudit(tx, actor, {
 			action: 'alias.delete',
 			targetType: 'alias',

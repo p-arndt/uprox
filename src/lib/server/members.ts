@@ -6,6 +6,7 @@
  * actor's rights are read again behind the lock.
  */
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import {
 	BUILT_IN_ROLES,
 	effectivePermissions,
@@ -74,6 +75,37 @@ export interface InvitationView {
 	createdAt: Date;
 }
 
+/** The four built-in roles read in the request's language; their stored English stays as it is. */
+function roleTitle(key: string, name: string): string {
+	switch (key) {
+		case 'owner':
+			return m.people_role_owner();
+		case 'admin':
+			return m.people_role_admin();
+		case 'developer':
+			return m.people_role_developer();
+		case 'viewer':
+			return m.people_role_viewer();
+		default:
+			return name;
+	}
+}
+
+function roleSummary(key: string, description: string | null): string | null {
+	switch (key) {
+		case 'owner':
+			return m.people_role_owner_description();
+		case 'admin':
+			return m.people_role_admin_description();
+		case 'developer':
+			return m.people_role_developer_description();
+		case 'viewer':
+			return m.people_role_viewer_description();
+		default:
+			return description;
+	}
+}
+
 /** Built-in roles first, strongest first. */
 export async function listRoles(): Promise<RoleView[]> {
 	const rows = await db
@@ -91,7 +123,13 @@ export async function listRoles(): Promise<RoleView[]> {
 		const i = BUILT_IN_ROLES.findIndex((r) => r.key === key);
 		return i < 0 ? BUILT_IN_ROLES.length : i;
 	};
-	return rows.sort((a, b) => rank(a.key) - rank(b.key));
+	return rows
+		.sort((a, b) => rank(a.key) - rank(b.key))
+		.map((r) => ({
+			...r,
+			name: roleTitle(r.key, r.name),
+			description: roleSummary(r.key, r.description)
+		}));
 }
 
 /** Nobody hands out, or takes away, a role that can do more than they can there. */
@@ -105,7 +143,7 @@ function canGrant(access: Access, permissions: readonly string[], scope: Scope):
 export function requireGrant(access: Access, permissions: readonly string[], scope: Scope): void {
 	access.require('members.write', scope);
 	if (!canGrant(access, permissions, scope)) {
-		throw new InputError('This role has permissions you do not hold yourself', 400, 'role');
+		throw new InputError(m.people_error_role_permissions(), 400, 'role');
 	}
 }
 
@@ -135,7 +173,7 @@ async function requireOwnerLeft(tx: Transaction, ownerRoleId: string): Promise<v
 		.from(roleBinding)
 		.where(organizationOwner(ownerRoleId))
 		.limit(1);
-	if (!row) throw new InputError('The last owner cannot be removed or demoted', 409);
+	if (!row) throw new InputError(m.people_error_last_owner(), 409);
 }
 
 /** Whether anyone owns the organization, i.e. first-run setup is done. */
@@ -215,13 +253,13 @@ async function resolveScope(
 			return { scope, name: row.name };
 		}
 		default:
-			throw new InputError('Choose where the role applies', 400, 'scope');
+			throw new InputError(m.people_error_choose_place(), 400, 'scope');
 	}
 }
 
 async function requireRole(tx: Transaction, key: string): Promise<RoleRow> {
 	const [row] = await tx.select().from(role).where(eq(role.key, key));
-	if (!row) throw new InputError('Unknown role', 400, 'role');
+	if (!row) throw new InputError(m.people_error_role_unknown(), 400, 'role');
 	return row;
 }
 
@@ -274,7 +312,7 @@ export async function listMembers(access: Access): Promise<MemberView[]> {
 		member.bindings.push({
 			id: bindingId,
 			roleKey,
-			roleName,
+			roleName: roleTitle(roleKey, roleName),
 			scope,
 			scopeName: r.scopeName,
 			editable: canGrant(access, r.permissions ?? [], scope)
@@ -289,7 +327,7 @@ export async function setBinding(
 	actor: Actor,
 	input: { userId: string; role: string; scope: ScopeInput }
 ): Promise<void> {
-	const userId = requireId(input.userId, 'Member');
+	const userId = requireId(input.userId, m.people_error_member_not_found());
 	await db.transaction(async (tx) => {
 		const ownerRoleId = await lockOwnership(tx);
 		const access = await loadAccess(actor.userId, tx);
@@ -302,7 +340,7 @@ export async function setBinding(
 			.from(user)
 			.where(eq(user.id, userId))
 			.for('key share');
-		if (!target) throw new InputError('Member not found', 404);
+		if (!target) throw new InputError(m.people_error_member_not_found(), 404);
 
 		const [current] = await tx
 			.select({ id: roleBinding.id, roleId: role.id, permissions: role.permissions })
@@ -330,7 +368,7 @@ export async function setBinding(
 
 /** Takes one role away. The account stays, possibly without any access. */
 export async function removeBinding(actor: Actor, bindingId: string): Promise<void> {
-	const id = requireId(bindingId, 'Role assignment');
+	const id = requireId(bindingId, m.people_error_binding_not_found());
 	await db.transaction(async (tx) => {
 		const ownerRoleId = await lockOwnership(tx);
 		const access = await loadAccess(actor.userId, tx);
@@ -351,7 +389,7 @@ export async function removeBinding(actor: Actor, bindingId: string): Promise<vo
 			.leftJoin(project, eq(project.id, roleBinding.projectId))
 			.where(eq(roleBinding.id, id));
 		const scope = row && scopeOf(row);
-		if (!row || !scope) throw new InputError('Role assignment not found', 404);
+		if (!row || !scope) throw new InputError(m.people_error_binding_not_found(), 404);
 		requireGrant(access, row.permissions, scope);
 		await tx.delete(roleBinding).where(eq(roleBinding.id, id));
 		await requireOwnerLeft(tx, ownerRoleId);
@@ -372,8 +410,8 @@ export async function removeBinding(actor: Actor, bindingId: string): Promise<vo
  * because workloads depend on them; revoke those separately.
  */
 export async function removeMember(actor: Actor, memberId: string): Promise<void> {
-	const userId = requireId(memberId, 'Member');
-	if (userId === actor.userId) throw new InputError('You cannot remove yourself');
+	const userId = requireId(memberId, m.people_error_member_not_found());
+	if (userId === actor.userId) throw new InputError(m.people_error_remove_self());
 	await db.transaction(async (tx) => {
 		const ownerRoleId = await lockOwnership(tx);
 		const access = await loadAccess(actor.userId, tx);
@@ -381,7 +419,7 @@ export async function removeMember(actor: Actor, memberId: string): Promise<void
 		const target = await loadAccess(userId, tx);
 		for (const b of target.bindings) requireGrant(access, b.permissions, b.scope);
 		const [row] = await tx.delete(user).where(eq(user.id, userId)).returning({ email: user.email });
-		if (!row) throw new InputError('Member not found', 404);
+		if (!row) throw new InputError(m.people_error_member_not_found(), 404);
 		await requireOwnerLeft(tx, ownerRoleId);
 		await writeAudit(tx, actor, {
 			action: 'member.remove',
@@ -418,14 +456,14 @@ function selectInvitations(executor: typeof db | Transaction) {
 export async function listInvitations(access: Access): Promise<InvitationView[]> {
 	if (!access.canAnywhere('members.write')) return [];
 	const rows = await selectInvitations(db).where(isPending()).orderBy(desc(invitation.createdAt));
-	return rows.flatMap(({ row, roleName, permissions, projectTeamId, scopeName, gone }) => {
+	return rows.flatMap(({ row, roleKey, roleName, permissions, projectTeamId, scopeName, gone }) => {
 		const scope = scopeOf({ ...row, projectTeamId });
 		if (!scope || gone || !canGrant(access, permissions, scope)) return [];
 		return [
 			{
 				id: row.id,
 				email: row.email,
-				roleName,
+				roleName: roleTitle(roleKey, roleName),
 				scope,
 				scopeName,
 				expiresAt: row.expiresAt,
@@ -455,7 +493,7 @@ export async function createInvitation(
 ): Promise<{ id: string; url: string; emailed: boolean }> {
 	const email = input.email.trim().toLowerCase();
 	if (email.length > 254 || !EMAIL.test(email)) {
-		throw new InputError('Enter a valid email address', 400, 'email');
+		throw new InputError(m.people_error_email_invalid(), 400, 'email');
 	}
 	const created = await db.transaction(async (tx) => {
 		await lockOwnership(tx);
@@ -470,7 +508,7 @@ export async function createInvitation(
 			.where(and(eq(invitation.email, email), onScope(invitation, scope), isPending()))
 			.limit(1);
 		if (open) {
-			throw new InputError('There is already an open invitation for this address', 409, 'email');
+			throw new InputError(m.people_error_invitation_open(), 409, 'email');
 		}
 		const [held] = await tx
 			.select({ id: roleBinding.id })
@@ -479,7 +517,7 @@ export async function createInvitation(
 			.where(and(eq(sql`lower(${user.email})`, email), onScope(roleBinding, scope)))
 			.limit(1);
 		if (held) {
-			throw new InputError('This person already has a role here; change it instead', 409, 'email');
+			throw new InputError(m.people_error_person_has_role(), 409, 'email');
 		}
 		const [row] = await tx
 			.insert(invitation)
@@ -516,7 +554,7 @@ export async function createInvitation(
 
 /** Makes the link stop working. */
 export async function revokeInvitation(actor: Actor, invitationId: string): Promise<void> {
-	const id = requireId(invitationId, 'Invitation');
+	const id = requireId(invitationId, m.people_error_invitation_not_found());
 	await db.transaction(async (tx) => {
 		await lockOwnership(tx);
 		const access = await loadAccess(actor.userId, tx);
@@ -524,7 +562,7 @@ export async function revokeInvitation(actor: Actor, invitationId: string): Prom
 			and(eq(invitation.id, id), eq(invitation.status, 'pending'))
 		);
 		const scope = found && scopeOf({ ...found.row, projectTeamId: found.projectTeamId });
-		if (!found || !scope) throw new InputError('Invitation not found', 404);
+		if (!found || !scope) throw new InputError(m.people_error_invitation_not_found(), 404);
 		requireGrant(access, found.permissions, scope);
 		await tx.update(invitation).set({ status: 'canceled' }).where(eq(invitation.id, id));
 		await writeAudit(tx, actor, {
@@ -565,7 +603,7 @@ export async function findInvitation(id: string): Promise<
 		problem: null,
 		id: found.row.id,
 		email: found.row.email,
-		roleName: found.roleName,
+		roleName: roleTitle(found.roleKey, found.roleName),
 		scopeName: found.scopeName
 	};
 }
@@ -589,20 +627,20 @@ export async function acceptInvitation(
 	account: { id: string; email: string; ip: string | null },
 	invitationId: string
 ): Promise<void> {
-	const id = requireId(invitationId, 'Invitation');
+	const id = requireId(invitationId, m.people_error_invitation_not_found());
 	await db.transaction(async (tx) => {
 		await lockOwnership(tx);
 		const [found] = await selectInvitations(tx).where(eq(invitation.id, id));
 		const scope = found && scopeOf({ ...found.row, projectTeamId: found.projectTeamId });
 		if (!found || !scope || found.gone || problemOf(found.row)) {
-			throw new InputError('This invitation is no longer valid');
+			throw new InputError(m.people_error_invitation_invalid());
 		}
 		if (account.email.toLowerCase() !== found.row.email.toLowerCase()) {
-			throw new InputError('This invitation was sent to a different email address');
+			throw new InputError(m.people_error_invitation_other_email());
 		}
 		const inviter = await loadAccess(found.row.inviterId, tx);
 		if (!canGrant(inviter, found.permissions, scope)) {
-			throw new InputError('This invitation is no longer valid');
+			throw new InputError(m.people_error_invitation_invalid());
 		}
 		const [current] = await tx
 			.select({ id: roleBinding.id, permissions: role.permissions })

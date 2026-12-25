@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date';
+	import { m } from '#lib/paraglide/messages.js';
 	import FormField from '#lib/components/form/form-field.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import type { SelectOption } from '#lib/components/form/form-options.ts';
@@ -7,12 +8,12 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
-	import { EXPIRY_OPTIONS, formatDay } from './token-form';
+	import { expiryOptions, formatDay } from './token-form';
 
 	let {
 		value = $bindable(),
 		day = $bindable(),
-		options = EXPIRY_OPTIONS,
+		options = expiryOptions(),
 		error
 	}: {
 		value: string;
@@ -29,7 +30,7 @@
 </script>
 
 <div class="grid gap-3">
-	<FormField label="Expires" error={value === 'date' ? undefined : error}>
+	<FormField label={m.tokens_label_expires()} error={value === 'date' ? undefined : error}>
 		{#snippet children(control)}
 			<SelectField {...control} name="expires" bind:value {options} />
 		{/snippet}
@@ -44,12 +45,14 @@
 							{...props}
 							variant="outline"
 							class="justify-start border-edge font-normal"
-							aria-label={day ? `Expiry date, ${formatDay(day)}` : 'Choose the expiry date'}
+							aria-label={day
+								? m.tokens_expiry_date_aria({ day: formatDay(day) })
+								: m.tokens_expiry_choose_aria()}
 							aria-invalid={error ? true : undefined}
 							aria-describedby="{uid}-day"
 						>
 							<CalendarIcon class="text-muted-foreground" aria-hidden="true" />
-							{day ? formatDay(day) : 'Choose a date'}
+							{day ? formatDay(day) : m.tokens_choose_date()}
 						</Button>
 					{/snippet}
 				</Popover.Trigger>
@@ -64,13 +67,13 @@
 							}
 						}
 						minValue={tomorrow}
-						calendarLabel="Expiry date"
+						calendarLabel={m.tokens_expiry_date_label()}
 						initialFocus
 					/>
 				</Popover.Content>
 			</Popover.Root>
 			<p id="{uid}-day" class={error ? 'text-alarm' : 'text-muted-foreground'}>
-				{error ?? 'The token works until the end of that day, UTC.'}
+				{error ?? m.tokens_expiry_end_of_day()}
 			</p>
 		</div>
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Check from '@lucide/svelte/icons/check';
@@ -7,7 +8,7 @@
 
 	let {
 		text,
-		label = 'Copy',
+		label = m.copy_button_label(),
 		class: className = ''
 	}: {
 		text: string;
@@ -47,9 +48,5 @@
 		/>{:else}<Copy />{/if}
 </Button>
 <span class="sr-only" role="status">
-	{result === 'copied'
-		? 'Copied'
-		: result === 'failed'
-			? 'Copying failed. Select the text instead.'
-			: ''}
+	{result === 'copied' ? m.copy_button_copied() : result === 'failed' ? m.copy_button_failed() : ''}
 </span>

@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 
@@ -42,7 +43,9 @@
 <div class="flex min-w-0 flex-col gap-1.5 {className}">
 	<Label for={id} class="leading-5 font-medium">
 		{label}
-		{#if optional}<span class="font-normal text-muted-foreground">Optional</span>{/if}
+		{#if optional}<span class="font-normal text-muted-foreground">
+				{m.form_field_optional()}
+			</span>{/if}
 	</Label>
 	{@render children(control)}
 	{#if error}

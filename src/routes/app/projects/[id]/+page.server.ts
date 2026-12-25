@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { m } from '#lib/paraglide/messages.js';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
 import { appliedBudgets } from '#lib/features/projects/applied-budgets.server.ts';
@@ -89,7 +90,7 @@ async function moveTargets(access: Access, project: ProjectView) {
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);
 	const project = await getProject(access, event.params.id);
-	if (!project) error(404, 'Not found');
+	if (!project) error(404, m.projects_page_not_found());
 	const scope = scopeOf(project);
 	const tabs = [
 		'overview' as const,

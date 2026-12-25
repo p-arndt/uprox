@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
 	import PageHeader from '#lib/components/layout/page-header.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -14,13 +15,13 @@
 	const openForm = () => setParams({ new: '1' });
 </script>
 
-<svelte:head><title>Tokens · uprox</title></svelte:head>
+<svelte:head><title>{m.tokens_title()}</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Tokens">
+	<PageHeader title={m.nav_tokens()}>
 		{#snippet action()}
 			{#if mayCreate && data.tokens.length > 0}
-				<Button onclick={openForm}>New token</Button>
+				<Button onclick={openForm}>{m.nav_new_token()}</Button>
 			{/if}
 		{/snippet}
 	</PageHeader>

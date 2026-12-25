@@ -2,6 +2,7 @@
 	import Combobox from '#lib/components/form/combobox.svelte';
 	import FormField from '#lib/components/form/form-field.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		value = $bindable(),
@@ -28,7 +29,7 @@
 	);
 </script>
 
-<FormField label="Project" {error} {hint}>
+<FormField label={m.tokens_label_project()} {error} {hint}>
 	{#snippet children(control)}
 		{#if options.length > MAX_PLAIN}
 			<Combobox
@@ -36,8 +37,8 @@
 				name="projectId"
 				bind:value
 				{options}
-				placeholder="Choose a project"
-				searchLabel="Search projects"
+				placeholder={m.tokens_choose_project()}
+				searchLabel={m.tokens_search_projects()}
 			/>
 		{:else}
 			<SelectField
@@ -45,7 +46,7 @@
 				name="projectId"
 				bind:value
 				{options}
-				placeholder="Choose a project"
+				placeholder={m.tokens_choose_project()}
 			/>
 		{/if}
 	{/snippet}

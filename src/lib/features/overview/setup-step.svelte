@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 
@@ -30,7 +31,7 @@
 	>
 		{#if state === 'done'}
 			<Check class="mt-1 size-4 text-foreground" aria-hidden="true" />
-			<span class="sr-only">Done</span>
+			<span class="sr-only">{m.overview_step_done()}</span>
 		{:else}
 			{number}
 		{/if}

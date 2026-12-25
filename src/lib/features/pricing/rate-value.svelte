@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatRate, rateDecimals, type Rate } from './pricing';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		rate,
@@ -17,12 +18,12 @@
 
 {#if value === null}
 	<span class="text-muted-foreground">
-		<span aria-hidden="true">—</span><span class="sr-only">Not available</span>
+		<span aria-hidden="true">—</span><span class="sr-only">{m.models_not_available()}</span>
 	</span>
 {:else}
 	<span class="tabular-nums {auto ? 'text-muted-foreground' : ''}">
 		{formatRate(value)}<span class="invisible" aria-hidden="true">
 			{'0'.repeat(Math.max(0, decimals - rateDecimals(value)))}
 		</span>
-	</span>{#if auto}<span class="block text-xs text-muted-foreground"> auto</span>{/if}
+	</span>{#if auto}<span class="block text-xs text-muted-foreground">{m.models_auto()}</span>{/if}
 {/if}

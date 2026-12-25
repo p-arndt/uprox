@@ -9,6 +9,7 @@
 	import { accountErrors, MIN_PASSWORD_LENGTH } from '#lib/features/auth/account-form.ts';
 	import PasswordField from '#lib/features/auth/components/password-field.svelte';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 
@@ -17,14 +18,14 @@
 	let next = $state('');
 </script>
 
-<svelte:head><title>Account · uprox</title></svelte:head>
+<svelte:head><title>{m.auth_account_document_title()}</title></svelte:head>
 
 <PageShell>
-	<PageHeader title="Account">
+	<PageHeader title={m.auth_account_title()}>
 		{#snippet meta()}<span class="break-all">{data.user.email}</span>{/snippet}
 	</PageHeader>
 
-	<Section title="Password" split>
+	<Section title={m.auth_account_password_section()} split>
 		{#if data.hasPassword}
 			<form
 				method="post"
@@ -34,41 +35,45 @@
 				oninput={submission.typed}
 				use:enhance={submission.submit({
 					validate: () => ({
-						currentPassword: current ? undefined : 'Enter your current password',
+						currentPassword: current ? undefined : m.auth_current_password_required(),
 						newPassword: accountErrors({ password: next }).password
 					}),
 					onSuccess: () => {
 						current = '';
 						next = '';
-						toast('Password changed. Other browsers were signed out.');
+						toast(m.auth_account_password_changed());
 					}
 				})}
 			>
 				<PasswordField
 					name="currentPassword"
-					label="Current password"
+					label={m.auth_current_password_label()}
+					toggle={{ show: m.auth_show_current_password(), hide: m.auth_hide_current_password() }}
 					bind:value={current}
 					autocomplete="current-password"
 					error={submission.errors.currentPassword}
 				/>
 				<PasswordField
 					name="newPassword"
-					label="New password"
+					label={m.auth_new_password_label()}
+					toggle={{ show: m.auth_show_new_password(), hide: m.auth_hide_new_password() }}
 					bind:value={next}
 					autocomplete="new-password"
-					hint="At least {MIN_PASSWORD_LENGTH} characters"
+					hint={m.auth_password_hint({ count: MIN_PASSWORD_LENGTH })}
 					error={submission.errors.newPassword}
 					onblur={() =>
 						next && submission.set('newPassword', accountErrors({ password: next }).password)}
 				/>
 				<FormError message={submission.message} />
 				<div class="grid">
-					<SubmitButton pending={submission.pending}>Change password</SubmitButton>
+					<SubmitButton pending={submission.pending}>
+						{m.auth_account_change_password()}
+					</SubmitButton>
 				</div>
 			</form>
 		{:else}
 			<p class="text-muted-foreground">
-				You sign in with SSO, so there is no password to change here.
+				{m.auth_account_sso_only()}
 			</p>
 		{/if}
 	</Section>

@@ -9,9 +9,11 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { METRICS, total, type Metric } from './usage-cells';
+	import { METRICS, metricLabel, total, type Metric } from './usage-cells';
 	import { axisLabel } from '#lib/features/usage/chart-math.ts';
 	import { formatWindow } from '#lib/features/usage/date-range.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
 
 	// The figures and the bars they are made of. Pointing at a bar turns them into that day's.
@@ -88,7 +90,7 @@
 			const change = before ? total(values) / before - 1 : 0;
 			return {
 				key: of,
-				label: of,
+				label: metricLabel(of),
 				value: write(active === null ? total(values) : values[active]!, of),
 				widest: write(total(totals[of].whole), of),
 				change: before ? `${change < 0 ? '−' : '+'}${Math.round(Math.abs(change) * 100)}%` : '',
@@ -99,9 +101,9 @@
 
 	const hourly = $derived(dates[1]!.getTime() - dates[0]!.getTime() < 86_400_000);
 	const day = (date: Date) =>
-		date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+		date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 	const moment = (date: Date) =>
-		date.toLocaleString('en-US', {
+		date.toLocaleString(getLocale(), {
 			weekday: 'long',
 			month: 'long',
 			day: 'numeric',
@@ -149,7 +151,7 @@
 	}
 </script>
 
-<section aria-label={metric}>
+<section aria-label={metricLabel(metric)}>
 	<!-- One line of fixed height, so that a mark in it cannot push the page down. -->
 	<p class="flex h-7 items-center gap-2.5 text-base" aria-live="polite">
 		<span class="shrink-0 font-medium">
@@ -165,7 +167,12 @@
 			</span>
 		{/if}
 		{#if active !== null}
-			<span class="sr-only">{metric} {figures.find((f) => f.key === metric)?.value}</span>
+			<span class="sr-only">
+				{m.overview_figure_sr({
+					metric: metricLabel(metric),
+					value: figures.find((f) => f.key === metric)?.value ?? ''
+				})}
+			</span>
 		{/if}
 	</p>
 	<div class="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
@@ -184,7 +191,7 @@
 	<div
 		bind:clientWidth={width}
 		role="group"
-		aria-label="{metric} over time. Use the left and right arrow keys to read each value."
+		aria-label={m.overview_chart_label({ metric: metricLabel(metric) })}
 		tabindex="0"
 		class="relative mr-11 touch-pan-y rounded-sm border-b"
 		style:height="{HEIGHT}px"
@@ -277,7 +284,10 @@
 	</div>
 
 	<div class="-mx-2 mt-3 grid">
-		<ul aria-label="Legend" class="col-start-1 row-start-1 flex flex-wrap content-start gap-y-0.5">
+		<ul
+			aria-label={m.overview_legend()}
+			class="col-start-1 row-start-1 flex flex-wrap content-start gap-y-0.5"
+		>
 			{#each parts as part (part.key)}
 				{const share = $derived(total(part.values) / whole)}
 				<li>

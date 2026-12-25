@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatCount, formatCountCompact } from '#lib/format.ts';
 
 	let {
@@ -17,7 +18,7 @@
 
 {#if value == null}
 	<span class="text-muted-foreground">
-		<span aria-hidden="true">—</span><span class="sr-only">Not available</span>
+		<span aria-hidden="true">—</span><span class="sr-only">{m.components_not_available()}</span>
 	</span>
 {:else}
 	<span class="tabular-nums" title={compact ? formatCount(value) : undefined}>

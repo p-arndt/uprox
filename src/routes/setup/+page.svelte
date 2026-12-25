@@ -14,6 +14,7 @@
 		type AccountField
 	} from '#lib/features/auth/account-form.ts';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data, form } = $props();
 
@@ -32,22 +33,22 @@
 	}
 </script>
 
-<svelte:head><title>Set up · uprox</title></svelte:head>
+<svelte:head><title>{m.auth_setup_document_title()}</title></svelte:head>
 
 {#if !enabled}
 	<AuthShell
-		title="No sign-in method is enabled"
-		description="Set up email sign-in or SSO in the environment, then reload this page."
+		title={m.auth_setup_no_method_title()}
+		description={m.auth_setup_no_method_description()}
 		still
 	>
 		{null}
 	</AuthShell>
 {:else}
 	<AuthShell
-		title="Set up uprox"
+		title={m.auth_setup_title()}
 		description={data.providers.oidc
-			? 'The first person to sign in becomes the owner.'
-			: 'This account becomes the owner. You can invite others later.'}
+			? m.auth_setup_description_sso()
+			: m.auth_setup_description_email()}
 	>
 		{#if !submission.message}<FormError message={data.ssoError} />{/if}
 
@@ -68,7 +69,7 @@
 				oninput={submission.typed}
 				use:enhance={submission.submit({ validate: () => ({ ...accountErrors(values) }) })}
 			>
-				<FormField label="Name" error={submission.errors.name}>
+				<FormField label={m.auth_name_label()} error={submission.errors.name}>
 					{#snippet children(control)}
 						<Input
 							{...control}
@@ -79,7 +80,7 @@
 						/>
 					{/snippet}
 				</FormField>
-				<FormField label="Email" error={submission.errors.email}>
+				<FormField label={m.auth_email_label()} error={submission.errors.email}>
 					{#snippet children(control)}
 						<Input
 							{...control}
@@ -94,13 +95,13 @@
 				<PasswordField
 					bind:value={values.password}
 					autocomplete="new-password"
-					hint="At least {MIN_PASSWORD_LENGTH} characters"
+					hint={m.auth_password_hint({ count: MIN_PASSWORD_LENGTH })}
 					error={submission.errors.password}
 					onblur={() => check('password')}
 				/>
 				<FormError message={submission.message} />
 				<div class="grid">
-					<SubmitButton pending={submission.pending}>Create owner account</SubmitButton>
+					<SubmitButton pending={submission.pending}>{m.auth_setup_create_owner()}</SubmitButton>
 				</div>
 			</form>
 		{/if}

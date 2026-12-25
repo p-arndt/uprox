@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Plus from '@lucide/svelte/icons/plus';
 	import type { SelectOption } from './form-options';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 
 	// One choice from a list too long for a select. The control only: put it in a FormField.
 	let {
@@ -11,8 +13,8 @@
 		name,
 		value = $bindable(''),
 		options,
-		placeholder = 'Select',
-		searchLabel = 'Search',
+		placeholder = m.components_select(),
+		searchLabel = m.components_search(),
 		allowCustom = false,
 		create,
 		mono = false,
@@ -29,7 +31,7 @@
 		/** offers the typed text as a value, e.g. a pattern like claude-* */
 		allowCustom?: boolean;
 		/** what a typed name creates, e.g. "team"; the value is then that name */
-		create?: string;
+		create?: 'team';
 		/** for identifiers such as model names */
 		mono?: boolean;
 		'aria-label'?: string;
@@ -40,6 +42,7 @@
 	let open = $state(false);
 	let query = $state('');
 
+	const [useBefore, useAfter] = $derived(aroundSlot(m.components_use_value({ value: SLOT })));
 	const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
 	const custom = $derived(query.trim());
 	const known = $derived(
@@ -69,7 +72,9 @@
 		<span class="min-w-0 truncate {value ? (mono ? 'font-mono' : '') : 'text-muted-foreground'}">
 			{value ? labelOf(value) : placeholder}
 		</span>
-		{#if isNew}<span class="ml-auto shrink-0 text-muted-foreground">New {create}</span>{/if}
+		{#if isNew}<span class="ml-auto shrink-0 text-muted-foreground">
+				{m.combobox_new_team()}
+			</span>{/if}
 		<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 	</Popover.Trigger>
 	<Popover.Content align="start" class="w-(--bits-popover-anchor-width) min-w-64 p-0">
@@ -81,7 +86,7 @@
 				maxlength={create ? 100 : undefined}
 			/>
 			<Command.List>
-				{#if !offerCustom}<Command.Empty>No match</Command.Empty>{/if}
+				{#if !offerCustom}<Command.Empty>{m.components_no_match()}</Command.Empty>{/if}
 				<Command.Group>
 					{#each options as option (option.value)}
 						<Command.Item
@@ -91,7 +96,9 @@
 							onSelect={() => choose(option.value)}
 						>
 							<span class="min-w-0 truncate {mono ? 'font-mono' : ''}">{option.label}</span>
-							{#if option.value === value}<span class="sr-only">Selected</span>{/if}
+							{#if option.value === value}<span class="sr-only">
+									{m.components_selected()}
+								</span>{/if}
 						</Command.Item>
 					{/each}
 				</Command.Group>
@@ -101,9 +108,11 @@
 						<Command.Item forceMount value="Use typed text" onSelect={() => choose(custom)}>
 							{#if create}
 								<Plus aria-hidden="true" />
-								<span class="min-w-0 truncate">Create {create} “{custom}”</span>
+								<span class="min-w-0 truncate">
+									{m.combobox_create_team({ name: custom })}
+								</span>
 							{:else}
-								Use <span class="font-mono">{custom}</span>
+								{useBefore}<span class="font-mono">{custom}</span>{useAfter}
 							{/if}
 						</Command.Item>
 					</Command.Group>
@@ -111,7 +120,7 @@
 			</Command.List>
 			{#if create && custom === ''}
 				<p class="border-t px-3 py-2 text-xs text-muted-foreground">
-					Type a new name to create a {create}.
+					{m.combobox_type_new_team()}
 				</p>
 			{/if}
 		</Command.Root>

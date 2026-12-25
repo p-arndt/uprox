@@ -5,6 +5,7 @@
 	import type { Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { can, ORGANIZATION, type Scope } from '#lib/permissions.ts';
 	import type { EffectiveLimits, GatewayResult, LimitSource } from '#lib/server/gateway-client.ts';
 	import {
@@ -73,9 +74,9 @@
 	}
 
 	const columns: Column<EffectiveRow>[] = $derived([
-		{ key: 'limit', label: 'Limit', cell: limit, class: 'sm:w-52' },
-		{ key: 'value', label: 'Value', cell: value },
-		{ key: 'source', label: 'Set by', cell: source, class: 'sm:w-52' }
+		{ key: 'limit', label: m.limits_column_limit(), cell: limit, class: 'sm:w-52' },
+		{ key: 'value', label: m.limits_column_value(), cell: value },
+		{ key: 'source', label: m.limits_column_set_by(), cell: source, class: 'sm:w-52' }
 	]);
 </script>
 
@@ -103,7 +104,7 @@
 		{/if}
 	{:else}
 		<span class="text-muted-foreground" aria-hidden="true">—</span>
-		<span class="sr-only">No level</span>
+		<span class="sr-only">{m.limits_source_none()}</span>
 	{/if}
 {/snippet}
 
@@ -118,24 +119,26 @@
 			aria-disabled={retrying}
 			onclick={() => !retrying && retry()}
 		>
-			{retrying ? 'Trying…' : 'Try again'}
+			{retrying ? m.limits_trying() : m.limits_try_again()}
 		</Button>
 	</div>
 {/snippet}
 
 {#if result.status === 'unavailable'}
 	{@render problem(
-		"The gateway is not answering, so the limits in effect can't be shown. Saved limits still apply.",
+		m.limits_gateway_down(),
 		can(bindings, 'connections.write') ? result.reason : undefined
 	)}
 {:else if result.status === 'not_found'}
-	{@render problem(`The gateway has not loaded this ${subject} yet.`)}
+	{@render problem(
+		subject === 'token'
+			? m.limits_gateway_not_loaded_token()
+			: m.limits_gateway_not_loaded_project()
+	)}
 {:else if !only && rows.every((r) => r.source === null)}
 	<p>
-		{subject === 'token'
-			? 'No limits apply. This token can spend without a cap.'
-			: 'No limits apply. A token in this project can spend without a cap.'}
+		{subject === 'token' ? m.limits_no_limits_token() : m.limits_no_limits_project()}
 	</p>
 {:else}
-	<DataTable caption="Limits in effect" {columns} {rows} rowKey={(r) => r.key} collapse="sm" />
+	<DataTable caption={m.limits_in_effect()} {columns} {rows} rowKey={(r) => r.key} collapse="sm" />
 {/if}

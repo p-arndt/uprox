@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import FormError from '#lib/components/form/form-error.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import SubmitButton from '#lib/components/form/submit-button.svelte';
 	import UnsavedGuard from '#lib/features/limits/unsaved-guard.svelte';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
@@ -52,8 +53,12 @@
 		<div class="grid gap-3 @2xl/limits:col-start-2">
 			<FormError message={form.message} />
 			<div class="flex items-center gap-3 [&_[data-slot=button]]:border-edge">
-				<SubmitButton variant="outline" pending={form.pending} disabled={!dirty}>Save</SubmitButton>
-				<p role="status" class="text-muted-foreground">{saved && !dirty ? 'Saved' : ''}</p>
+				<SubmitButton variant="outline" pending={form.pending} disabled={!dirty}>
+					{m.settings_save()}
+				</SubmitButton>
+				<p role="status" class="text-muted-foreground">
+					{saved && !dirty ? m.settings_saved() : ''}
+				</p>
 			</div>
 		</div>
 	</div>

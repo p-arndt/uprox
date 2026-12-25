@@ -1,9 +1,10 @@
 <script lang="ts">
 	import FormField from '#lib/components/form/form-field.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { ENDPOINT_INFO, ENDPOINTS, type EndpointBundleId } from '#lib/scopes.ts';
-	import { ENDPOINT_OPTIONS } from './token-form';
+	import { endpointOptions } from './token-form';
 
 	let {
 		bundle = $bindable(),
@@ -12,21 +13,22 @@
 	}: { bundle: EndpointBundleId; selected: string[]; error?: string } = $props();
 
 	const uid = $props.id();
+	const bundleOptions = endpointOptions();
 </script>
 
 <div class="grid gap-3">
-	<FormField label="Endpoints">
+	<FormField label={m.tokens_label_endpoints()}>
 		{#snippet children(control)}
 			<SelectField
 				{...control}
 				name="bundle"
 				bind:value={() => bundle, (next) => (bundle = next as EndpointBundleId)}
-				options={ENDPOINT_OPTIONS}
+				options={bundleOptions}
 			/>
 		{/snippet}
 	</FormField>
 	{#if bundle === 'custom'}
-		<div role="group" aria-label="Allowed endpoints" class="grid gap-1">
+		<div role="group" aria-label={m.tokens_allowed_endpoints()} class="grid gap-1">
 			{#each ENDPOINTS as endpoint (endpoint)}
 				<label
 					for="{uid}-{endpoint}"
@@ -45,9 +47,9 @@
 						}
 					/>
 					<span class="min-w-0">
-						{ENDPOINT_INFO[endpoint].label}
+						{ENDPOINT_INFO[endpoint].label()}
 						<span class="block text-xs break-words text-muted-foreground">
-							{ENDPOINT_INFO[endpoint].description}
+							{ENDPOINT_INFO[endpoint].description()}
 						</span>
 					</span>
 				</label>

@@ -1,4 +1,5 @@
 /** Reads the token form. */
+import { m } from '#lib/paraglide/messages.js';
 import { InputError } from '#lib/server/input.ts';
 import { parseExpiry } from '#lib/server/tokens.ts';
 import { ENDPOINT_BUNDLES, endpointSelectionError } from '#lib/scopes.ts';
@@ -10,7 +11,7 @@ export function expiryFrom(data: FormData, now = Date.now()): Date | null | unde
 	const end = new Date(`${day}T23:59:59.999Z`);
 	// a rolled over day such as February 30 is not the day that was asked for
 	if (Number.isNaN(end.getTime()) || end.toISOString().slice(0, 10) !== day) {
-		throw new InputError('Choose a date', 400, 'expiresAt');
+		throw new InputError(m.tokens_choose_date(), 400, 'expiresAt');
 	}
 	return end;
 }
@@ -29,6 +30,6 @@ export function endpointsFrom(data: FormData): string[] | undefined {
 
 export function nameFrom(data: FormData): string {
 	const name = data.get('name')?.toString().trim() ?? '';
-	if (!name) throw new InputError('Enter a name', 400, 'name');
+	if (!name) throw new InputError(m.tokens_enter_name(), 400, 'name');
 	return name;
 }

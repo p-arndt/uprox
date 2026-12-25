@@ -1,5 +1,6 @@
 /** Teams: they group projects and carry limits of their own. */
 import { and, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import { ORGANIZATION, type Scope } from '#lib/permissions.ts';
 import type { Access, Actor } from '#lib/server/access.ts';
 import { writeAudit } from '#lib/server/audit.ts';
@@ -28,8 +29,6 @@ export interface TeamView {
 	/** null when only single projects of the team are visible */
 	limits: Limits | null;
 }
-
-const NAME_TAKEN = 'A team with this name already exists';
 
 /** The visibility as a predicate for queries that read or join `project`. */
 export const projectVisible = (visibility: Visibility) =>
@@ -97,9 +96,9 @@ export async function lockTeam(
 	const [row] = await tx
 		.select()
 		.from(team)
-		.where(and(eq(team.id, requireId(id, 'Team')), isNull(team.deletedAt)))
+		.where(and(eq(team.id, requireId(id, m.people_error_team_not_found())), isNull(team.deletedAt)))
 		.for(strength);
-	if (!row) throw new InputError('Team not found', 404);
+	if (!row) throw new InputError(m.people_error_team_not_found(), 404);
 	return { row, scope: { type: 'team', teamId: row.id } };
 }
 
@@ -119,9 +118,9 @@ export async function insertTeam(
 	field = 'name'
 ): Promise<{ id: string }> {
 	actor.access.require('teams.write');
-	const name = requireText(input.name, field, 'Name');
+	const name = requireText(input.name, field, m.people_name_label());
 	const limits = await limitChanges(tx, actor, ORGANIZATION, NO_LIMITS, input.limits);
-	const [row] = await uniqueOr(NAME_TAKEN, field, () =>
+	const [row] = await uniqueOr(m.people_error_team_name_taken, field, () =>
 		tx
 			.insert(team)
 			.values({ name, slug: slugFor(name), ...limits })
@@ -152,7 +151,7 @@ export async function updateTeam(
 	id: string,
 	patch: { name?: string; limits?: LimitsPatch }
 ): Promise<void> {
-	await uniqueOr(NAME_TAKEN, 'name', () =>
+	await uniqueOr(m.people_error_team_name_taken, 'name', () =>
 		db.transaction(async (tx) => {
 			const { row, scope } = await lockTeam(tx, id, 'update');
 			const set: Partial<TeamRow> = await limitChanges(
@@ -163,7 +162,7 @@ export async function updateTeam(
 				patch.limits
 			);
 			if (patch.name !== undefined) {
-				const name = requireText(patch.name, 'name', 'Name');
+				const name = requireText(patch.name, 'name', m.people_name_label());
 				if (name !== row.name) {
 					actor.access.require('teams.write');
 					Object.assign(set, { name, slug: slugFor(name) });
@@ -194,9 +193,9 @@ export async function deleteTeam(actor: Actor, id: string): Promise<void> {
 			.from(project)
 			.where(and(eq(project.teamId, row.id), isNull(project.deletedAt)))
 			.limit(1);
-		if (inUse) throw new InputError('Move or delete the projects of this team first', 409);
+		if (inUse) throw new InputError(m.people_error_team_has_projects(), 409);
 		const live = await tx.select({ id: team.id }).from(team).where(isNull(team.deletedAt)).limit(2);
-		if (live.length < 2) throw new InputError('The last team cannot be deleted', 409);
+		if (live.length < 2) throw new InputError(m.people_error_last_team(), 409);
 		await tx.update(team).set({ deletedAt: new Date() }).where(eq(team.id, row.id));
 		await writeAudit(tx, actor, {
 			action: 'team.delete',

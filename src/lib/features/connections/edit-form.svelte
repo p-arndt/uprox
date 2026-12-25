@@ -7,6 +7,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { addressError, addressHint, movesHost, type ProviderInfo } from './connections';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import KeyFields from './key-fields.svelte';
 	import { actionProblem, focusFirstError, postAction } from './post-action';
 	import ResponsesSwitch from './responses-switch.svelte';
@@ -35,6 +37,13 @@
 		oncancel: () => void;
 	} = $props();
 
+	const [slugBefore, slugAfter] = $derived(aroundSlot(m.connections_slug_hint({ link: SLOT })));
+
+	// Every translation names the old slug first.
+	const [renamedBefore, renamedBetween, renamedAfter] = $derived(
+		m.connections_slug_renamed({ old: SLOT, new: SLOT }).split(SLOT)
+	);
+
 	let form = $state<HTMLFormElement>();
 	let label = $state(untrack(() => connection.label));
 	let slug = $state(untrack(() => connection.slug));
@@ -59,11 +68,11 @@
 		const data = new FormData(form);
 		formError = null;
 		const found: Record<string, string> = {};
-		if (!label.trim()) found.label = 'Enter a label';
+		if (!label.trim()) found.label = m.connections_enter_label();
 		const wrongAddress = addressError(provider, address);
 		if (wrongAddress) found.baseUrl = wrongAddress;
 		if (moved && !provider.optionalAuth && !String(data.get('key') ?? '').trim()) {
-			found.key = 'Enter the key again to use another host.';
+			found.key = m.connections_key_again();
 		}
 		if (Object.keys(found).length) return showErrors(found);
 		errors = {};
@@ -79,22 +88,25 @@
 
 {#snippet slugHint()}
 	{#if renamed}
-		Clients that use <span class="font-mono">{connection.slug}/…</span> must change to
-		<span class="font-mono break-all">{slug.trim()}/…</span>
+		{renamedBefore}<span class="font-mono">{connection.slug}/…</span>{renamedBetween}<span
+			class="font-mono break-all"
+		>
+			{slug.trim()}/…
+		</span>{renamedAfter}
 	{:else}
-		Used in model names: <span class="font-mono break-all">{connection.slug}/model</span>
+		{slugBefore}<span class="font-mono break-all">{connection.slug}/model</span>{slugAfter}
 	{/if}
 {/snippet}
 
 <form bind:this={form} class="grid min-w-0 grid-cols-1 gap-5" novalidate onsubmit={submit}>
 	<input type="hidden" name="id" value={connection.id} />
-	<FormField label="Label" error={errors.label}>
+	<FormField label={m.connections_label()} error={errors.label}>
 		{#snippet children(control)}
 			<Input {...control} name="label" bind:value={label} autocomplete="off" />
 		{/snippet}
 	</FormField>
 	<div class="grid gap-1.5">
-		<FormField label="Slug" error={errors.slug} hint={slugHint}>
+		<FormField label={m.connections_slug()} error={errors.slug} hint={slugHint}>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -112,13 +124,17 @@
 				href={aliasHref(connection.alias)}
 				class="inline-flex min-h-6 w-fit items-center text-primary underline-offset-4 hover:underline"
 			>
-				Show alias
+				{m.connections_show_alias()}
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}
 	</div>
 	{#if provider.requiresEndpoint}
-		<FormField label="Address" error={errors.baseUrl} hint={addressHint(provider.id)}>
+		<FormField
+			label={m.connections_address()}
+			error={errors.baseUrl}
+			hint={addressHint(provider.id)}
+		>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -133,18 +149,16 @@
 		{#if moved}
 			<KeyFields
 				{provider}
-				hint={provider.optionalAuth
-					? 'Enter the password again to use another host.'
-					: 'Enter the key again to use another host.'}
+				hint={provider.optionalAuth ? m.connections_password_again() : m.connections_key_again()}
 				error={errors.key}
 				userError={errors.user}
 			/>
 		{/if}
 	{/if}
 	<FormField
-		label="Priority"
+		label={m.connections_priority()}
 		error={errors.priority}
-		hint="When several connections serve a model, the highest priority is used."
+		hint={m.connections_priority_hint()}
 	>
 		{#snippet children(control)}
 			<Input
@@ -162,7 +176,7 @@
 	{/if}
 	<FormError message={formError} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" onclick={oncancel}>Cancel</Button>
-		<SubmitButton {pending}>Save connection</SubmitButton>
+		<Button variant="outline" onclick={oncancel}>{m.connections_cancel()}</Button>
+		<SubmitButton {pending}>{m.connections_save()}</SubmitButton>
 	</div>
 </form>

@@ -4,7 +4,7 @@ import type { Access } from '#lib/server/access.ts';
 import { grantableRoles } from '#lib/server/members.ts';
 import { listProjects } from '#lib/server/projects.ts';
 import { listTeams } from '#lib/server/teams.ts';
-import { capitalize, placeName, placeValue, type PlaceOption } from './places';
+import { placeText, placeValue, type PlaceOption } from './places';
 
 export async function placeOptions(
 	access: Access,
@@ -29,7 +29,12 @@ export async function placeOptions(
 	return Promise.all(
 		allowed.map(async ({ scope, name }) => ({
 			value: placeValue(scope),
-			label: capitalize(placeName(scope, name, show.showTeams)),
+			label: placeText(scope, name, show.showTeams, 'title'),
+			phrase:
+				// The organization stays capitalised inside the "You only see roles in" list, as it always has.
+				scope.type === 'organization'
+					? placeText(scope, name, show.showTeams, 'title')
+					: placeText(scope, name, show.showTeams, 'bare'),
 			type: scope.type,
 			roles: (await grantableRoles(access, scope)).map((r) => r.key)
 		}))

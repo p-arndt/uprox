@@ -15,6 +15,8 @@
 		type ProviderInfo
 	} from './connections';
 	import { focusFirstField } from './focus';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import KeyFields from './key-fields.svelte';
 	import { actionProblem, focusFirstError, postAction } from './post-action';
 	import ResponsesSwitch from './responses-switch.svelte';
@@ -36,6 +38,8 @@
 	} = $props();
 
 	const ADVANCED_FIELDS = ['label', 'slug', 'priority'];
+
+	const [slugBefore, slugAfter] = $derived(aroundSlot(m.connections_slug_hint({ link: SLOT })));
 
 	let form = $state<HTMLFormElement>();
 	let saving = $state(false);
@@ -64,9 +68,9 @@
 		const wrongAddress = addressError(provider, address);
 		if (wrongAddress) found.baseUrl = wrongAddress;
 		if (!provider.optionalAuth && !String(data.get('key') ?? '').trim()) {
-			found.key = 'Enter the API key';
+			found.key = m.connections_enter_api_key();
 		}
-		if (!label.trim()) found.label = 'Enter a label';
+		if (!label.trim()) found.label = m.connections_enter_label();
 		return found;
 	}
 
@@ -92,7 +96,7 @@
 </script>
 
 {#snippet naming()}
-	<FormField label="Label" error={errors.label}>
+	<FormField label={m.connections_label()} error={errors.label}>
 		{#snippet children(control)}
 			<Input
 				{...control}
@@ -105,7 +109,7 @@
 			/>
 		{/snippet}
 	</FormField>
-	<FormField label="Slug" error={errors.slug} hint={slugHint}>
+	<FormField label={m.connections_slug()} error={errors.slug} hint={slugHint}>
 		{#snippet children(control)}
 			<Input
 				{...control}
@@ -121,7 +125,7 @@
 {/snippet}
 
 {#snippet slugHint()}
-	Used in model names: <span class="font-mono break-all">{slug || 'slug'}/model</span>
+	{slugBefore}<span class="font-mono break-all">{slug || 'slug'}/model</span>{slugAfter}
 {/snippet}
 
 <form
@@ -133,7 +137,11 @@
 >
 	<input type="hidden" name="provider" value={provider.id} />
 	{#if provider.requiresEndpoint}
-		<FormField label="Address" error={errors.baseUrl} hint={addressHint(provider.id)}>
+		<FormField
+			label={m.connections_address()}
+			error={errors.baseUrl}
+			hint={addressHint(provider.id)}
+		>
 			{#snippet children(control)}
 				<Input
 					{...control}
@@ -152,15 +160,17 @@
 	<KeyFields {provider} error={errors.key} userError={errors.user} />
 	{#if second}{@render naming()}{/if}
 	<DisclosureSection
-		title="Advanced"
-		summary={second ? `Priority ${priority || 0}` : `${label}, priority ${priority || 0}`}
+		title={m.connections_advanced()}
+		summary={second
+			? m.connections_summary_priority({ priority: priority || 0 })
+			: m.connections_summary_label_priority({ label, priority: priority || 0 })}
 		bind:open={advanced}
 	>
 		{#if !second}{@render naming()}{/if}
 		<FormField
-			label="Priority"
+			label={m.connections_priority()}
 			error={errors.priority}
-			hint="When several connections serve a model, the highest priority is used."
+			hint={m.connections_priority_hint()}
 		>
 			{#snippet children(control)}
 				<Input
@@ -177,10 +187,16 @@
 	</DisclosureSection>
 	<FormError message={formError} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" disabled={busy} onclick={onback}>Back</Button>
+		<Button variant="outline" disabled={busy} onclick={onback}>{m.connections_back()}</Button>
 		<Button type="submit" class="min-w-24 aria-disabled:cursor-progress" aria-disabled={busy}>
-			{saving ? 'Saving…' : testing ? 'Testing…' : 'Connect'}
+			{saving
+				? m.connections_saving()
+				: testing
+					? m.connections_testing()
+					: m.connections_connect()}
 		</Button>
 	</div>
-	<p class="sr-only" role="status">{saving ? 'Saving' : testing ? 'Testing' : ''}</p>
+	<p class="sr-only" role="status">
+		{saving ? m.connections_saving_status() : testing ? m.connections_testing_status() : ''}
+	</p>
 </form>

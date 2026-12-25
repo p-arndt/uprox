@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	let {
 		value,
 		unit = '%',
@@ -22,17 +23,17 @@
 </script>
 
 {#if value === null}
-	<span class="text-muted-foreground">No earlier data</span>
+	<span class="text-muted-foreground">{m.delta_no_earlier_data()}</span>
 {:else}
 	<span
 		class="whitespace-nowrap tabular-nums {steep ? 'text-attention-ink' : 'text-muted-foreground'}"
 	>
 		{#if flat}
-			Unchanged
+			{m.delta_unchanged()}
 		{:else}
 			<svg viewBox="0 0 8 8" class="mr-0.5 inline size-2" aria-hidden="true">
 				<path d={value > 0 ? 'M4 1 7.5 7H.5Z' : 'M4 7 7.5 1H.5Z'} fill="currentColor" />
-			</svg><span class="sr-only">{value > 0 ? 'Up' : 'Down'}</span>
+			</svg><span class="sr-only">{value > 0 ? m.delta_up() : m.delta_down()}</span>
 			{amount}{unit}
 		{/if}
 	</span>

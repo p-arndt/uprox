@@ -1,5 +1,6 @@
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		name,
@@ -21,7 +22,7 @@
 	<button
 		type="button"
 		class="ml-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-11"
-		aria-label="Remove filter {name}: {value}"
+		aria-label={m.usage_remove_filter({ name, value })}
 		onclick={onremove}
 	>
 		<X class="size-3.5" aria-hidden="true" />

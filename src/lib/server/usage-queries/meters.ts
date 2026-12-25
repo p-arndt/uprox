@@ -17,7 +17,7 @@ import {
 import { usageWhere, type ScopeOpts } from '#lib/server/usage-queries/predicates.ts';
 import type { Visibility } from '#lib/server/visibility.ts';
 import type { GroupedSeries, GroupedSeriesResult } from '#lib/features/usage/types.ts';
-import { METER_SUM_SELECT, meterLabel } from '#lib/server/usage-queries/meter-sql.ts';
+import { METER_SUM_SELECT } from '#lib/server/usage-queries/meter-sql.ts';
 import { ALL_LINES, bucketedMeterCells } from '#lib/server/usage-queries/meter-cells.ts';
 import { loadRateCards, ratesFor } from '#lib/server/usage-queries/rate-cards.ts';
 import type { TokenMeter, TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
@@ -127,7 +127,7 @@ export async function orgTokenMetersSeries(
 		});
 		return {
 			key,
-			label: meterLabel(key),
+			label: key,
 			hint: null,
 			points,
 			costUsd: points.reduce((a, c) => a + c.costUsd, 0),

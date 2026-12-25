@@ -1,5 +1,6 @@
 /** Reads the teams pages need on top of the teams themselves. */
 import { onlyLimits } from '#lib/features/limits/limit-draft.ts';
+import { m } from '#lib/paraglide/messages.js';
 import type { ParentLimits } from '#lib/features/limits/limit-text.ts';
 import { resolveUsageRange } from '#lib/features/usage/range.ts';
 import type { Access } from '#lib/server/access.ts';
@@ -58,7 +59,7 @@ export async function teamRows(access: Access): Promise<TeamRow[]> {
 export async function organizationParent(access: Access): Promise<ParentLimits> {
 	return {
 		level: 'organization',
-		name: 'Organization',
+		name: m.people_organization_name(),
 		limits: access.visibility().all ? onlyLimits(await getSettings()) : null
 	};
 }

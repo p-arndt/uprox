@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
 	import BudgetGauge from '#lib/features/budget/components/budget-gauge.svelte';
 	import { formatWindow } from '#lib/features/usage/date-range.ts';
@@ -99,6 +100,7 @@
 				totals={analysis.totals}
 				prevTotals={prevTotals.current?.value ?? null}
 				{comparison}
+				range={analysis.range}
 				{comparedWith}
 				period={view.rangeLabel}
 				{dates}
@@ -118,7 +120,7 @@
 
 		<!-- A budget belongs to its own period, so it shows without any request in the range. -->
 		{#if showBudgets}
-			<UsageStreamedPanel state={budgetStatuses.current} name="the budgets">
+			<UsageStreamedPanel state={budgetStatuses.current} failure={m.usage_panel_failed_budgets()}>
 				{#snippet children(value)}
 					<BudgetGauge statuses={value} threshold={budgetThreshold} />
 				{/snippet}

@@ -7,7 +7,8 @@ import {
 	resolveSeriesBucket,
 	shiftRangeBack,
 	MAX_SERIES_BUCKETS,
-	USAGE_RANGES,
+	usageRanges,
+	type ResolvedRangeKey,
 	DEFAULT_USAGE_RANGE,
 	rangePhrase,
 	widerRanges
@@ -239,7 +240,7 @@ describe('normalizeBucket', () => {
 
 describe('normalizeRangeKey', () => {
 	it('passes through every known key', () => {
-		for (const r of USAGE_RANGES) expect(normalizeRangeKey(r.key)).toBe(r.key);
+		for (const r of usageRanges()) expect(normalizeRangeKey(r.key)).toBe(r.key);
 	});
 	it('coerces anything else to the default', () => {
 		expect(normalizeRangeKey('')).toBe(DEFAULT_USAGE_RANGE);
@@ -260,8 +261,8 @@ describe('widerRanges', () => {
 	});
 
 	it('returns valid preset keys', () => {
-		const keys = USAGE_RANGES.map((r) => r.key as string);
-		for (const r of [...USAGE_RANGES.map((x) => x.key), 'custom']) {
+		const keys = usageRanges().map((r) => r.key as string);
+		for (const r of [...usageRanges().map((x) => x.key), 'custom']) {
 			for (const w of widerRanges(r)) expect(keys).toContain(w);
 		}
 	});
@@ -270,7 +271,7 @@ describe('widerRanges', () => {
 describe('rangePhrase', () => {
 	it('reads inside a sentence for every preset', () => {
 		const phrase = (key: string) =>
-			rangePhrase(key, USAGE_RANGES.find((r) => r.key === key)?.label ?? key);
+			rangePhrase(key as ResolvedRangeKey, usageRanges().find((r) => r.key === key)?.label ?? key);
 		expect(phrase('today')).toBe('today');
 		expect(phrase('7d')).toBe('in the last 7 days');
 		expect(phrase('last-month')).toBe('last month');

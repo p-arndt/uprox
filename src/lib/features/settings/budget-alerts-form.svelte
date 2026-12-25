@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import LimitRow from '#lib/features/limits/limit-row.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import NumberField from '#lib/features/limits/number-field.svelte';
 	import type { SettingsSwitches } from '#lib/server/settings.ts';
 	import SettingsForm from './settings-form.svelte';
@@ -28,7 +29,7 @@
 		const pct = Number(threshold);
 		const whole = /^\d+$/.test(threshold.trim()) && pct >= 1 && pct <= 100;
 		return {
-			budgetAlertThresholdPct: !enabled || whole ? undefined : 'Enter a whole number from 1 to 100.'
+			budgetAlertThresholdPct: !enabled || whole ? undefined : m.settings_threshold_invalid()
 		};
 	};
 </script>
@@ -37,25 +38,22 @@
 	{#snippet children(errors)}
 		<SwitchRow
 			name="budgetAlertsEnabled"
-			label="Email when a budget runs low"
-			hint={mailConfigured
-				? undefined
-				: 'No mail server is configured, so no email is sent. Set the SMTP variables in the environment.'}
+			label={m.settings_alerts_toggle()}
+			hint={mailConfigured ? undefined : m.settings_alerts_no_mail()}
 			bind:checked={enabled}
 		/>
 		{#if enabled}
 			<LimitRow
 				id="{id}-pct"
-				title="First email at"
-				rule="A second email follows when the budget is used up."
+				title={m.settings_alerts_first_at()}
+				rule={m.settings_alerts_first_rule()}
 				single
 			>
 				<NumberField
 					id="{id}-pct"
 					name="budgetAlertThresholdPct"
-					label="First email at"
 					bind:value={threshold}
-					suffix="% of a budget"
+					suffix={m.settings_alerts_percent_of_budget()}
 					clearable={false}
 					error={errors.budgetAlertThresholdPct}
 					describedby="{id}-pct-rule"
@@ -63,8 +61,8 @@
 			</LimitRow>
 			<LimitRow
 				id="{id}-email"
-				title="Also send to"
-				rule="Optional. Owners and admins always get it."
+				title={m.settings_alerts_also_send()}
+				rule={m.settings_alerts_also_send_rule()}
 				single
 			>
 				<Input
@@ -73,7 +71,7 @@
 					name="budgetAlertEmail"
 					bind:value={email}
 					autocomplete="off"
-					placeholder="finance@example.com"
+					placeholder={m.settings_alerts_email_placeholder()}
 					class="max-w-sm"
 					aria-invalid={errors.budgetAlertEmail ? true : undefined}
 					aria-describedby="{errors.budgetAlertEmail ? `${id}-email-error ` : ''}{id}-email-rule"

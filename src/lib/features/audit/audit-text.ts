@@ -1,38 +1,47 @@
 /** Audit entries in words. */
+import { m } from '#lib/paraglide/messages.js';
+import { aroundSlot, SLOT } from '#lib/i18n.ts';
 import { LIMIT_FIELDS } from '#lib/features/limits/limit-draft.ts';
 
 /** Around the name of the target: "removed a role from {name}". */
-const SENTENCES: Record<string, [before: string, after?: string]> = {
-	'token.create': ['created token'],
-	'token.update': ['changed token'],
-	'token.rotate': ['rotated token'],
-	'token.reveal': ['showed token'],
-	'token.revoke': ['revoked token'],
-	'project.create': ['created project'],
-	'project.update': ['changed project'],
-	'project.delete': ['deleted project'],
-	'team.create': ['created team'],
-	'team.update': ['changed team'],
-	'team.delete': ['deleted team'],
-	'connection.create': ['added connection'],
-	'connection.update': ['changed connection'],
-	'connection.delete': ['deleted connection'],
-	'alias.create': ['created alias'],
-	'alias.update': ['changed alias'],
-	'alias.delete': ['deleted alias'],
-	'price.upsert': ['set the price of'],
-	'price.update': ['changed the price of'],
-	'price.delete': ['removed the price of'],
-	'member.role': ['gave', 'a role'],
-	'member.role_removed': ['removed a role from'],
-	'member.remove': ['removed member'],
-	'member.password_link': ['created a password link for'],
-	'member.password_reset': ['set a new password through a link for'],
-	'member.password_change': ['changed the password of'],
-	'invitation.create': ['invited'],
-	'invitation.revoke': ['withdrew the invitation for'],
-	'invitation.accept': ['accepted an invitation as'],
-	'settings.update': ['changed the settings']
+const SENTENCES: Record<string, () => string> = {
+	'token.create': () => m.audit_token_create({ name: SLOT }),
+	'token.update': () => m.audit_token_update({ name: SLOT }),
+	'token.rotate': () => m.audit_token_rotate({ name: SLOT }),
+	'token.reveal': () => m.audit_token_reveal({ name: SLOT }),
+	'token.revoke': () => m.audit_token_revoke({ name: SLOT }),
+	'project.create': () => m.audit_project_create({ name: SLOT }),
+	'project.update': () => m.audit_project_update({ name: SLOT }),
+	'project.delete': () => m.audit_project_delete({ name: SLOT }),
+	'team.create': () => m.audit_team_create({ name: SLOT }),
+	'team.update': () => m.audit_team_update({ name: SLOT }),
+	'team.delete': () => m.audit_team_delete({ name: SLOT }),
+	'connection.create': () => m.audit_connection_create({ name: SLOT }),
+	'connection.update': () => m.audit_connection_update({ name: SLOT }),
+	'connection.delete': () => m.audit_connection_delete({ name: SLOT }),
+	'alias.create': () => m.audit_alias_create({ name: SLOT }),
+	'alias.update': () => m.audit_alias_update({ name: SLOT }),
+	'alias.delete': () => m.audit_alias_delete({ name: SLOT }),
+	'price.upsert': () => m.audit_price_upsert({ name: SLOT }),
+	'price.update': () => m.audit_price_update({ name: SLOT }),
+	'price.delete': () => m.audit_price_delete({ name: SLOT }),
+	'member.role': () => m.audit_member_role({ name: SLOT }),
+	'member.role_removed': () => m.audit_member_role_removed({ name: SLOT }),
+	'member.remove': () => m.audit_member_remove({ name: SLOT }),
+	'member.password_link': () => m.audit_member_password_link({ name: SLOT }),
+	'member.password_reset': () => m.audit_member_password_reset({ name: SLOT }),
+	'member.password_change': () => m.audit_member_password_change({ name: SLOT }),
+	'invitation.create': () => m.audit_invitation_create({ name: SLOT }),
+	'invitation.revoke': () => m.audit_invitation_revoke({ name: SLOT }),
+	'invitation.accept': () => m.audit_invitation_accept({ name: SLOT }),
+	'settings.update': () => m.audit_settings_update()
+};
+
+/** Where teams are not shown, the same entries say "group". */
+const GROUP_SENTENCES: Record<string, () => string> = {
+	'team.create': () => m.audit_group_create({ name: SLOT }),
+	'team.update': () => m.audit_group_update({ name: SLOT }),
+	'team.delete': () => m.audit_group_delete({ name: SLOT })
 };
 
 export interface AuditSentence {
@@ -47,31 +56,33 @@ export function auditSentence(
 	name: string | null,
 	showTeams: boolean
 ): AuditSentence {
-	const [before, after = ''] = SENTENCES[action] ?? [action];
-	return { before: showTeams ? before : before.replace(/ team$/, ' group'), name, after };
+	const sentence = (!showTeams && GROUP_SENTENCES[action]) || SENTENCES[action];
+	if (!sentence) return { before: action, name, after: '' };
+	const [before, after] = aroundSlot(sentence());
+	return { before: before.trim(), name, after: after.trim() };
 }
 
-const FIELDS: Record<string, string> = {
+const FIELDS: Record<string, () => string> = {
 	...Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, f.label])),
-	name: 'Name',
-	description: 'Description',
-	teamId: 'Team',
-	projectId: 'Project',
-	environment: 'Environment',
-	endpoints: 'Endpoints',
-	expiresAt: 'Expiry',
-	encryptedToken: 'Showing the token again',
-	label: 'Label',
-	baseUrl: 'Base URL',
-	priority: 'Priority',
-	nativeResponses: 'Responses API',
-	key: 'Key',
-	tokensRecopyableDefault: 'New tokens can be shown again',
-	budgetAlertsEnabled: 'Budget alerts',
-	budgetAlertThresholdPct: 'Alert threshold',
-	budgetAlertEmail: 'Alert address',
-	ssoSignupEnabled: 'Accounts through single sign-on',
-	requestLogRetentionDays: 'Request log retention'
+	name: () => m.audit_field_name(),
+	description: () => m.audit_field_description(),
+	teamId: () => m.audit_field_team(),
+	projectId: () => m.audit_field_project(),
+	environment: () => m.audit_field_environment(),
+	endpoints: () => m.audit_field_endpoints(),
+	expiresAt: () => m.audit_field_expires_at(),
+	encryptedToken: () => m.audit_field_encrypted_token(),
+	label: () => m.audit_field_label(),
+	baseUrl: () => m.audit_field_base_url(),
+	priority: () => m.audit_field_priority(),
+	nativeResponses: () => m.audit_field_native_responses(),
+	key: () => m.audit_field_key(),
+	tokensRecopyableDefault: () => m.audit_field_tokens_recopyable(),
+	budgetAlertsEnabled: () => m.audit_field_budget_alerts(),
+	budgetAlertThresholdPct: () => m.audit_field_alert_threshold(),
+	budgetAlertEmail: () => m.audit_field_alert_address(),
+	ssoSignupEnabled: () => m.audit_field_sso_signup(),
+	requestLogRetentionDays: () => m.audit_field_request_log_retention()
 };
 /** Stored next to another field that already says it. */
 const IMPLIED = new Set(['encryptedKey', 'keyHint']);
@@ -93,7 +104,11 @@ export function auditDetails(
 	const shown = fields
 		.filter((f) => f !== 'slug' || !fields.includes('name'))
 		.map((f) =>
-			f === 'teamId' && !showTeams ? 'Group' : f === 'slug' ? 'Slug' : (FIELDS[f] ?? f)
+			f === 'teamId' && !showTeams
+				? m.audit_field_group()
+				: f === 'slug'
+					? m.audit_field_slug()
+					: (FIELDS[f]?.() ?? f)
 		);
 	return shown.join(', ') || null;
 }

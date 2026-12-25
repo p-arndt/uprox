@@ -4,6 +4,7 @@
  * import them.
  */
 import type { ReadonlyURLSearchParams } from '$app/state';
+import { m } from '#lib/paraglide/messages.js';
 
 export const REQUEST_STATUSES = ['ok', 'denied', 'error'] as const;
 export type RequestStatusFilter = (typeof REQUEST_STATUSES)[number];
@@ -77,26 +78,27 @@ export function requestFilterParams(filter: RequestFilter): URLSearchParams {
 }
 
 /** Text generation has one endpoint but several wire formats, told apart by route. */
-const ROUTE_LABELS: readonly [prefix: string, label: string][] = [
-	['/v1/responses', 'Responses request'],
-	['/v1/messages/count_tokens', 'Token count'],
-	['/v1/messages', 'Messages request'],
-	['/v1/chat/completions', 'Chat request'],
-	['/v1beta/', 'Gemini request']
+const ROUTE_LABELS: readonly [prefix: string, label: () => string][] = [
+	['/v1/responses', m.request_label_responses],
+	['/v1/messages/count_tokens', m.request_label_token_count],
+	['/v1/messages', m.request_label_messages],
+	['/v1/chat/completions', m.request_label_chat],
+	['/v1beta/', m.request_label_gemini]
 ];
 
-const ENDPOINT_LABELS: Record<string, string> = {
-	generate: 'Generation request',
-	embeddings: 'Embeddings request',
-	images: 'Image request',
-	audio: 'Transcription request',
-	files: 'Files request',
-	realtime: 'Realtime session',
-	models: 'Model list request'
+const ENDPOINT_LABELS: Record<string, () => string> = {
+	generate: m.request_label_generation,
+	embeddings: m.request_label_embeddings,
+	images: m.request_label_image,
+	audio: m.request_label_transcription,
+	files: m.request_label_files,
+	realtime: m.request_label_realtime,
+	models: m.request_label_models
 };
 
 /** A readable label for a logged request; unknown ones fall back to the route. */
 export function requestLabel(endpoint: string, route: string): string {
 	const byRoute = ROUTE_LABELS.find(([prefix]) => route.startsWith(prefix));
-	return byRoute?.[1] ?? ENDPOINT_LABELS[endpoint] ?? route;
+	if (byRoute) return byRoute[1]();
+	return Object.hasOwn(ENDPOINT_LABELS, endpoint) ? ENDPOINT_LABELS[endpoint]!() : route;
 }

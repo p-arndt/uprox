@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import ModelMark from '#lib/components/brand/model-mark.svelte';
 	import RelativeTime from '#lib/components/data/relative-time.svelte';
@@ -53,26 +54,26 @@
 
 	const sizeOf = (e: RequestEntry) =>
 		e.inputTokens === null && e.outputTokens === null
-			? 'No tokens used'
-			: `${formatCount((e.inputTokens ?? 0) + (e.outputTokens ?? 0))} tokens`;
+			? m.overview_no_tokens_used()
+			: m.overview_tokens_used({
+					shown: formatCount((e.inputTokens ?? 0) + (e.outputTokens ?? 0))
+				});
 </script>
 
 <div class="transition-opacity {busy ? 'opacity-50' : ''}" aria-busy={busy}>
 	{#if shown === null}
-		<p role="alert">Could not load the requests of this choice.</p>
+		<p role="alert">{m.overview_latest_failed()}</p>
 	{:else if shown.length === 0}
 		<p class="text-muted-foreground">
-			{selection
-				? 'None of the latest requests match this choice.'
-				: 'No requests yet. They appear here once an app sends one.'}
+			{selection ? m.overview_latest_none() : m.requests_none_yet()}
 		</p>
 	{:else}
 		<ul>
 			{#each shown as entry (entry.id)}
 				{const from = $derived(
 					second === 'project'
-						? (entry.projectName ?? 'Deleted project')
-						: (entry.tokenName ?? 'Deleted token')
+						? (entry.projectName ?? m.request_project_deleted())
+						: (entry.tokenName ?? m.request_token_deleted())
 				)}
 				{const model = $derived(entry.model ?? entry.requestedModel)}
 				<li class="group/row relative isolate flex min-h-16 items-center gap-3.5 border-b py-2">
@@ -84,8 +85,8 @@
 							class="block truncate text-base before:absolute before:-inset-x-2.5 before:inset-y-0 before:-z-10 before:rounded-xl group-hover/row:before:bg-muted/60 after:absolute after:inset-0"
 						>
 							<span class="font-medium">{from}</span>
-							<span class="text-muted-foreground">to</span>
-							{model ?? 'no model'}
+							<span class="text-muted-foreground">{m.overview_to()}</span>
+							{model ?? m.requests_no_model()}
 						</a>
 						<span class="block truncate text-muted-foreground">
 							{#if entry.status === 'ok'}

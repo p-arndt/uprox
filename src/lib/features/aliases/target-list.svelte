@@ -6,6 +6,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import X from '@lucide/svelte/icons/x';
 	import { MAX_TARGETS, moved, targetHint, type TargetContext } from './alias-targets';
+	import { m } from '#lib/paraglide/messages.js';
 
 	interface Entry {
 		id: number;
@@ -39,7 +40,11 @@
 		const entry = entries[index];
 		if (!entry || to < 0 || to >= entries.length) return;
 		entries = moved(entries, index, to);
-		announcement = `${entry.value || 'Empty target'} is now number ${to + 1} of ${entries.length}`;
+		announcement = m.aliases_moved_announce({
+			target: entry.value || m.aliases_empty_target(),
+			position: to + 1,
+			total: entries.length
+		});
 		// the browser drops the focus of a moved element
 		await tick();
 		focus(step < 0 ? 'up' : 'down', entry.id);
@@ -49,7 +54,7 @@
 		const entry = entries[index];
 		if (!entry) return;
 		entries = entries.filter((e) => e.id !== entry.id);
-		announcement = `${entry.value || 'Empty target'} removed`;
+		announcement = m.aliases_removed_announce({ target: entry.value || m.aliases_empty_target() });
 		await tick();
 		const next = entries[Math.min(index, entries.length - 1)];
 		if (next) focus(entries.length > 1 ? 'remove' : 'up', next.id);
@@ -64,7 +69,7 @@
 </script>
 
 <div role="group" aria-labelledby="{uid}-title" aria-describedby="{uid}-help">
-	<p id="{uid}-title" class="mb-1.5 font-medium">Targets, tried in order</p>
+	<p id="{uid}-title" class="mb-1.5 font-medium">{m.aliases_targets_title()}</p>
 	<ol bind:this={list} class="border-t">
 		{#each entries as entry, i (entry.id)}
 			{const error = $derived(errors[i])}
@@ -76,13 +81,15 @@
 						<div class="min-w-0 flex-1 max-sm:basis-full">
 							<Combobox
 								id="{uid}-{entry.id}"
-								aria-label="Target {i + 1}{entry.value ? `, ${entry.value}` : ''}"
+								aria-label={entry.value
+									? m.aliases_target_named({ number: i + 1, target: entry.value })
+									: m.aliases_target_number({ number: i + 1 })}
 								aria-describedby={error || hint ? `${uid}-${entry.id}-help` : undefined}
 								aria-invalid={error ? true : undefined}
 								bind:value={entry.value}
 								options={selectOptions}
-								placeholder="Choose or type a model"
-								searchLabel="Search or type a model"
+								placeholder={m.aliases_choose_model_placeholder()}
+								searchLabel={m.aliases_search_model()}
 								allowCustom
 								mono
 							/>
@@ -92,8 +99,10 @@
 							size="icon-sm"
 							class="aria-disabled:opacity-40"
 							data-focus="up-{entry.id}"
-							aria-label="Move {entry.value || `target ${i + 1}`} up"
-							title="Move up"
+							aria-label={m.aliases_move_up({
+								target: entry.value || m.aliases_target_short({ number: i + 1 })
+							})}
+							title={m.aliases_move_up_title()}
 							aria-disabled={i === 0}
 							onclick={() => move(i, -1)}
 						>
@@ -104,8 +113,10 @@
 							size="icon-sm"
 							class="aria-disabled:opacity-40"
 							data-focus="down-{entry.id}"
-							aria-label="Move {entry.value || `target ${i + 1}`} down"
-							title="Move down"
+							aria-label={m.aliases_move_down({
+								target: entry.value || m.aliases_target_short({ number: i + 1 })
+							})}
+							title={m.aliases_move_down_title()}
 							aria-disabled={i === entries.length - 1}
 							onclick={() => move(i, 1)}
 						>
@@ -116,8 +127,10 @@
 								variant="ghost"
 								size="icon-sm"
 								data-focus="remove-{entry.id}"
-								aria-label="Remove {entry.value || `target ${i + 1}`}"
-								title="Remove"
+								aria-label={m.aliases_remove({
+									target: entry.value || m.aliases_target_short({ number: i + 1 })
+								})}
+								title={m.aliases_remove_title()}
 								onclick={() => remove(i)}
 							>
 								<X />
@@ -137,11 +150,10 @@
 		{/each}
 	</ol>
 	{#if entries.length < MAX_TARGETS}
-		<Button variant="outline" size="sm" class="mt-3" onclick={add}>Add fallback</Button>
+		<Button variant="outline" size="sm" class="mt-3" onclick={add}>
+			{m.aliases_add_fallback()}
+		</Button>
 	{/if}
-	<p id="{uid}-help" class="mt-3 text-muted-foreground">
-		The next target is used only if the one before fails before its answer starts. A target whose
-		connection the token may not use is skipped.
-	</p>
+	<p id="{uid}-help" class="mt-3 text-muted-foreground">{m.aliases_help()}</p>
 	<p class="sr-only" role="status">{announcement}</p>
 </div>

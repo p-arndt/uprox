@@ -2,17 +2,18 @@
 import type { ReadonlyURLSearchParams } from '$app/state';
 import type { SelectOption } from '#lib/components/form/form-options.ts';
 import type { Sort } from '#lib/components/data/data-table.ts';
+import { m } from '#lib/paraglide/messages.js';
 import type { TokenRow } from './tokens';
 
-export const STATUS_OPTIONS = [
-	{ value: 'current', label: 'Current' },
-	{ value: 'expired', label: 'Expired' },
-	{ value: 'revoked', label: 'Revoked' },
-	{ value: 'all', label: 'All' }
-] as const satisfies SelectOption[];
-
 /** current = not revoked, so an expired token stays in sight until someone deals with it */
-export type StatusFilter = (typeof STATUS_OPTIONS)[number]['value'];
+export type StatusFilter = 'current' | 'expired' | 'revoked' | 'all';
+
+export const statusOptions = (): (SelectOption & { value: StatusFilter })[] => [
+	{ value: 'current', label: m.tokens_status_current() },
+	{ value: 'expired', label: m.tokens_status_expired() },
+	{ value: 'revoked', label: m.tokens_status_revoked() },
+	{ value: 'all', label: m.tokens_status_all() }
+];
 
 export interface TokenFilter {
 	q: string;
@@ -32,7 +33,7 @@ export const NO_FILTER: Readonly<TokenFilter> = {
 };
 
 export function parseTokenFilter(params: ReadonlyURLSearchParams): TokenFilter {
-	const status = STATUS_OPTIONS.find((o) => o.value === params.get('status'));
+	const status = statusOptions().find((o) => o.value === params.get('status'));
 	return {
 		q: params.get('q') ?? '',
 		status: status?.value ?? 'current',

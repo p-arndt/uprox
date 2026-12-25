@@ -14,7 +14,7 @@ import { orgUsageRhythm } from '#lib/server/usage-queries/rhythm.ts';
 import { lastRequestAt } from '#lib/server/usage-queries/last-request.ts';
 import type { DimensionUsageRow, Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
 import {
-	USAGE_RANGES,
+	usageRanges,
 	resolveUsageRange,
 	resolveSeriesBucket,
 	normalizeBucket,
@@ -363,7 +363,7 @@ export async function loadUsageAnalysis(
 
 	return {
 		range: range.key,
-		ranges: USAGE_RANGES,
+		ranges: usageRanges(),
 		bucket,
 		groupBy,
 		filters,

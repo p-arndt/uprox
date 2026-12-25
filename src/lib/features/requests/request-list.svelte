@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import ModelMark from '#lib/components/brand/model-mark.svelte';
 	import RelativeTime from '#lib/components/data/relative-time.svelte';
@@ -40,13 +41,13 @@
 
 	const REASON_LENGTH = 160;
 	const columns = $derived([
-		{ key: 'time', label: 'Time', class: 'w-28' },
-		{ key: 'status', label: 'Status', class: 'w-32' },
-		{ key: 'model', label: 'Model', class: '' },
-		...(hideToken ? [] : [{ key: 'token', label: 'Token', class: '' }]),
-		...(compact ? [] : [{ key: 'tokens', label: 'Input → output', class: 'text-right' }]),
-		{ key: 'cost', label: 'Cost', class: 'text-right' },
-		...(compact ? [] : [{ key: 'duration', label: 'Duration', class: 'text-right' }])
+		{ key: 'time', label: m.requests_col_time(), class: 'w-28' },
+		{ key: 'status', label: m.requests_col_status(), class: 'w-32' },
+		{ key: 'model', label: m.requests_col_model(), class: '' },
+		...(hideToken ? [] : [{ key: 'token', label: m.requests_col_token(), class: '' }]),
+		...(compact ? [] : [{ key: 'tokens', label: m.requests_col_tokens(), class: 'text-right' }]),
+		{ key: 'cost', label: m.requests_col_cost(), class: 'text-right' },
+		...(compact ? [] : [{ key: 'duration', label: m.requests_col_duration(), class: 'text-right' }])
 	]);
 
 	function reason(entry: RequestEntry): string | null {
@@ -94,7 +95,7 @@
 		class="w-full transition-opacity rows:block {busy ? 'opacity-60' : ''}"
 		aria-busy={busy}
 	>
-		<caption class="sr-only">Requests, newest first</caption>
+		<caption class="sr-only">{m.requests_caption()}</caption>
 		<thead role="rowgroup" class="rows:sr-only">
 			<tr role="row">
 				{#each columns as column (column.key)}
@@ -130,7 +131,9 @@
 							class="after:absolute after:inset-0 rows:text-muted-foreground"
 						>
 							<RelativeTime value={entry.createdAt} /><span class="sr-only">
-								{entry.requestedModel ? `, request to ${entry.requestedModel}` : ', request'}
+								{entry.requestedModel
+									? m.requests_row_request_to({ model: entry.requestedModel })
+									: m.requests_row_request()}
 							</span>
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -159,11 +162,11 @@
 					{#if !hideToken}
 						<td role="cell" class="{CELL} max-w-0 min-w-36 rows:hidden">
 							<span class="block truncate" title={entry.tokenName}>
-								{entry.tokenName ?? 'Deleted token'}
+								{entry.tokenName ?? m.request_token_deleted()}
 							</span>
 							{#if showProjects}
 								<span class="block truncate text-xs text-muted-foreground">
-									{entry.projectName ?? 'Deleted project'}
+									{entry.projectName ?? m.request_project_deleted()}
 								</span>
 							{/if}
 						</td>
@@ -172,7 +175,9 @@
 						<td role="cell" class="{CELL} text-right whitespace-nowrap tabular-nums rows:hidden">
 							{#if entry.inputTokens === null && entry.outputTokens === null}
 								<span class="text-muted-foreground">
-									<span aria-hidden="true">—</span><span class="sr-only">No tokens</span>
+									<span aria-hidden="true">—</span><span class="sr-only">
+										{m.requests_no_tokens()}
+									</span>
 								</span>
 							{:else}
 								{formatCount(entry.inputTokens)}

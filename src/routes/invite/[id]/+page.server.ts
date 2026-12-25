@@ -2,25 +2,30 @@ import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 import { accountErrors } from '#lib/features/auth/account-form.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
 import { clientIp } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
-import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import {
+	getEnabledProviders,
+	isEmailAuthEnabled,
+	ssoProviderName
+} from '#lib/server/auth-config.ts';
 import { actionFailure, InputError } from '#lib/server/input.ts';
 import { acceptInvitation, findInvitation, type InvitationProblem } from '#lib/server/members.ts';
 
-const PROBLEMS: Record<InvitationProblem, string> = {
-	missing: 'The link is incomplete or wrong.',
-	accepted: 'It was already accepted.',
-	canceled: 'It was withdrawn.',
-	expired: 'It has expired. Ask for a new one.'
+const PROBLEMS: Record<InvitationProblem, () => string> = {
+	missing: m.auth_invite_missing,
+	accepted: m.auth_invite_accepted,
+	canceled: m.auth_invite_canceled,
+	expired: m.auth_invite_expired
 };
 
 export const load: PageServerLoad = async (event) => {
 	// the address of this page is a credential and must not reach other sites
 	event.setHeaders({ 'referrer-policy': 'no-referrer' });
 	const found = await findInvitation(event.params.id);
-	if (found.problem) return { problem: PROBLEMS[found.problem], invitation: null };
+	if (found.problem) return { problem: PROBLEMS[found.problem](), invitation: null };
 	const { email, roleName, scopeName } = found;
 	return {
 		problem: null,
@@ -29,7 +34,7 @@ export const load: PageServerLoad = async (event) => {
 		path: event.url.pathname,
 		ssoError: ssoErrorMessage(event.url.searchParams.get('error')),
 		providers: getEnabledProviders(),
-		ssoLabel: getOidcConfig()?.providerName ?? 'SSO'
+		ssoLabel: ssoProviderName()
 	};
 };
 
@@ -38,7 +43,7 @@ const accept = (event: RequestEvent, account: { id: string; email: string }) =>
 
 export const actions: Actions = {
 	accept: async (event) => {
-		if (!event.locals.user) return fail(401, { message: 'Your session has ended. Sign in again.' });
+		if (!event.locals.user) return fail(401, { message: m.auth_invite_session_ended() });
 		try {
 			await accept(event, event.locals.user);
 		} catch (err) {
@@ -49,10 +54,10 @@ export const actions: Actions = {
 
 	register: async (event) => {
 		if (!isEmailAuthEnabled()) {
-			return fail(403, { message: 'Signing in with a password is switched off.' });
+			return fail(403, { message: m.auth_password_sign_in_off() });
 		}
 		const invitation = await findInvitation(event.params.id);
-		if (invitation.problem) return fail(400, { message: PROBLEMS[invitation.problem] });
+		if (invitation.problem) return fail(400, { message: PROBLEMS[invitation.problem]() });
 
 		const data = await event.request.formData();
 		const name = data.get('name')?.toString().trim() ?? '';
@@ -72,9 +77,7 @@ export const actions: Actions = {
 				err instanceof APIError && String(err.body?.code).startsWith('USER_ALREADY_EXISTS');
 			return fail(exists ? 409 : 500, {
 				name,
-				message: exists
-					? 'This address already has an account. Sign in to accept the invitation.'
-					: 'The account could not be created. Try again.'
+				message: exists ? m.auth_invite_account_exists() : m.auth_account_create_failed()
 			});
 		}
 		try {
@@ -89,7 +92,7 @@ export const actions: Actions = {
 	},
 
 	oidc: async (event) => {
-		if (!getEnabledProviders().oidc) return fail(400, { message: 'SSO is not configured.' });
+		if (!getEnabledProviders().oidc) return fail(400, { message: m.auth_sso_not_configured() });
 		const here = event.url.pathname;
 		let url: string | undefined;
 		try {
@@ -100,7 +103,7 @@ export const actions: Actions = {
 		} catch {
 			// answered below, like a missing URL
 		}
-		if (!url) return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+		if (!url) return fail(502, { message: m.auth_sso_unreachable() });
 		redirect(303, url, { external: true });
 	}
 };

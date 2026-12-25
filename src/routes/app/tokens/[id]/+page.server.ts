@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { m } from '#lib/paraglide/messages.js';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 import { streamedConnectOptions } from '#lib/features/connect/connect-options.server.ts';
 import { limitsEditorData } from '#lib/features/limits/limits-editor.server.ts';
@@ -71,7 +72,7 @@ async function limits(access: Access, token: TokenView) {
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);
 	const token = await getToken(access, event.params.id);
-	if (!token) error(404, 'Not found');
+	if (!token) error(404, m.tokens_page_not_found());
 	const asked = event.url.searchParams.get('tab');
 	const revoked = token.status === 'revoked';
 	const tab =

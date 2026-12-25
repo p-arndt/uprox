@@ -106,20 +106,3 @@ export const METER_COLOR: Record<string, string> = {
 	output: 'var(--series-4)',
 	embedding: 'var(--series-5)'
 };
-
-/** `short` is for places where the type is one part of a longer name, such as a billing line. */
-export const METER_META: Record<string, { label: string; short: string; hint: string }> = {
-	input: { label: 'Input', short: 'Input', hint: 'Billed at the full input price' },
-	cacheRead: {
-		label: 'Cache read',
-		short: 'Cache read',
-		hint: 'Input the provider had cached, usually about a tenth of the price'
-	},
-	cacheWrite: {
-		label: 'Cache write',
-		short: 'Cache write',
-		hint: 'Input the provider stored in its cache; some charge extra'
-	},
-	output: { label: 'Output', short: 'Output', hint: 'Generated tokens' },
-	embedding: { label: 'Embeddings', short: 'Embed', hint: 'Never cached by the provider' }
-};

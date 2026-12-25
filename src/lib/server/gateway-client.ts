@@ -6,6 +6,7 @@
  */
 import { ORIGIN, INTERNAL_SECRET, GATEWAY_INTERNAL_URL } from '$app/env/private';
 import { PUBLIC_GATEWAY_URL } from '$app/env/public';
+import { m } from '#lib/paraglide/messages.js';
 
 const DEFAULT_URL = 'http://127.0.0.1:8081';
 /** A page waits for these answers. */
@@ -93,7 +94,7 @@ const readConnectionTest: Reader<ConnectionTest> = (body) => {
 	if (body.ok) return { ok: true, models: Array.isArray(body.models) ? body.models.length : null };
 	return {
 		ok: false,
-		message: typeof body.error === 'string' ? body.error : 'The provider rejected the request'
+		message: typeof body.error === 'string' ? body.error : m.connections_provider_rejected()
 	};
 };
 
@@ -116,7 +117,7 @@ async function call<T>(
 	}: { method?: 'GET' | 'POST'; timeoutMs?: number } = {}
 ): Promise<GatewayResult<T>> {
 	const secret = INTERNAL_SECRET?.trim();
-	if (!secret) return unavailable('INTERNAL_SECRET is not set');
+	if (!secret) return unavailable(m.connections_gateway_no_secret());
 	const base = (GATEWAY_INTERNAL_URL?.trim() || DEFAULT_URL).replace(/\/+$/, '');
 	try {
 		const res = await fetch(base + path, {
@@ -128,17 +129,17 @@ async function call<T>(
 		});
 		if (res.status === 404) return { status: 'not_found' };
 		if (res.status === 401 || res.status === 403) {
-			return unavailable('The gateway rejected INTERNAL_SECRET');
+			return unavailable(m.connections_gateway_rejected_secret());
 		}
-		if (!res.ok) return unavailable(`The gateway answered with status ${res.status}`);
+		if (!res.ok) return unavailable(m.connections_gateway_status({ status: res.status }));
 		const data = read(await res.json());
 		return data === undefined
-			? unavailable('The gateway answered in an unknown format')
+			? unavailable(m.connections_gateway_unknown_format())
 			: { status: 'ok', data };
 	} catch (err) {
 		const timedOut = err instanceof Error && err.name === 'TimeoutError';
 		return unavailable(
-			timedOut ? 'The gateway did not answer in time' : 'The gateway is not reachable'
+			timedOut ? m.connections_gateway_timeout() : m.connections_gateway_unreachable()
 		);
 	}
 }

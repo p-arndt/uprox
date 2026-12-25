@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m } from '#lib/paraglide/messages.js';
 	import type { RowAction } from '#lib/components/data/row-menu.svelte';
 	import type { TokenRow } from './tokens';
 
@@ -19,10 +20,10 @@
 			onSelect: () => start({ kind, token })
 		});
 		return [
-			...(edit ? [item('Edit', 'edit')] : []),
-			...(token.recopyable ? [item('Show token', 'show')] : []),
-			item('Rotate…', 'rotate'),
-			{ ...item('Revoke…', 'revoke'), destructive: true }
+			...(edit ? [item(m.tokens_edit(), 'edit')] : []),
+			...(token.recopyable ? [item(m.tokens_menu_show(), 'show')] : []),
+			item(m.tokens_menu_rotate(), 'rotate'),
+			{ ...item(m.tokens_menu_revoke(), 'revoke'), destructive: true }
 		];
 	}
 </script>
@@ -37,7 +38,7 @@
 	import RevealToken from './reveal-token.svelte';
 	import RotateTokenDialog from './rotate-token-dialog.svelte';
 	import type { TokenDefaults, TokenProject } from './token-form';
-	import { REVOKE_CONSEQUENCE, usedWithinDay } from './tokens';
+	import { revokeConsequence, usedWithinDay } from './tokens';
 
 	// Every change to a single token, wherever its menu stands.
 	let {
@@ -56,8 +57,11 @@
 
 	function revokeText(token: TokenRow): string {
 		const used = token.lastUsedAt;
-		if (!used || !usedWithinDay(token)) return REVOKE_CONSEQUENCE;
-		return `It was last used ${relativeLabel(used.getTime(), Date.now())}. ${REVOKE_CONSEQUENCE}`;
+		if (!used || !usedWithinDay(token)) return revokeConsequence();
+		return m.tokens_revoke_last_used({
+			when: relativeLabel(used.getTime(), Date.now()),
+			consequence: revokeConsequence()
+		});
 	}
 </script>
 
@@ -83,11 +87,11 @@
 	{const token = $derived(revoking)}
 	<ConfirmDialog
 		bind:open={() => task?.kind === 'revoke', (value) => !value && close()}
-		title="Revoke {token.name}?"
+		title={m.tokens_revoke_title({ name: token.name })}
 		description={revokeText(token)}
-		actionLabel="Revoke token"
+		actionLabel={m.tokens_revoke_token()}
 		action="/app/tokens?/revoke"
-		onDone={() => toast(`${token.name} revoked`)}
+		onDone={() => toast(m.tokens_named_revoked_toast({ name: token.name }))}
 	>
 		{#snippet fields()}<input type="hidden" name="id" value={token.id} />{/snippet}
 	</ConfirmDialog>

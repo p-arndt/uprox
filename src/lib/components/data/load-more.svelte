@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Count from './count.svelte';
 
@@ -28,10 +29,11 @@
 			aria-disabled={loading}
 			onclick={() => !loading && onLoad()}
 		>
-			{loading ? 'Loading…' : error ? 'Try again' : 'Load more'}
+			{loading ? m.load_more_loading() : error ? m.components_try_again() : m.load_more_load()}
 		</Button>
 	{/if}
 	<p class="text-muted-foreground" role="status">
-		{#if error}<span class="text-alarm">{error}</span>{:else}<Count value={shown} {unit} /> shown{/if}
+		{#if error}<span class="text-alarm">{error}</span>{:else}<Count value={shown} {unit} />
+			{m.load_more_shown()}{/if}
 	</p>
 </div>

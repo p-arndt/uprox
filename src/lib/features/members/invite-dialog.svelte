@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -35,6 +37,9 @@
 	const offered = $derived(roles.filter((r) => place?.roles.includes(r.key)));
 	const role = $derived(preferredRole(offered, chosenRole));
 	const hint = $derived(place ? roleHint(role, place.type, page.data.showTeams) : null);
+	const [introBefore, introAfter] = $derived(
+		aroundSlot(m.people_invite_link_intro({ email: SLOT }))
+	);
 
 	function close() {
 		onClose();
@@ -48,7 +53,7 @@
 	async function sent(data: Record<string, unknown>) {
 		await refreshAll();
 		if (data.emailed) {
-			toast(`Invitation sent to ${email.trim()}`);
+			toast(m.people_invite_sent({ email: email.trim() }));
 			close();
 		} else {
 			link = { url: String(data.url), email: email.trim() };
@@ -56,14 +61,17 @@
 	}
 </script>
 
-<EntityDialog {open} onClose={close} title={link ? 'Invitation created' : 'Invite member'}>
+<EntityDialog
+	{open}
+	onClose={close}
+	title={link ? m.people_invitation_created() : m.people_invite_title()}
+>
 	{#if link}
 		<p>
-			No email was sent. Share this link with <span class="break-all">{link.email}</span>. It works
-			for 7 days.
+			{introBefore}<span class="break-all">{link.email}</span>{introAfter}
 		</p>
-		<CopyField label="Invitation link" value={link.url} />
-		<div class="flex justify-end"><Button onclick={close}>Done</Button></div>
+		<CopyField label={m.people_invitation_link_label()} value={link.url} />
+		<div class="flex justify-end"><Button onclick={close}>{m.people_done()}</Button></div>
 	{:else}
 		<form
 			method="post"
@@ -73,7 +81,7 @@
 			oninput={submission.typed}
 			use:enhance={submission.submit({ validate, onSuccess: sent })}
 		>
-			<FormField label="Email" error={submission.errors.email}>
+			<FormField label={m.people_email_label()} error={submission.errors.email}>
 				{#snippet children(control)}
 					<Input
 						{...control}
@@ -102,8 +110,8 @@
 			</div>
 			<FormError message={submission.message} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<Button variant="outline" onclick={close}>Cancel</Button>
-				<SubmitButton pending={submission.pending}>Send invitation</SubmitButton>
+				<Button variant="outline" onclick={close}>{m.people_cancel()}</Button>
+				<SubmitButton pending={submission.pending}>{m.people_send_invitation()}</SubmitButton>
 			</div>
 		</form>
 	{/if}

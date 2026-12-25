@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
 	import { resolve } from '$app/paths';
 	import TeamMark from '#lib/components/brand/team-mark.svelte';
 	import RelativeTime from '#lib/components/data/relative-time.svelte';
@@ -23,43 +25,48 @@
 	const team = $derived(data.team);
 	const scope = $derived<Scope>({ type: 'team', teamId: team.id });
 	const base = $derived(resolve('/app/teams/[id]', { id: team.id }));
+	const [createdBefore, createdAfter] = $derived(
+		aroundSlot(m.people_team_created_at({ when: SLOT }))
+	);
 
 	let creating = $state(false);
 	let renaming = $state(false);
 	let deleting = $state(false);
 
-	const LABELS: Record<TeamTab, string> = {
-		projects: 'Projects',
-		usage: 'Usage',
-		limits: 'Limits',
-		access: 'Access'
+	const LABELS: Record<TeamTab, () => string> = {
+		projects: m.people_team_tab_projects,
+		usage: m.people_team_tab_usage,
+		limits: m.people_team_tab_limits,
+		access: m.people_team_tab_access
 	};
 	const menu = $derived<RowAction[]>([
 		...(can(data.bindings, 'teams.write')
-			? [{ label: 'Rename…', onSelect: () => (renaming = true) }]
+			? [{ label: m.people_rename_menu(), onSelect: () => (renaming = true) }]
 			: []),
 		...(data.mayDelete
-			? [{ label: 'Delete…', destructive: true, onSelect: () => (deleting = true) }]
+			? [{ label: m.people_delete_menu(), destructive: true, onSelect: () => (deleting = true) }]
 			: [])
 	]);
 </script>
 
 <svelte:head>
-	<title>{team.name} · {data.showTeams ? 'Teams' : 'Projects'} · uprox</title>
+	<title>{team.name} · {data.showTeams ? m.nav_teams() : m.nav_projects()} · uprox</title>
 </svelte:head>
 
 <PageShell>
 	<PageHeader
 		title={team.name}
 		back={data.showTeams
-			? { href: resolve('/app/teams'), label: 'Teams' }
-			: { href: resolve('/app/projects'), label: 'Projects' }}
+			? { href: resolve('/app/teams'), label: m.nav_teams() }
+			: { href: resolve('/app/projects'), label: m.nav_projects() }}
 	>
 		{#snippet mark()}<TeamMark projects={data.projectNames} class="size-12" />{/snippet}
-		{#snippet meta()}<span>Created <RelativeTime value={team.createdAt} /></span>{/snippet}
+		{#snippet meta()}<span>
+				{createdBefore}<RelativeTime value={team.createdAt} />{createdAfter}
+			</span>{/snippet}
 		{#snippet action()}
 			{#if data.projects?.create}
-				<Button onclick={() => (creating = true)}>New project</Button>
+				<Button onclick={() => (creating = true)}>{m.nav_new_project()}</Button>
 			{/if}
 			<RowMenu name={team.name} actions={menu} />
 		{/snippet}
@@ -67,9 +74,9 @@
 
 	{#if data.tabs.length > 1}
 		<LinkTabs
-			label="Views of {team.name}"
+			label={m.people_team_views_label({ name: team.name })}
 			tabs={data.tabs.map((tab) => ({
-				label: LABELS[tab],
+				label: LABELS[tab](),
 				href: tab === 'projects' ? base : `${base}?tab=${tab}`,
 				current: tab === data.tab
 			}))}
@@ -79,15 +86,12 @@
 	{#if data.projects}
 		<div class="flex flex-col gap-4">
 			{#if !data.whole}
-				<p class="text-muted-foreground">You see the projects you have access to.</p>
+				<p class="text-muted-foreground">{m.people_partial_projects()}</p>
 			{/if}
 			{#if data.projects.projects.length}
 				<ProjectTable projects={data.projects.projects} hideTeam />
 			{:else}
-				<EmptyState
-					title="No projects yet"
-					description="Projects separate apps, budgets and access."
-				/>
+				<EmptyState title={m.people_no_projects_yet()} description={m.people_projects_separate()} />
 			{/if}
 		</div>
 		{#if creating && data.projects.create}

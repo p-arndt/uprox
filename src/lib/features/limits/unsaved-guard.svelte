@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { dirty }: { dirty: boolean } = $props();
 
@@ -53,17 +54,17 @@
 	>
 		<AlertDialog.Header class="place-items-start text-left">
 			<AlertDialog.Title class="text-base font-semibold">
-				Discard unsaved changes?
+				{m.limits_leave_title()}
 			</AlertDialog.Title>
 			<AlertDialog.Description class="text-sm">
-				Your changes on this page have not been saved.
+				{m.limits_leave_body()}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<div class="flex flex-wrap justify-end gap-2">
 			<AlertDialog.Cancel type="button" class="border-edge" bind:ref={keep}>
-				Keep editing
+				{m.limits_keep_editing()}
 			</AlertDialog.Cancel>
-			<AlertDialog.Action onclick={discard}>Discard</AlertDialog.Action>
+			<AlertDialog.Action onclick={discard}>{m.limits_discard()}</AlertDialog.Action>
 		</div>
 	</AlertDialog.Content>
 </AlertDialog.Root>

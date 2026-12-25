@@ -2,6 +2,7 @@
  * What a form shows while it is checked, sent and refused: errors under their
  * fields, one message for everything else, and the pending button.
  */
+import { m } from '#lib/paraglide/messages.js';
 import { applyAction, type ActionResult, type SubmitFunction } from '$app/forms';
 
 type Errors = Record<string, string | undefined>;
@@ -78,15 +79,13 @@ export class FormState {
 		if (result.type === 'failure') {
 			const { message, field } = result.data ?? {};
 			this.#refuse(
-				typeof message === 'string' ? message : 'That did not work. Try again.',
+				typeof message === 'string' ? message : m.components_did_not_work(),
 				typeof field === 'string' ? field : undefined
 			);
 			focusFirst(form, this.errors);
 		} else if (result.type === 'error') {
 			this.message =
-				result.status === 403
-					? 'You are not allowed to do this.'
-					: 'The server did not answer. Try again.';
+				result.status === 403 ? m.form_state_not_allowed() : m.components_server_no_answer();
 		} else if (result.type === 'success' && onSuccess) {
 			await onSuccess(result.data ?? {});
 		} else if (result.type === 'redirect') {

@@ -1,16 +1,25 @@
 /** The traffic of the overview, small enough to be cut by model and project in the browser. */
 import { NULL_VALUE, OTHERS_KEY } from '#lib/features/usage/group.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 export const METRICS = ['Spend', 'Requests', 'Failed'] as const;
 export type Metric = (typeof METRICS)[number];
+
+const METRIC_LABELS: Record<Metric, () => string> = {
+	Spend: m.overview_metric_spend,
+	Requests: m.overview_metric_requests,
+	Failed: m.overview_metric_failed
+};
+
+export const metricLabel = (metric: Metric): string => METRIC_LABELS[metric]();
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
 export const OVERVIEW_RANGES = [
-	{ key: '7d', label: '7 days', points: 28, stepMs: 6 * HOUR_MS },
-	{ key: '30d', label: '30 days', points: 30, stepMs: DAY_MS },
-	{ key: '90d', label: '90 days', points: 90, stepMs: DAY_MS }
+	{ key: '7d', label: m.overview_range_7_days, points: 28, stepMs: 6 * HOUR_MS },
+	{ key: '30d', label: m.overview_range_30_days, points: 30, stepMs: DAY_MS },
+	{ key: '90d', label: m.overview_range_90_days, points: 90, stepMs: DAY_MS }
 ] as const;
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number];
 

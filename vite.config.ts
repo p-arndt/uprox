@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-node';
 import tailwindcss from '@tailwindcss/vite';
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -27,6 +28,7 @@ const proxy = { '^/v1(beta)?/': { target: gateway, changeOrigin: false } };
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
+		paraglideVitePlugin({ project: './project.inlang' }),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

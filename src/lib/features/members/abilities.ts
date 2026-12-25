@@ -1,30 +1,83 @@
 /** What the permissions mean in words, and which of them a set of roles adds up to. */
+import { m } from '#lib/paraglide/messages.js';
 import { can, type Binding, type Permission } from '#lib/permissions.ts';
 
 export interface Ability {
 	permission: Permission;
-	label: string;
+	/** as a heading or a list item */
+	label: () => string;
+	/** inside a sentence, where the first word is not capitalised */
+	lower: () => string;
 	/** makes no sense while the console does not mention teams */
 	teams?: true;
 }
 
 export const ABILITIES: readonly Ability[] = [
-	{ permission: 'usage.read', label: 'See usage and costs' },
-	{ permission: 'requests.read', label: 'See requests' },
-	{ permission: 'tokens.read', label: 'See tokens' },
-	{ permission: 'tokens.write.own', label: 'Create and change own tokens' },
-	{ permission: 'tokens.write.any', label: "Change everyone's tokens" },
-	{ permission: 'projects.write', label: 'Manage projects' },
-	{ permission: 'limits.write', label: 'Set limits' },
-	{ permission: 'members.write', label: 'Manage members' },
-	{ permission: 'connections.write', label: 'Manage connections and aliases' },
-	{ permission: 'prices.write', label: 'Set model prices' },
-	{ permission: 'teams.write', label: 'Manage teams', teams: true },
-	{ permission: 'settings.write', label: 'Change settings' }
+	{
+		permission: 'usage.read',
+		label: m.people_ability_usage_read,
+		lower: m.people_ability_usage_read_lower
+	},
+	{
+		permission: 'requests.read',
+		label: m.people_ability_requests_read,
+		lower: m.people_ability_requests_read_lower
+	},
+	{
+		permission: 'tokens.read',
+		label: m.people_ability_tokens_read,
+		lower: m.people_ability_tokens_read_lower
+	},
+	{
+		permission: 'tokens.write.own',
+		label: m.people_ability_tokens_write_own,
+		lower: m.people_ability_tokens_write_own_lower
+	},
+	{
+		permission: 'tokens.write.any',
+		label: m.people_ability_tokens_write_any,
+		lower: m.people_ability_tokens_write_any_lower
+	},
+	{
+		permission: 'projects.write',
+		label: m.people_ability_projects_write,
+		lower: m.people_ability_projects_write_lower
+	},
+	{
+		permission: 'limits.write',
+		label: m.people_ability_limits_write,
+		lower: m.people_ability_limits_write_lower
+	},
+	{
+		permission: 'members.write',
+		label: m.people_ability_members_write,
+		lower: m.people_ability_members_write_lower
+	},
+	{
+		permission: 'connections.write',
+		label: m.people_ability_connections_write,
+		lower: m.people_ability_connections_write_lower
+	},
+	{
+		permission: 'prices.write',
+		label: m.people_ability_prices_write,
+		lower: m.people_ability_prices_write_lower
+	},
+	{
+		permission: 'teams.write',
+		label: m.people_ability_teams_write,
+		lower: m.people_ability_teams_write_lower,
+		teams: true
+	},
+	{
+		permission: 'settings.write',
+		label: m.people_ability_settings_write,
+		lower: m.people_ability_settings_write_lower
+	}
 ];
 
 export const abilityLabel = (permission: Permission): string =>
-	ABILITIES.find((a) => a.permission === permission)?.label ?? permission;
+	ABILITIES.find((a) => a.permission === permission)?.label() ?? permission;
 
 export const visibleAbilities = (showTeams: boolean): Ability[] =>
 	ABILITIES.filter((a) => showTeams || !a.teams);
@@ -32,7 +85,7 @@ export const visibleAbilities = (showTeams: boolean): Ability[] =>
 /** A role somewhere, with the words for both. */
 export interface NamedBinding extends Binding {
 	roleName: string;
-	/** e.g. "project Search" */
+	/** the place as a heading, e.g. "Project Search" */
 	where: string;
 }
 
@@ -43,8 +96,6 @@ export interface AbilityRow extends Ability {
 	through: string[];
 }
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 export function abilityRows(bindings: readonly NamedBinding[], showTeams: boolean): AbilityRow[] {
 	return visibleAbilities(showTeams).map((ability) => {
 		const granting = bindings.filter((b) => can([b], ability.permission, b.scope));
@@ -54,9 +105,9 @@ export function abilityRows(bindings: readonly NamedBinding[], showTeams: boolea
 		return {
 			...ability,
 			where: everywhere.length
-				? 'Everywhere'
+				? m.people_everywhere()
 				: relevant.length
-					? capitalize(relevant.map((b) => b.where).join(', '))
+					? relevant.map((b) => b.where).join(', ')
 					: null,
 			through: [...new Set(relevant.map((b) => b.roleName))]
 		};
@@ -70,9 +121,18 @@ export function gainedAbilities(
 	scope: Binding['scope'],
 	showTeams: boolean
 ): string[] {
+	return gainedAbilityList(next, current, scope, showTeams).map((a) => a.label());
+}
+
+export function gainedAbilityList(
+	next: Pick<Binding, 'permissions'>,
+	current: Pick<Binding, 'permissions'> | null,
+	scope: Binding['scope'],
+	showTeams: boolean
+): Ability[] {
 	const holds = (b: Pick<Binding, 'permissions'> | null, permission: Permission) =>
 		b !== null && can([{ role: '', permissions: b.permissions, scope }], permission, scope);
-	return visibleAbilities(showTeams)
-		.filter((a) => holds(next, a.permission) && !holds(current, a.permission))
-		.map((a) => a.label);
+	return visibleAbilities(showTeams).filter(
+		(a) => holds(next, a.permission) && !holds(current, a.permission)
+	);
 }

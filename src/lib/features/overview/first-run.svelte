@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { onMount } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -61,10 +62,10 @@
 </script>
 
 <PageShell width="narrow">
-	<PageHeader title="Send your first request">
+	<PageHeader title={m.overview_setup_title()}>
 		{#snippet action()}
 			{#if !arrived}
-				<Button variant="ghost" href="{resolve('/app')}?overview=1">Skip to overview</Button>
+				<Button variant="ghost" href="{resolve('/app')}?overview=1">{m.overview_skip()}</Button>
 			{/if}
 		{/snippet}
 	</PageHeader>
@@ -73,7 +74,7 @@
 		<ol>
 			<SetupStep
 				number={1}
-				title="Connect a provider"
+				title={m.nav_connect_provider()}
 				state={stateOf(1, data.connections.length > 0)}
 				result={data.connections.length
 					? connectedText(
@@ -83,7 +84,7 @@
 					: undefined}
 			>
 				{#if data.providers}
-					<p class="mb-4 text-muted-foreground">uprox forwards requests with your provider key.</p>
+					<p class="mb-4 text-muted-foreground">{m.overview_forwards()}</p>
 					<ProviderList
 						providers={data.providers}
 						onselect={(id) => {
@@ -92,33 +93,35 @@
 						}}
 					/>
 				{:else}
-					<p class="text-muted-foreground">No provider is connected yet. Ask an owner or admin.</p>
+					<p class="text-muted-foreground">{m.overview_no_provider()}</p>
 				{/if}
 			</SetupStep>
 
 			<SetupStep
 				number={2}
-				title="Create a token"
+				title={m.requests_create_token()}
 				state={stateOf(2, tokenName !== undefined)}
-				result="{tokenName} created"
+				result={m.overview_token_created({ name: tokenName ?? '' })}
 			>
 				{#if data.projects.length}
 					<p class="mb-4 text-muted-foreground">
-						Your app uses this token instead of the provider key.
+						{m.overview_token_note()}
 					</p>
 					<FirstTokenForm projects={data.projects} focus={justConnected} oncreated={created} />
 				{:else}
-					<p class="text-muted-foreground">Ask someone with the Developer role to create one.</p>
+					<p class="text-muted-foreground">{m.overview_ask_developer()}</p>
 				{/if}
 			</SetupStep>
 
-			<SetupStep number={3} title="Send a request" state={stateOf(3, false)}>
+			<SetupStep number={3} title={m.overview_step_request()} state={stateOf(3, false)}>
 				<div class="pt-3">
 					{#if secret}
 						{#key secret.plaintext}
 							<TokenCreated
 								token={secret}
-								title={secret.rotated ? `New token for ${secret.name}` : 'Token created'}
+								title={secret.rotated
+									? m.overview_token_new_for({ name: secret.name })
+									: m.overview_token_created_title()}
 								recopyable={secret.rotated ? (data.token?.recopyable ?? false) : data.recopyable}
 								connect={data.connect}
 								inline
@@ -137,8 +140,8 @@
 		<div role="status">
 			{#if arrived}
 				<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5">
-					<p class="text-base font-semibold">Your first request went through.</p>
-					<Button href="{resolve('/app')}?overview=1">Go to overview</Button>
+					<p class="text-base font-semibold">{m.overview_first_arrived()}</p>
+					<Button href="{resolve('/app')}?overview=1">{m.overview_go_to()}</Button>
 				</div>
 			{/if}
 		</div>

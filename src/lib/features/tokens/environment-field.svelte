@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Combobox from '#lib/components/form/combobox.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import FormField from '#lib/components/form/form-field.svelte';
 
 	let {
@@ -9,14 +10,14 @@
 	}: { value: string; environments: readonly string[]; error?: string } = $props();
 </script>
 
-<FormField label="Environment" {error} hint="A label for filtering. It sets no limits.">
+<FormField label={m.tokens_label_environment()} {error} hint={m.tokens_environment_hint()}>
 	{#snippet children(control)}
 		<Combobox
 			{...control}
 			name="environment"
 			bind:value
 			options={environments.map((e) => ({ value: e, label: e }))}
-			searchLabel="Search or type a new one"
+			searchLabel={m.tokens_environment_search()}
 			allowCustom
 		/>
 	{/snippet}

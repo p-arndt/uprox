@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LimitsInEffect from '#lib/features/limits/limits-in-effect.svelte';
@@ -43,9 +44,9 @@
 	/>
 {:else if failed}
 	<div role="status" class="flex flex-wrap items-center gap-3">
-		<p>Could not load the limits.</p>
+		<p>{m.tokens_limits_load_failed()}</p>
 		<Button variant="outline" size="sm" class="border-edge" onclick={() => attempt++}>
-			Try again
+			{m.tokens_try_again()}
 		</Button>
 	</div>
 {:else}

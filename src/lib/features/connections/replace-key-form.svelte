@@ -4,6 +4,7 @@
 	import FormError from '#lib/components/form/form-error.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ProviderInfo, TestOutcome } from './connections';
+	import { m } from '#lib/paraglide/messages.js';
 	import { focusFirstField } from './focus';
 	import KeyFields from './key-fields.svelte';
 	import { actionProblem, focusFirstError, postAction } from './post-action';
@@ -35,7 +36,7 @@
 		errors = {};
 		formError = null;
 		if (!provider.optionalAuth && !String(data.get('key') ?? '').trim()) {
-			errors = { key: 'Enter the API key' };
+			errors = { key: m.connections_enter_api_key() };
 			await tick();
 			return focusFirstError(form);
 		}
@@ -67,19 +68,29 @@
 	<KeyFields
 		{provider}
 		hint={provider.optionalAuth
-			? 'The old password is overwritten. Leave both empty to use none.'
-			: 'The old key is overwritten.'}
+			? m.connections_password_overwritten()
+			: m.connections_key_overwritten()}
 		error={errors.key}
 		userError={errors.user}
 	/>
 	<FormError message={formError} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" disabled={phase !== 'idle'} onclick={oncancel}>Cancel</Button>
+		<Button variant="outline" disabled={phase !== 'idle'} onclick={oncancel}>
+			{m.connections_cancel()}
+		</Button>
 		<Button type="submit" class="min-w-28" aria-disabled={phase !== 'idle'}>
-			{phase === 'saving' ? 'Saving…' : phase === 'testing' ? 'Testing…' : 'Replace key'}
+			{phase === 'saving'
+				? m.connections_saving()
+				: phase === 'testing'
+					? m.connections_testing()
+					: m.connections_replace_key()}
 		</Button>
 	</div>
 	<p class="sr-only" role="status">
-		{phase === 'saving' ? 'Saving' : phase === 'testing' ? 'Testing' : ''}
+		{phase === 'saving'
+			? m.connections_saving_status()
+			: phase === 'testing'
+				? m.connections_testing_status()
+				: ''}
 	</p>
 </form>

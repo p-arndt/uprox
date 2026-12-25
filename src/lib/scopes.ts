@@ -1,3 +1,5 @@
+import { m } from '#lib/paraglide/messages.js';
+
 /**
  * The endpoints a token can be restricted to. The ids are the gateway's
  * capabilities (gateway/internal/domain), so a token can never be limited to
@@ -16,22 +18,49 @@ export const ENDPOINTS = [
 export type Endpoint = (typeof ENDPOINTS)[number];
 
 export interface EndpointInfo {
-	label: string;
+	label: () => string;
+	/** the label mid-sentence, in lower case */
+	inline: () => string;
 	/** which gateway routes the endpoint unlocks, in one line */
-	description: string;
+	description: () => string;
 }
 
 export const ENDPOINT_INFO: Record<Endpoint, EndpointInfo> = {
 	generate: {
-		label: 'Text generation',
-		description: '/v1/responses, /v1/messages, /v1/chat/completions and native Gemini'
+		label: m.tokens_endpoint_generate,
+		inline: m.tokens_endpoint_generate_inline,
+		description: m.tokens_endpoint_generate_desc
 	},
-	embeddings: { label: 'Embeddings', description: '/v1/embeddings' },
-	images: { label: 'Images', description: '/v1/images/generations and /v1/images/edits' },
-	audio: { label: 'Audio', description: '/v1/audio/transcriptions' },
-	files: { label: 'Files', description: 'Upload, list, read and delete via /v1/files' },
-	realtime: { label: 'Realtime', description: '/v1/realtime/client_secrets' },
-	models: { label: 'Model list', description: '/v1/models, limited to what the token may use' }
+	embeddings: {
+		label: m.tokens_endpoint_embeddings,
+		inline: m.tokens_endpoint_embeddings_inline,
+		description: m.tokens_endpoint_embeddings_desc
+	},
+	images: {
+		label: m.tokens_endpoint_images,
+		inline: m.tokens_endpoint_images_inline,
+		description: m.tokens_endpoint_images_desc
+	},
+	audio: {
+		label: m.tokens_endpoint_audio,
+		inline: m.tokens_endpoint_audio_inline,
+		description: m.tokens_endpoint_audio_desc
+	},
+	files: {
+		label: m.tokens_endpoint_files,
+		inline: m.tokens_endpoint_files_inline,
+		description: m.tokens_endpoint_files_desc
+	},
+	realtime: {
+		label: m.tokens_endpoint_realtime,
+		inline: m.tokens_endpoint_realtime_inline,
+		description: m.tokens_endpoint_realtime_desc
+	},
+	models: {
+		label: m.tokens_endpoint_models,
+		inline: m.tokens_endpoint_models_inline,
+		description: m.tokens_endpoint_models_desc
+	}
 };
 
 export const isEndpoint = (value: string): value is Endpoint =>
@@ -39,13 +68,14 @@ export const isEndpoint = (value: string): value is Endpoint =>
 
 /** Human label for an endpoint id; unknown ids fall back to the raw id. */
 export const endpointLabel = (id: string): string =>
-	isEndpoint(id) ? ENDPOINT_INFO[id].label : id;
+	isEndpoint(id) ? ENDPOINT_INFO[id].label() : id;
 
 export type EndpointBundleId = 'all' | 'generate' | 'embeddings' | 'custom';
 
 export interface EndpointBundle {
 	id: Exclude<EndpointBundleId, 'custom'>;
-	label: string;
+	label: () => string;
+	inline: () => string;
 	endpoints: readonly Endpoint[];
 }
 
@@ -55,9 +85,24 @@ export interface EndpointBundle {
  * The narrower bundles include `models` so SDKs can still list what they may call.
  */
 export const ENDPOINT_BUNDLES: readonly EndpointBundle[] = [
-	{ id: 'all', label: 'All endpoints', endpoints: [] },
-	{ id: 'generate', label: 'Text generation', endpoints: ['generate', 'models'] },
-	{ id: 'embeddings', label: 'Embeddings', endpoints: ['embeddings', 'models'] }
+	{
+		id: 'all',
+		label: m.tokens_bundle_all,
+		inline: m.tokens_bundle_all_inline,
+		endpoints: []
+	},
+	{
+		id: 'generate',
+		label: m.tokens_endpoint_generate,
+		inline: m.tokens_endpoint_generate_inline,
+		endpoints: ['generate', 'models']
+	},
+	{
+		id: 'embeddings',
+		label: m.tokens_endpoint_embeddings,
+		inline: m.tokens_endpoint_embeddings_inline,
+		endpoints: ['embeddings', 'models']
+	}
 ];
 
 /** Known endpoints only, deduplicated, in canonical order, so equal sets compare equal. */
@@ -78,7 +123,7 @@ export function bundleForEndpoints(endpoints: readonly string[]): EndpointBundle
 /** Badge texts for a token: the bundle name when one matches, else one label per endpoint. */
 export function endpointBadges(endpoints: readonly string[]): string[] {
 	const bundle = ENDPOINT_BUNDLES.find((b) => b.id === bundleForEndpoints(endpoints));
-	return bundle ? [bundle.label] : endpoints.map(endpointLabel);
+	return bundle ? [bundle.label()] : endpoints.map(endpointLabel);
 }
 
 /**
@@ -90,6 +135,6 @@ export function endpointSelectionError(
 	endpoints: readonly string[]
 ): string | undefined {
 	return mode === 'selected' && endpoints.length === 0
-		? 'Select at least one endpoint, or switch to "All endpoints".'
+		? m.tokens_endpoints_pick_one({ all: m.tokens_bundle_all() })
 		: undefined;
 }

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { COMPOSITION_REST_KEY, compositionBars } from '#lib/features/usage/composition.ts';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
-	import { dimensionLabel } from '#lib/features/usage/group.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { dimensionNoun } from '#lib/features/usage/group.ts';
 	import type { UsageDonutPanel } from '#lib/features/usage/types.ts';
 	import { formatPct, formatUsdFixed } from '#lib/format.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
@@ -24,7 +25,7 @@
 </script>
 
 {#if lists.length === 0}
-	<p class="text-muted-foreground">No spend in this range.</p>
+	<p class="text-muted-foreground">{m.usage_empty_spend()}</p>
 {:else}
 	<div class="grid gap-x-12 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
 		{#each lists as list (list.dim)}
@@ -33,14 +34,14 @@
 			)}
 			<section aria-labelledby="composition-{list.dim}" class="min-w-0">
 				<h3 id="composition-{list.dim}" class="mb-3 font-medium">
-					Spend by {dimensionLabel(list.dim).toLowerCase()}
+					{m.usage_composition_heading({ dimension: dimensionNoun(list.dim) })}
 				</h3>
 				<ol class="grid gap-3">
 					{#each list.bars as bar (bar.key)}
 						<li>
 							<p class="flex items-baseline justify-between gap-4">
 								{#if bar.key === COMPOSITION_REST_KEY}
-									<span class="text-muted-foreground">{bar.label}</span>
+									<span class="text-muted-foreground">{m.usage_others()}</span>
 								{:else}
 									<span class="flex min-w-0 items-center gap-2.5">
 										<UsageRowMark

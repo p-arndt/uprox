@@ -12,6 +12,7 @@ import {
 } from '#lib/server/connections.ts';
 import { gatewayModels } from '#lib/server/gateway-client.ts';
 import { actionFailure, InputError } from '#lib/server/input.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { PROVIDERS } from '#lib/server/providers.ts';
 
 export const load: PageServerLoad = async (event) => {
@@ -45,9 +46,9 @@ function credential(data: FormData): string {
 	const user = text(data, 'user').trim();
 	const password = text(data, 'password');
 	if (user.includes(':')) {
-		throw new InputError('The user cannot contain a colon', 400, 'user');
+		throw new InputError(m.connections_user_colon(), 400, 'user');
 	}
-	if (!user && password) throw new InputError('Enter the user as well', 400, 'user');
+	if (!user && password) throw new InputError(m.connections_enter_user(), 400, 'user');
 	return user ? `${user}:${password}` : '';
 }
 

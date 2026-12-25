@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -79,7 +80,7 @@
 	let endpoints = $state<string[]>([]);
 	let environment = $state(DEFAULT_ENVIRONMENT);
 	let recopyable = $state(initial.recopyable);
-	let limits = $state('No limits of its own');
+	let limits = $state(m.limits_summary_none());
 
 	let advanced = $state(false);
 	let limitsOpen = $state(false);
@@ -94,13 +95,13 @@
 	);
 	const LIMIT_FIELDS = Object.keys(NO_LIMITS);
 
-	const nameProblem = () => (name.trim() ? undefined : 'Enter a name');
+	const nameProblem = () => (name.trim() ? undefined : m.tokens_enter_name());
 
 	function validate() {
 		const errors = {
 			name: nameProblem(),
-			projectId: projectId ? undefined : 'Choose a project',
-			expiresAt: expires === 'date' && !expiresOn ? 'Choose a date' : undefined,
+			projectId: projectId ? undefined : m.tokens_choose_project(),
+			expiresAt: expires === 'date' && !expiresOn ? m.tokens_choose_date() : undefined,
 			endpoints: endpointSelectionError(bundle === 'custom' ? 'selected' : 'all', endpoints)
 		};
 		reveal(Object.entries(errors).flatMap(([field, problem]) => (problem ? [field] : [])));
@@ -147,7 +148,7 @@
 {#if created}
 	<TokenCreated
 		token={created}
-		title="Token created"
+		title={m.tokens_created_title()}
 		recopyable={created.recopyable}
 		connect={defaults.connect}
 		{inline}
@@ -165,15 +166,17 @@
 		use:enhance={form.submit({ validate, onSuccess })}
 	>
 		{#if !inline}
-			<Dialog.Title class="pr-8 text-base leading-6 font-semibold">New token</Dialog.Title>
+			<Dialog.Title class="pr-8 text-base leading-6 font-semibold">
+				{m.tokens_new_title()}
+			</Dialog.Title>
 		{/if}
-		<FormField label="Name" error={form.errors.name}>
+		<FormField label={m.tokens_label_name()} error={form.errors.name}>
 			{#snippet children(control)}
 				<Input
 					{...control}
 					name="name"
 					bind:value={name}
-					placeholder="e.g. support-bot"
+					placeholder={m.tokens_name_placeholder()}
 					maxlength={100}
 					autocomplete="off"
 					data-1p-ignore
@@ -194,7 +197,7 @@
 		{/if}
 
 		<div>
-			<DisclosureSection title="Advanced" bind:open={advanced}>
+			<DisclosureSection title={m.tokens_advanced()} bind:open={advanced}>
 				<ExpiryField bind:value={expires} bind:day={expiresOn} error={form.errors.expiresAt} />
 				<EndpointField bind:bundle bind:selected={endpoints} error={form.errors.endpoints} />
 				<EnvironmentField
@@ -205,12 +208,16 @@
 				<input type="hidden" name="recopyableField" value="1" />
 				<SwitchRow
 					name="recopyable"
-					label="Allow showing the token again"
-					hint="Stores an encrypted copy. Anyone who can edit this token can then show it."
+					label={m.tokens_recopyable_label()}
+					hint={m.tokens_recopyable_hint()}
 					bind:checked={recopyable}
 				/>
 				{#if project?.parents && editor.current}
-					<DisclosureSection title="Limits" summary={limits} bind:open={limitsOpen}>
+					<DisclosureSection
+						title={m.tokens_limits_title()}
+						summary={limits}
+						bind:open={limitsOpen}
+					>
 						<LimitsEditor
 							embedded
 							level="token"
@@ -230,9 +237,9 @@
 				{:else if project && !project.parents}
 					<div class="grid gap-3">
 						<div>
-							<p class="font-medium">Limits</p>
+							<p class="font-medium">{m.tokens_limits_title()}</p>
 							<p class="mt-0.5 text-muted-foreground">
-								Limits come from {limitLevels(showTeams)}.
+								{m.tokens_limits_come_from({ levels: limitLevels(showTeams) })}
 							</p>
 						</div>
 						{#if advanced}<ProjectLimits projectId={project.id} teamId={project.teamId} />{/if}
@@ -245,9 +252,11 @@
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
 			{#if oncancel}
-				<Button variant="outline" class="border-edge" onclick={oncancel}>Cancel</Button>
+				<Button variant="outline" class="border-edge" onclick={oncancel}>
+					{m.tokens_cancel()}
+				</Button>
 			{/if}
-			<SubmitButton pending={form.pending}>Create token</SubmitButton>
+			<SubmitButton pending={form.pending}>{m.tokens_create_button()}</SubmitButton>
 		</div>
 	</form>
 {/if}

@@ -6,11 +6,13 @@
 	import { onMount } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import StatLine, { type Stat } from '#lib/components/data/stat-line.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { formatMetric, type UsageMetric } from '#lib/features/usage/metric.ts';
 	import {
 		hourSpan,
 		TIME_ZONE_COOKIE,
-		WEEKDAYS,
+		weekdayName,
 		weekGrid,
 		weekPeaks
 	} from '#lib/features/usage/rhythm.ts';
@@ -23,7 +25,6 @@
 		window: range
 	}: { rhythm: UsageRhythm; metric: UsageMetric; window: UsageWindow } = $props();
 
-	const NOUN = { cost: 'spend', requests: 'requests', tokens: 'tokens' } as const;
 	const WEEK_MS = 7 * 86_400_000;
 	const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 	const SCALE = [0, 0.25, 0.5, 0.75, 1];
@@ -33,9 +34,41 @@
 	const highest = $derived(Math.max(...grid.flat()));
 	const short = $derived(Date.parse(range.end) - Date.parse(range.start) < WEEK_MS);
 
+	const emptyText = $derived(
+		metric === 'cost'
+			? m.usage_empty_spend()
+			: metric === 'requests'
+				? m.usage_empty_requests()
+				: m.usage_empty_tokens()
+	);
+	const ofNoun = $derived(
+		metric === 'cost'
+			? m.usage_of_spend()
+			: metric === 'requests'
+				? m.usage_of_requests()
+				: m.usage_of_tokens()
+	);
+	const unitWord = $derived(
+		metric === 'cost' ? '' : metric === 'requests' ? m.usage_unit_requests() : m.usage_unit_tokens()
+	);
+	const caption = $derived(
+		metric === 'cost'
+			? m.usage_peak_caption_cost({ zone: rhythm.timeZone })
+			: metric === 'requests'
+				? m.usage_peak_caption_requests({ zone: rhythm.timeZone })
+				: m.usage_peak_caption_tokens({ zone: rhythm.timeZone })
+	);
+	/** The figure as the table and the tooltip print it, with its unit where spend has none. */
+	const valueText = (value: number) =>
+		metric === 'cost'
+			? formatMetric(value, metric)
+			: metric === 'requests'
+				? m.usage_value_requests({ value: formatMetric(value, metric) })
+				: m.usage_value_tokens({ value: formatMetric(value, metric) });
+
 	const minuteAt = $derived(
 		rhythm.peakMinute &&
-			new Intl.DateTimeFormat('en-US', {
+			new Intl.DateTimeFormat(getLocale(), {
 				month: 'short',
 				day: 'numeric',
 				hour: '2-digit',
@@ -49,19 +82,24 @@
 		const { weekday, hour } = peaks.slot;
 		return [
 			{
-				label: 'Busiest hour of the week',
-				value: `${WEEKDAYS[weekday]?.slice(0, 3)}, ${hourSpan(hour)}`,
-				note:
-					formatMetric(grid[weekday]?.[hour] ?? 0, metric) +
-					(metric === 'cost' ? '' : ` ${NOUN[metric]}`)
+				label: m.usage_busiest_hour(),
+				value: m.usage_weekday_hours({
+					day: weekdayName(weekday, 'short'),
+					hours: hourSpan(hour)
+				}),
+				note: valueText(grid[weekday]?.[hour] ?? 0)
 			},
-			{ label: 'Busiest weekday', value: WEEKDAYS[peaks.weekday] ?? '' },
-			{ label: 'Busiest time of day', value: hourSpan(peaks.hour) },
-			{ label: 'On weekends', value: formatPct(peaks.weekendShare, 0), note: `of ${NOUN[metric]}` },
+			{ label: m.usage_busiest_weekday(), value: weekdayName(peaks.weekday) },
+			{ label: m.usage_busiest_time_of_day(), value: hourSpan(peaks.hour) },
+			{
+				label: m.usage_on_weekends(),
+				value: formatPct(peaks.weekendShare, 0),
+				note: ofNoun
+			},
 			...(rhythm.peakMinute
 				? [
 						{
-							label: 'Most requests in a minute',
+							label: m.usage_most_requests_minute(),
 							value: formatCount(rhythm.peakMinute.requests),
 							note: minuteAt ?? undefined
 						}
@@ -89,23 +127,23 @@
 </script>
 
 {#if !peaks}
-	<p class="text-muted-foreground">No {NOUN[metric]} in this range.</p>
+	<p class="text-muted-foreground">{emptyText}</p>
 {:else}
 	<StatLine {stats} />
 	<div class="mt-8 mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 		<p aria-hidden="true">
-			{WEEKDAYS[shown.weekday]}, {hourSpan(shown.hour)}:
+			{m.usage_peak_when({ day: weekdayName(shown.weekday), hours: hourSpan(shown.hour) })}
 			<span class="font-medium tabular-nums">
 				{formatMetric(grid[shown.weekday]?.[shown.hour] ?? 0, metric)}
 			</span>
-			{metric === 'cost' ? '' : NOUN[metric]}
+			{unitWord}
 		</p>
 		<p class="flex items-center gap-1 text-xs text-muted-foreground" aria-hidden="true">
-			<span class="mr-1">Less</span>
+			<span class="mr-1">{m.usage_less()}</span>
 			{#each SCALE as share (share)}
 				<span class="size-3 rounded-[2px]" style:background-color={shade(share)}></span>
 			{/each}
-			<span class="ml-1">More</span>
+			<span class="ml-1">{m.usage_more()}</span>
 		</p>
 	</div>
 	<table
@@ -113,11 +151,11 @@
 		onpointerleave={(event) => event.pointerType === 'mouse' && (active = null)}
 	>
 		<caption class="sr-only">
-			{NOUN[metric]} by weekday and hour, {rhythm.timeZone}
+			{caption}
 		</caption>
 		<thead>
 			<tr class="text-xs text-muted-foreground">
-				<th class="w-9 sm:w-24"><span class="sr-only">Weekday</span></th>
+				<th class="w-9 sm:w-24"><span class="sr-only">{m.usage_weekday_header()}</span></th>
 				{#each HOURS as hour (hour)}
 					<th scope="col" class="h-5 overflow-visible p-0 text-left font-normal whitespace-nowrap">
 						<span class={hour % 6 === 0 ? '' : 'sr-only'}>
@@ -131,8 +169,8 @@
 			{#each grid as day, weekday (weekday)}
 				<tr>
 					<th scope="row" class="p-0 text-left text-xs font-normal text-muted-foreground">
-						<span class="max-sm:hidden">{WEEKDAYS[weekday]}</span>
-						<span class="sm:hidden" aria-hidden="true">{WEEKDAYS[weekday]?.slice(0, 3)}</span>
+						<span class="max-sm:hidden">{weekdayName(weekday)}</span>
+						<span class="sm:hidden" aria-hidden="true">{weekdayName(weekday, 'short')}</span>
 					</th>
 					{#each day as value, hour (hour)}
 						<td
@@ -151,8 +189,8 @@
 		</tbody>
 	</table>
 	<p class="mt-3 text-xs text-muted-foreground">
-		Times in {rhythm.timeZone}. {short
-			? 'This range is shorter than a week, so not every weekday had its turn.'
-			: 'Each square adds up all weeks of the range.'}
+		{short
+			? m.usage_peak_zone_short({ zone: rhythm.timeZone })
+			: m.usage_peak_zone({ zone: rhythm.timeZone })}
 	</p>
 {/if}

@@ -1,9 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { accountErrors } from '#lib/features/auth/account-form.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
 import { auth } from '#lib/server/auth.ts';
-import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import {
+	getEnabledProviders,
+	isEmailAuthEnabled,
+	ssoProviderName
+} from '#lib/server/auth-config.ts';
 import { logError } from '#lib/server/log.ts';
 import { isSetupComplete } from '#lib/server/setup.ts';
 
@@ -11,17 +16,17 @@ import { isSetupComplete } from '#lib/server/setup.ts';
 export const load: PageServerLoad = (event) => ({
 	ssoError: ssoErrorMessage(event.url.searchParams.get('error')),
 	providers: getEnabledProviders(),
-	ssoLabel: getOidcConfig()?.providerName ?? 'SSO'
+	ssoLabel: ssoProviderName()
 });
 
 export const actions: Actions = {
 	signUp: async (event) => {
 		// The hook is only the first line: this action hands out an account and a session.
 		if (await isSetupComplete()) {
-			return fail(403, { message: 'uprox is already set up. Sign in instead.' });
+			return fail(403, { message: m.auth_setup_already_done() });
 		}
 		if (!isEmailAuthEnabled()) {
-			return fail(403, { message: 'Signing in with a password is switched off.' });
+			return fail(403, { message: m.auth_password_sign_in_off() });
 		}
 		const data = await event.request.formData();
 		const name = data.get('name')?.toString().trim() ?? '';
@@ -37,7 +42,7 @@ export const actions: Actions = {
 			});
 		} catch (err) {
 			logError('[auth] the owner account could not be created', err);
-			return fail(500, { name, email, message: 'The account could not be created. Try again.' });
+			return fail(500, { name, email, message: m.auth_account_create_failed() });
 		}
 		redirect(303, '/app');
 	},
@@ -45,7 +50,7 @@ export const actions: Actions = {
 	// The first user to complete the flow becomes the owner, see
 	// databaseHooks.user.create in auth.ts.
 	oidc: async (event) => {
-		if (!getEnabledProviders().oidc) return fail(400, { message: 'SSO is not configured.' });
+		if (!getEnabledProviders().oidc) return fail(400, { message: m.auth_sso_not_configured() });
 		let url: string | undefined;
 		try {
 			({ url } = await auth.api.signInSocial({
@@ -55,7 +60,7 @@ export const actions: Actions = {
 		} catch {
 			// answered below, like a missing URL
 		}
-		if (!url) return fail(502, { message: 'The SSO provider could not be reached. Try again.' });
+		if (!url) return fail(502, { message: m.auth_sso_unreachable() });
 		redirect(303, url, { external: true });
 	}
 };

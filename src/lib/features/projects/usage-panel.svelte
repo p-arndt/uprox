@@ -2,7 +2,12 @@
 	import { resolve } from '$app/paths';
 	import type { BudgetStatus } from '#lib/features/budget/budget.ts';
 	import UsageWorkbench from '#lib/features/usage/components/usage-workbench.svelte';
-	import { NULL_VALUE, OTHERS_KEY, type UsageDimension } from '#lib/features/usage/group.ts';
+	import {
+		NULL_VALUE,
+		OTHERS_KEY,
+		valueLabel,
+		type UsageDimension
+	} from '#lib/features/usage/group.ts';
 	import type { DimensionUsageRow, Streamed, UsageAnalysis } from '#lib/features/usage/types.ts';
 	import { createUsageView } from '#lib/features/usage/view.svelte.ts';
 
@@ -28,13 +33,13 @@
 		<a
 			href={resolve('/app/tokens/[id]', { id: row.key })}
 			class="truncate font-medium underline-offset-4 hover:underline"
-			title={row.label}
+			title={valueLabel(dim, row.key, row.label)}
 		>
-			{row.label}
+			{valueLabel(dim, row.key, row.label)}
 		</a>
 	{:else}
-		<span class="truncate font-medium" title={row.label}>
-			{row.label}
+		<span class="truncate font-medium" title={valueLabel(dim, row.key, row.label)}>
+			{valueLabel(dim, row.key, row.label)}
 		</span>
 	{/if}
 {/snippet}

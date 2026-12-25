@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import Combobox from '#lib/components/form/combobox.svelte';
 	import FormField from '#lib/components/form/form-field.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
@@ -13,7 +14,7 @@
 </script>
 
 {#if places.length > 1}
-	<FormField label="Where" {hint} {error}>
+	<FormField label={m.people_where_label()} {hint} {error}>
 		{#snippet children(control)}
 			{#if places.length > 10}
 				<Combobox
@@ -21,7 +22,7 @@
 					name="scope"
 					bind:value
 					options={places}
-					searchLabel="Search projects and more"
+					searchLabel={m.people_search_places()}
 				/>
 			{:else}
 				<SelectField {...control} name="scope" bind:value options={places} />

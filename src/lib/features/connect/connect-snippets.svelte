@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -33,6 +35,10 @@
 		hasConnection?: boolean;
 	} = $props();
 
+	const [keepBefore = '', keepMiddle = '', keepAfter = ''] = m
+		.connect_keep_setting({ env: SLOT, file: SLOT })
+		.split(SLOT);
+
 	let format = $state<ApiFormat>('responses');
 	let model = $state(untrack(() => defaultModel ?? aliases[0]?.name ?? models[0] ?? ''));
 	// Claude Code has good defaults of its own, so a model there is a deliberate choice.
@@ -51,7 +57,7 @@
 	const choices = $derived.by(() => {
 		const names = new Set(aliases.map((a) => a.name));
 		const listed = [
-			...aliases.map((a) => ({ value: a.name, label: `${a.name} (alias)` })),
+			...aliases.map((a) => ({ value: a.name, label: m.connect_alias_option({ name: a.name }) })),
 			...models.filter((m) => !names.has(m)).map((m) => ({ value: m, label: m }))
 		];
 		const missing = model && !listed.some((o) => o.value === model);
@@ -83,7 +89,7 @@
 					bind:value={get, set}
 					options={choices}
 					{placeholder}
-					searchLabel="Search models"
+					searchLabel={m.connect_search_models()}
 					allowCustom
 					mono
 				/>
@@ -94,7 +100,7 @@
 
 <div class="grid min-w-0 gap-4">
 	{#if !hasConnection}
-		<Notice tone="attention" title="No provider is connected yet, so requests will fail.">
+		<Notice tone="attention" title={m.connect_no_provider()}>
 			{#snippet action()}
 				{#if canConnect}
 					<Button
@@ -103,7 +109,7 @@
 						class="border-edge"
 						href={`${resolve('/app/connections')}?new=1`}
 					>
-						Connect a provider
+						{m.nav_connect_provider()}
 					</Button>
 				{/if}
 			{/snippet}
@@ -111,7 +117,7 @@
 	{/if}
 
 	<Tabs.Root bind:value={() => format, (value) => (format = value as ApiFormat)} class="gap-3">
-		<Tabs.List class="h-auto! rounded-lg max-sm:w-full" aria-label="API format">
+		<Tabs.List class="h-auto! rounded-lg max-sm:w-full" aria-label={m.connect_format_label()}>
 			{#each FORMATS as f (f.id)}
 				<Tabs.Trigger
 					value={f.id}
@@ -123,25 +129,27 @@
 		</Tabs.List>
 		{#each FORMATS as f (f.id)}
 			<Tabs.Content value={f.id} class="grid min-w-0 gap-4">
-				<p class="text-muted-foreground">{f.description}</p>
+				<p class="text-muted-foreground">{f.description()}</p>
 				{#if isClaudeCode}
 					<div class="flex flex-wrap items-end gap-2">
 						<div class="min-w-0 flex-1 basis-56">
 							{@render modelField(
-								'Model (optional)',
-								'Claude Code decides',
+								m.connect_model_optional(),
+								m.connect_claude_code_decides(),
 								() => claudeCodeModel,
 								(value) => (claudeCodeModel = value)
 							)}
 						</div>
 						{#if claudeCodeModel}
-							<Button variant="ghost" onclick={() => (claudeCodeModel = '')}>Clear model</Button>
+							<Button variant="ghost" onclick={() => (claudeCodeModel = '')}>
+								{m.connect_clear_model()}
+							</Button>
 						{/if}
 					</div>
 				{:else}
 					{@render modelField(
-						'Model',
-						'Enter a model name',
+						m.connect_model(),
+						m.connect_model_placeholder(),
 						() => model,
 						(value) => (model = value)
 					)}
@@ -153,11 +161,12 @@
 				{#if isClaudeCode}
 					<div class="grid gap-1 text-muted-foreground">
 						<p>
-							To keep this setting, add both variables to the <code>env</code> block of
-							<code class="break-all">~/.claude/settings.json</code>.
+							{keepBefore}<code>env</code>{keepMiddle}<code class="break-all">
+								~/.claude/settings.json
+							</code>{keepAfter}
 						</p>
 						{#if claudeCodeModel && !isClaudeModel(claudeCodeModel, aliases)}
-							<p>Claude Code is made for Claude models. Others may work with limits.</p>
+							<p>{m.connect_claude_code_models()}</p>
 						{/if}
 					</div>
 				{/if}

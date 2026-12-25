@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import PersonMark from '#lib/components/brand/person-mark.svelte';
@@ -13,7 +14,7 @@
 	import { accessRows, candidates, invitationsFor, type AccessRow } from './access-rows';
 	import AddPersonDialog from './add-person-dialog.svelte';
 	import InvitationTable from './invitation-table.svelte';
-	import { capitalize, placeName } from './places';
+	import { placeText } from './places';
 	import RemoveRoleDialog from './remove-role-dialog.svelte';
 	import RoleSelect from './role-select.svelte';
 
@@ -48,13 +49,13 @@
 
 	const from = (row: AccessRow) =>
 		row.here
-			? `This ${placeName(scope, null, showTeams)}`
-			: capitalize(placeName(row.binding.scope, row.binding.scopeName, showTeams));
+			? placeText(scope, null, showTeams, 'thisTitle')
+			: placeText(row.binding.scope, row.binding.scopeName, showTeams, 'title');
 
 	const columns: Column<AccessRow>[] = [
-		{ key: 'name', label: 'Name', cell: person },
-		{ key: 'role', label: 'Role', cell: role, class: 'w-48 rows:w-auto' },
-		{ key: 'from', label: 'From', text: from }
+		{ key: 'name', label: m.people_col_name(), cell: person },
+		{ key: 'role', label: m.people_col_role(), cell: role, class: 'w-48 rows:w-auto' },
+		{ key: 'from', label: m.people_col_from(), text: from }
 	];
 </script>
 
@@ -66,7 +67,7 @@
 				href={resolve('/app/members/[id]', { id: member.userId })}
 				class="text-base font-medium break-words underline-offset-4 hover:underline"
 			>
-				{member.name}{member.userId === userId ? ' (you)' : ''}
+				{member.userId === userId ? m.people_name_you({ name: member.name }) : member.name}
 			</a>
 			<span class="block break-all text-muted-foreground">{member.email}</span>
 		</div>
@@ -87,16 +88,16 @@
 	<div>
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 			<p class="max-w-[68ch] text-muted-foreground">
-				{partial ? 'Roles from higher levels are not listed.' : ''}
+				{partial ? m.people_partial_roles() : ''}
 			</p>
 			{#if mayAdd}
 				<Button variant="outline" class="border-edge" onclick={() => (adding = true)}>
-					Add person
+					{m.people_add_person()}
 				</Button>
 			{/if}
 		</div>
 		<DataTable
-			caption="People with access"
+			caption={m.people_access_caption()}
 			{columns}
 			{rows}
 			rowKey={(row) => row.binding.id}
@@ -108,22 +109,28 @@
 					<RowMenu
 						name={row.member.name}
 						actions={[
-							{ label: 'Remove role…', destructive: true, onSelect: () => (removing = row) }
+							{
+								label: m.people_remove_role_menu(),
+								destructive: true,
+								onSelect: () => (removing = row)
+							}
 						]}
 					/>
 				{/if}
 			{/snippet}
 			{#snippet empty()}
 				<EmptyState
-					title="Nobody has a role here"
-					description="People with a role on this {placeName(scope, null, showTeams)} appear here."
+					title={m.people_access_empty_title()}
+					description={m.people_access_empty_description({
+						place: placeText(scope, null, showTeams, 'this')
+					})}
 				/>
 			{/snippet}
 		</DataTable>
 	</div>
 
 	{#if open.length}
-		<Section title="Open invitations">
+		<Section title={m.people_open_invitations()}>
 			<InvitationTable invitations={open} showWhere={false} {showTeams} />
 		</Section>
 	{/if}

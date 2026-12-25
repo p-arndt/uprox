@@ -5,6 +5,7 @@
 	import Definition from '#lib/components/data/definition.svelte';
 	import type { TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
 	import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { formatPct, formatTokens, formatUsdFixed } from '#lib/format.ts';
 
 	let { breakdown }: { breakdown: TokenMeterBreakdown } = $props();
@@ -14,10 +15,10 @@
 	const saved = $derived(cacheSavings(breakdown));
 
 	const columns = $derived<Column<Row>[]>([
-		{ key: 'type', label: 'Type', cell: type },
-		{ key: 'tokens', label: 'Tokens', text: (r) => formatTokens(r.tokens), numeric: true },
-		{ key: 'share', label: 'Share', text: (r) => formatPct(r.share), numeric: true },
-		{ key: 'cost', label: 'Cost', text: (r) => formatUsdFixed(r.costUsd), numeric: true }
+		{ key: 'type', label: m.usage_type(), cell: type },
+		{ key: 'tokens', label: m.usage_tokens(), text: (r) => formatTokens(r.tokens), numeric: true },
+		{ key: 'share', label: m.usage_share(), text: (r) => formatPct(r.share), numeric: true },
+		{ key: 'cost', label: m.usage_cost(), text: (r) => formatUsdFixed(r.costUsd), numeric: true }
 	]);
 </script>
 
@@ -36,7 +37,7 @@
 {/snippet}
 
 {#if breakdown.totalTokens === 0}
-	<p class="text-muted-foreground">No tokens in this range.</p>
+	<p class="text-muted-foreground">{m.usage_empty_tokens()}</p>
 {:else}
 	<div class="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
 		<div class="min-w-0">
@@ -46,7 +47,7 @@
 				{/each}
 			</div>
 			<DataTable
-				caption="Tokens by type"
+				caption={m.usage_tokens_by_type()}
 				{columns}
 				{rows}
 				rowKey={(r) => r.key}
@@ -55,16 +56,16 @@
 			/>
 		</div>
 		<section aria-labelledby="cache-savings">
-			<h3 id="cache-savings" class="mb-3 font-medium">Saved by caching</h3>
+			<h3 id="cache-savings" class="mb-3 font-medium">{m.usage_saved_by_caching()}</h3>
 			<DefinitionList>
-				<Definition term="Without caching">{formatUsdFixed(saved.listCost)}</Definition>
-				<Definition term="Provider cache" note="Estimated from the prices of cached input">
+				<Definition term={m.usage_without_caching()}>{formatUsdFixed(saved.listCost)}</Definition>
+				<Definition term={m.usage_provider_cache()} note={m.usage_estimated_cached()}>
 					{formatUsdFixed(breakdown.providerCacheSavedUsd)}
 				</Definition>
-				<Definition term="uprox cache" note="Repeated answers that never reached a provider">
+				<Definition term={m.usage_uprox_cache()} note={m.usage_uprox_cache_note()}>
 					{formatUsdFixed(breakdown.savedUsd)}
 				</Definition>
-				<Definition term="Paid">{formatUsdFixed(breakdown.costUsd)}</Definition>
+				<Definition term={m.usage_paid()}>{formatUsdFixed(breakdown.costUsd)}</Definition>
 			</DefinitionList>
 		</section>
 	</div>

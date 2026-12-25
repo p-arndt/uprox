@@ -2,18 +2,19 @@
  * The limits editor's form state: how stored limits become text fields and back,
  * and what can be said about them before the server has seen them.
  */
+import { m } from '#lib/paraglide/messages.js';
 import { modelPatternsError } from '#lib/model-patterns.ts';
 import type { Limits } from '#lib/server/limits.ts';
 
 export type LimitKey = keyof Limits;
 
-export const LIMIT_FIELDS: readonly { key: LimitKey; label: string }[] = [
-	{ key: 'dailyBudgetUsd', label: 'Daily budget' },
-	{ key: 'monthlyBudgetUsd', label: 'Monthly budget' },
-	{ key: 'requestsPerMinute', label: 'Requests per minute' },
-	{ key: 'allowedModels', label: 'Allowed models' },
-	{ key: 'allowedConnections', label: 'Allowed connections' },
-	{ key: 'cacheTtlSeconds', label: 'Response cache' }
+export const LIMIT_FIELDS: readonly { key: LimitKey; label: () => string }[] = [
+	{ key: 'dailyBudgetUsd', label: m.limits_field_daily_budget },
+	{ key: 'monthlyBudgetUsd', label: m.limits_field_monthly_budget },
+	{ key: 'requestsPerMinute', label: m.limits_field_requests_per_minute },
+	{ key: 'allowedModels', label: m.limits_field_allowed_models },
+	{ key: 'allowedConnections', label: m.limits_field_allowed_connections },
+	{ key: 'cacheTtlSeconds', label: m.limits_field_cache }
 ];
 
 /** A level that sets nothing, for forms that create one. */
@@ -103,15 +104,15 @@ const isDecimal = (text: string) => /^\d+(\.\d+)?$/.test(text);
 function budgetError(raw: string): string | null {
 	const text = raw.trim();
 	if (!text) return null;
-	if (!isDecimal(text)) return 'Enter an amount with digits and a dot, such as 12.50.';
-	if (Number(text) < 0.01) return 'Enter at least $0.01, or leave it empty for no limit here.';
-	return Number(text) > 100_000_000 ? 'Enter at most $100,000,000.' : null;
+	if (!isDecimal(text)) return m.limits_err_budget_format();
+	if (Number(text) < 0.01) return m.limits_err_budget_min();
+	return Number(text) > 100_000_000 ? m.limits_err_budget_max() : null;
 }
 
 function integerError(raw: string, empty: string): string | null {
 	const text = raw.trim();
 	if (!/^\d+$/.test(text) || Number(text) < 1) return empty;
-	return Number(text) > 2_147_483_647 ? 'This number is too large.' : null;
+	return Number(text) > 2_147_483_647 ? m.limits_err_number_large() : null;
 }
 
 /** The rules of #lib/server/limits, worded for someone who is still typing. */
@@ -120,16 +121,13 @@ export function draftErrors(draft: LimitsDraft): Partial<Record<LimitKey, string
 		dailyBudgetUsd: budgetError(draft.dailyBudgetUsd),
 		monthlyBudgetUsd: budgetError(draft.monthlyBudgetUsd),
 		requestsPerMinute: draft.requestsPerMinute.trim()
-			? integerError(
-					draft.requestsPerMinute,
-					'Enter a whole number of at least 1, or leave it empty for no limit here.'
-				)
+			? integerError(draft.requestsPerMinute, m.limits_err_requests_per_minute())
 			: null,
 		allowedModels: draft.modelAccess === 'all' ? null : modelPatternsError(draft.allowedModels),
 		allowedConnections: null,
 		cacheTtlSeconds:
 			draft.cacheMode === 'on'
-				? integerError(draft.cacheTtlSeconds, 'Enter a whole number of seconds, at least 1.')
+				? integerError(draft.cacheTtlSeconds, m.limits_err_cache_seconds())
 				: null
 	};
 	return Object.fromEntries(Object.entries(found).filter(([, message]) => message !== null));
@@ -164,19 +162,27 @@ export function addModels(list: readonly string[], raw: string): string[] {
 
 /** The closed line of a "Limits" section: what is set, in a few words. */
 export function draftSummary(draft: LimitsDraft): string {
-	const count = (n: number, one: string, many: string) =>
-		n === 0 ? `no ${many}` : n === 1 ? `1 ${one}` : `${n} ${many}`;
 	const parts: string[] = [];
-	if (draft.dailyBudgetUsd.trim()) parts.push(`$${draft.dailyBudgetUsd.trim()} a day`);
-	if (draft.monthlyBudgetUsd.trim()) parts.push(`$${draft.monthlyBudgetUsd.trim()} a month`);
-	if (draft.requestsPerMinute.trim()) parts.push(`${draft.requestsPerMinute.trim()} per minute`);
+	if (draft.dailyBudgetUsd.trim()) {
+		parts.push(m.limits_summary_daily({ amount: draft.dailyBudgetUsd.trim() }));
+	}
+	if (draft.monthlyBudgetUsd.trim()) {
+		parts.push(m.limits_summary_monthly({ amount: draft.monthlyBudgetUsd.trim() }));
+	}
+	if (draft.requestsPerMinute.trim()) {
+		parts.push(m.limits_per_minute({ amount: draft.requestsPerMinute.trim() }));
+	}
 	if (draft.modelAccess === 'selected') {
-		parts.push(count(draft.allowedModels.length, 'model', 'models'));
+		const n = draft.allowedModels.length;
+		parts.push(n === 0 ? m.limits_summary_no_models() : m.limits_summary_models({ count: n }));
 	}
 	if (draft.connectionAccess === 'selected') {
-		parts.push(count(draft.allowedConnections.length, 'connection', 'connections'));
+		const n = draft.allowedConnections.length;
+		parts.push(
+			n === 0 ? m.limits_summary_no_connections() : m.limits_summary_connections({ count: n })
+		);
 	}
-	if (draft.cacheMode === 'off') parts.push('cache off');
-	if (draft.cacheMode === 'on') parts.push('cache on');
-	return parts.join(', ') || 'No limits of its own';
+	if (draft.cacheMode === 'off') parts.push(m.limits_summary_cache_off());
+	if (draft.cacheMode === 'on') parts.push(m.limits_summary_cache_on());
+	return parts.join(', ') || m.limits_summary_none();
 }

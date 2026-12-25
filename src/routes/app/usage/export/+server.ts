@@ -3,6 +3,7 @@ import {
 	dimensionLabel,
 	normalizeGroupBy,
 	parseFilters,
+	valueHint,
 	valueLabel
 } from '#lib/features/usage/group.ts';
 import { normalizeBucket, resolveUsageRange } from '#lib/features/usage/range.ts';
@@ -15,6 +16,9 @@ import type { RequestHandler } from './$types';
 
 /** Without a byte order mark Excel reads the file in the local code page. */
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
+
+/** The file is English whatever language the person who downloads it reads. */
+const EN = { locale: 'en' } as const;
 
 /**
  * What the usage page shows, as a file. It takes the query string of the page, so a view and
@@ -33,7 +37,7 @@ export const GET: RequestHandler = async (event) => {
 	});
 	const groupBy = normalizeGroupBy(params.get('group'));
 	const filters = parseFilters(params.getAll('f'));
-	const name = dimensionLabel(groupBy);
+	const name = dimensionLabel(groupBy, EN);
 	const usd = (value: number) => Number(value.toFixed(6));
 	const lines: (string | number)[][] = [];
 
@@ -44,7 +48,7 @@ export const GET: RequestHandler = async (event) => {
 		});
 		lines.push(['Time (UTC)', name, 'Spend (USD)', 'Requests', 'Refused', 'Tokens']);
 		for (const series of grouped.series) {
-			const label = valueLabel(groupBy, series.key, series.label);
+			const label = valueLabel(groupBy, series.key, series.label, EN);
 			grouped.buckets.forEach((bucket, i) => {
 				const p = series.points[i];
 				if (p) lines.push([bucket, label, usd(p.costUsd), p.requests, p.denied, p.tokens]);
@@ -63,8 +67,8 @@ export const GET: RequestHandler = async (event) => {
 		]);
 		for (const r of await orgUsageByDimension(visibility, range, groupBy, { filters })) {
 			lines.push([
-				valueLabel(groupBy, r.key, r.label),
-				r.hint ?? '',
+				valueLabel(groupBy, r.key, r.label, EN),
+				valueHint(groupBy, r.key, r.hint, EN) ?? '',
 				usd(r.costUsd),
 				r.requests,
 				r.denied,

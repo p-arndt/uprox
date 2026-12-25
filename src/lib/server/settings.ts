@@ -1,5 +1,6 @@
 /** The organization's limits and switches, stored in a single row. */
 import { eq } from 'drizzle-orm';
+import { m } from '#lib/paraglide/messages.js';
 import { ORGANIZATION } from '#lib/permissions.ts';
 import type { Actor } from '#lib/server/access.ts';
 import { writeAudit } from '#lib/server/audit.ts';
@@ -67,11 +68,7 @@ function checkSwitches(patch: Partial<SettingsSwitches>): Partial<SettingsSwitch
 	const out = { ...patch };
 	const pct = patch.budgetAlertThresholdPct;
 	if (pct !== undefined && !(Number.isInteger(pct) && pct >= 1 && pct <= 100)) {
-		throw new InputError(
-			'The threshold must be a whole number from 1 to 100',
-			400,
-			'budgetAlertThresholdPct'
-		);
+		throw new InputError(m.settings_threshold_out_of_range(), 400, 'budgetAlertThresholdPct');
 	}
 	const days = patch.requestLogRetentionDays;
 	if (
@@ -79,12 +76,12 @@ function checkSwitches(patch: Partial<SettingsSwitches>): Partial<SettingsSwitch
 		days !== null &&
 		!(Number.isInteger(days) && days >= 1 && days <= 3650)
 	) {
-		throw new InputError('Enter a whole number from 1 to 3650', 400, 'requestLogRetentionDays');
+		throw new InputError(m.settings_retention_out_of_range(), 400, 'requestLogRetentionDays');
 	}
 	if (patch.budgetAlertEmail !== undefined) {
 		out.budgetAlertEmail = patch.budgetAlertEmail?.trim() || null;
 		if (out.budgetAlertEmail && !EMAIL.test(out.budgetAlertEmail)) {
-			throw new InputError('Enter a valid email address', 400, 'budgetAlertEmail');
+			throw new InputError(m.settings_email_invalid(), 400, 'budgetAlertEmail');
 		}
 	}
 	return out;

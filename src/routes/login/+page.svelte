@@ -11,6 +11,7 @@
 	import SsoSignIn from '#lib/features/auth/components/sso-sign-in.svelte';
 	import { accountErrors } from '#lib/features/auth/account-form.ts';
 	import { FormState } from '#lib/features/shell/form-state.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data, form } = $props();
 
@@ -21,13 +22,13 @@
 
 	const validate = () => ({
 		...accountErrors({ email }),
-		password: password ? undefined : 'Enter your password'
+		password: password ? undefined : m.auth_password_required()
 	});
 </script>
 
-<svelte:head><title>Sign in · uprox</title></svelte:head>
+<svelte:head><title>{m.auth_sign_in_document_title()}</title></svelte:head>
 
-<AuthShell title="Sign in to uprox">
+<AuthShell title={m.auth_sign_in_title()}>
 	{#if !submission.message}<FormError message={data.ssoError} />{/if}
 
 	{#if data.providers.oidc}
@@ -49,7 +50,7 @@
 			use:enhance={submission.submit({ validate })}
 		>
 			<input type="hidden" name="redirectTo" value={data.redirectTo} />
-			<FormField label="Email" error={submission.errors.email}>
+			<FormField label={m.auth_email_label()} error={submission.errors.email}>
 				{#snippet children(control)}
 					<Input
 						{...control}
@@ -67,7 +68,9 @@
 				error={submission.errors.password}
 			/>
 			<FormError message={submission.message} />
-			<div class="grid"><SubmitButton pending={submission.pending}>Sign in</SubmitButton></div>
+			<div class="grid">
+				<SubmitButton pending={submission.pending}>{m.auth_sign_in()}</SubmitButton>
+			</div>
 		</form>
 		{#if data.mailReset}
 			<p>
@@ -75,13 +78,13 @@
 					href={resolve('/forgot')}
 					class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline"
 				>
-					Forgot your password?
+					{m.auth_forgot_link()}
 				</a>
 			</p>
 		{:else}
-			<p class="text-muted-foreground">Forgot your password? Ask an owner or admin for a link.</p>
+			<p class="text-muted-foreground">{m.auth_forgot_ask_admin()}</p>
 		{/if}
 	{:else if !data.providers.oidc}
-		<p>No sign-in method is enabled. Set up email sign-in or SSO in the environment.</p>
+		<p>{m.auth_no_method()}</p>
 	{/if}
 </AuthShell>

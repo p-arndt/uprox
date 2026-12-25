@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { m } from '#lib/paraglide/messages.js';
 import { lastOwnerId } from '#lib/features/members/member-list.ts';
 import { placeOptions } from '#lib/features/members/place-options.server.ts';
 import { requireAccess, requireActor } from '#lib/server/access.ts';
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async (event) => {
 		listTokens(access)
 	]);
 	const member = members.find((m) => m.userId === id);
-	if (!member) error(404, 'Member not found');
+	if (!member) error(404, m.people_error_member_not_found());
 	return {
 		member,
 		roles,

@@ -1,4 +1,5 @@
 /** The ranked bars of the "Composition" view. */
+import { OTHERS_KEY } from '#lib/features/usage/group.ts';
 import type { DimensionUsageRow } from './types';
 
 export interface CompositionBar {
@@ -32,7 +33,7 @@ export function compositionBars(
 	const rest = sum - bars.reduce((acc, b) => acc + b.costUsd, 0);
 	// float sums leave dust that is not a bar
 	if (rest / sum > 0.0005) {
-		bars.push({ key: COMPOSITION_REST_KEY, label: 'Others', costUsd: rest, share: rest / sum });
+		bars.push({ key: COMPOSITION_REST_KEY, label: OTHERS_KEY, costUsd: rest, share: rest / sum });
 	}
 	return bars;
 }

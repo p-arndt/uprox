@@ -2,11 +2,13 @@
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import {
 		FILTERABLE_DIMENSIONS,
+		dimensionLabel,
 		isDerivedDimension,
 		USAGE_DIMENSIONS,
 		type UsageDimension,
 		type UsageFilterOptions
 	} from '#lib/features/usage/group.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { UsageAnalysis } from '#lib/features/usage/types.ts';
 	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 	import UsageFilterPicker from './usage-filter-picker.svelte';
@@ -49,9 +51,9 @@
 	onApplyCustom={view.applyCustom}
 />
 <SelectField
-	prefix="Group by"
+	prefix={m.usage_group_by()}
 	value={analysis.groupBy}
-	options={dims.map((d) => ({ value: d.key, label: d.label }))}
+	options={dims.map((d) => ({ value: d.key, label: dimensionLabel(d.key) }))}
 	onValueChange={(value) => view.setGroupBy(value as UsageDimension)}
 	class="w-48 bg-transparent hover:bg-muted max-sm:w-full pointer-coarse:min-h-11"
 />

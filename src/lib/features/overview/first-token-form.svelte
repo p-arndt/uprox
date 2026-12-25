@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import FormError from '#lib/components/form/form-error.svelte';
@@ -26,10 +27,10 @@
 	let projectId = $state('');
 	const asksProject = $derived(projects.length > 1);
 
-	const nameProblem = () => (name.trim() ? undefined : 'Enter a name');
+	const nameProblem = () => (name.trim() ? undefined : m.overview_name_required());
 	const validate = () => ({
 		name: nameProblem(),
-		projectId: asksProject && !projectId ? 'Choose a project' : undefined
+		projectId: asksProject && !projectId ? m.overview_project_required() : undefined
 	});
 </script>
 
@@ -44,13 +45,13 @@
 		onSuccess: (data) => oncreated(data.token as TokenSecret)
 	})}
 >
-	<FormField label="Name" error={submission.errors.name}>
+	<FormField label={m.overview_field_name()} error={submission.errors.name}>
 		{#snippet children(control)}
 			<Input
 				{...control}
 				name="name"
 				bind:value={name}
-				placeholder="e.g. support-bot"
+				placeholder={m.overview_token_name_placeholder()}
 				maxlength={100}
 				autocomplete="off"
 				data-1p-ignore
@@ -72,5 +73,5 @@
 		<input type="hidden" name="projectId" value={projects[0]?.id} />
 	{/if}
 	<FormError message={submission.message} />
-	<div><SubmitButton pending={submission.pending}>Create token</SubmitButton></div>
+	<div><SubmitButton pending={submission.pending}>{m.overview_create_token()}</SubmitButton></div>
 </form>

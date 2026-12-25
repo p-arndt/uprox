@@ -2,23 +2,24 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { UsageView } from '#lib/features/usage/view.svelte.ts';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	// The file holds what is on screen: same range, grouping and filters.
 	let { view, exportPath }: { view: UsageView; exportPath: ResolvedPathname } = $props();
 
-	const SHAPES = [
-		{ shape: 'breakdown', label: 'Totals per row' },
-		{ shape: 'timeseries', label: 'Values over time' }
-	] as const;
+	const SHAPES = $derived([
+		{ shape: 'breakdown', label: m.usage_export_breakdown() },
+		{ shape: 'timeseries', label: m.usage_export_timeseries() }
+	] as const);
 </script>
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} variant="outline" class="border-edge pointer-coarse:min-h-11">
-				Export CSV
+				{m.usage_export_csv()}
 				<ChevronDown class="text-muted-foreground" />
 			</Button>
 		{/snippet}

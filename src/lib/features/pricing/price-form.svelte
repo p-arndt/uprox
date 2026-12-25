@@ -23,6 +23,8 @@
 		type PriceFormField
 	} from './price-form';
 	import { formatRate, longThreshold, priceEntryFor } from './pricing';
+	import { aroundSlot, SLOT } from '#lib/i18n.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		model,
@@ -54,6 +56,9 @@
 
 	const current = $derived(values.model.trim() ? priceEntryFor(prices, values.model.trim()) : null);
 	const inherited = $derived(current && current.model !== values.model.trim().toLowerCase());
+	const [inheritsBefore, inheritsAfter] = $derived(
+		aroundSlot(m.models_price_inherits({ link: SLOT }))
+	);
 
 	function chooseModel(next: string) {
 		values.model = next;
@@ -112,20 +117,21 @@
 	{#if fixed}
 		{#if inherited && current}
 			<p>
-				This model uses the price of <span class="font-mono break-all">{current.model}</span>.
-				Saving gives it its own.
+				{inheritsBefore}<span class="font-mono break-all">{current.model}</span>{inheritsAfter}
 			</p>
 		{/if}
 	{:else}
-		<FormField label="Model" error={errors.model} hint={modelHint}>
+		<FormField label={m.models_col_model()} error={errors.model} hint={modelHint}>
 			{#snippet children(control)}
 				<Combobox
 					{...control}
-					aria-label="Model{values.model ? `, ${values.model}` : ''}"
+					aria-label={values.model
+						? m.models_model_named({ model: values.model })
+						: m.models_col_model()}
 					bind:value={() => values.model, chooseModel}
 					options={models.map((value) => ({ value, label: value }))}
-					placeholder="Choose or type a model"
-					searchLabel="Search or type a model"
+					placeholder={m.models_choose_model()}
+					searchLabel={m.models_search_model()}
 					allowCustom
 					mono
 				/>
@@ -133,18 +139,22 @@
 		</FormField>
 	{/if}
 	<div class="grid grid-cols-2 items-start gap-3">
-		{@render number('inputPerMtok', 'Input')}
-		{@render number('outputPerMtok', 'Output')}
+		{@render number('inputPerMtok', m.models_input())}
+		{@render number('outputPerMtok', m.models_output())}
 	</div>
-	<p class="-mt-3 text-muted-foreground">USD per 1M tokens.</p>
-	<DisclosureSection title="Advanced" summary={advancedSummary(values)} bind:open={advanced}>
-		<FormField label="Provider" hint="Only used to filter the model list.">
+	<p class="-mt-3 text-muted-foreground">{m.models_usd_per_mtok_note()}</p>
+	<DisclosureSection
+		title={m.connections_advanced()}
+		summary={advancedSummary(values)}
+		bind:open={advanced}
+	>
+		<FormField label={m.models_provider()} hint={m.models_provider_hint()}>
 			{#snippet children(control)}
 				<SelectField
 					{...control}
 					bind:value={values.provider}
 					options={[
-						{ value: '', label: 'Not set' },
+						{ value: '', label: m.models_not_set() },
 						...providers.map((p) => ({ value: p.id, label: p.label }))
 					]}
 				/>
@@ -152,52 +162,62 @@
 		</FormField>
 		<div>
 			<div class="grid items-start gap-3 sm:grid-cols-2">
-				{@render number('cacheReadPerMtok', 'Cache read', true)}
-				{@render number('cacheWritePerMtok', 'Cache write', true)}
+				{@render number('cacheReadPerMtok', m.models_cache_read(), true)}
+				{@render number('cacheWritePerMtok', m.models_cache_write(), true)}
 			</div>
 			<p class="mt-1.5 text-muted-foreground">
-				Blank uses 0.1× input for reads and 1.25× for writes.
+				{m.models_cache_blank()}
 			</p>
 		</div>
 		<fieldset class="grid gap-3 border-t pt-4">
-			<legend class="sr-only">Long context</legend>
+			<legend class="sr-only">{m.models_long_context()}</legend>
 			<div aria-hidden="true">
-				<p class="font-medium">Long context</p>
+				<p class="font-medium">{m.models_long_context()}</p>
 				<p class="text-muted-foreground">
-					Applies to the whole request once its input reaches the threshold.
+					{m.models_long_explainer()}
 				</p>
 			</div>
-			{@render number('longMinPromptTokens', 'Threshold in tokens', true, 'Blank uses 272,000.')}
+			{@render number(
+				'longMinPromptTokens',
+				m.models_threshold_label(),
+				true,
+				m.models_threshold_hint()
+			)}
 			<div class="grid items-start gap-3 sm:grid-cols-2">
-				{@render number('longInputPerMtok', 'Long input', true)}
-				{@render number('longOutputPerMtok', 'Long output', true)}
-				{@render number('longCacheReadPerMtok', 'Long cache read', true)}
-				{@render number('longCacheWritePerMtok', 'Long cache write', true)}
+				{@render number('longInputPerMtok', m.models_long_input(), true)}
+				{@render number('longOutputPerMtok', m.models_long_output(), true)}
+				{@render number('longCacheReadPerMtok', m.models_long_cache_read(), true)}
+				{@render number('longCacheWritePerMtok', m.models_long_cache_write(), true)}
 			</div>
 		</fieldset>
 		{@render number(
 			'maxOutputTokens',
-			'Largest answer in tokens',
+			m.models_largest_answer_tokens(),
 			true,
-			'Sent to Anthropic when a client sets no limit.'
+			m.models_largest_answer_hint()
 		)}
 	</DisclosureSection>
 	{#if !fixed && current && !inherited}
 		<p class="text-muted-foreground">
-			Replaces the current price: {formatRate(current.inputPerMtok)} in, {formatRate(
-				current.outputPerMtok
-			)} out{current.longInputPerMtok === null
-				? ''
-				: `, long context from ${longThreshold(current).toLocaleString('en-US')} tokens`}.
+			{current.longInputPerMtok === null
+				? m.models_replaces_price({
+						input: formatRate(current.inputPerMtok),
+						output: formatRate(current.outputPerMtok)
+					})
+				: m.models_replaces_price_long({
+						input: formatRate(current.inputPerMtok),
+						output: formatRate(current.outputPerMtok),
+						threshold: longThreshold(current).toLocaleString('en-US')
+					})}
 		</p>
 	{/if}
 	<FormError message={formError} />
 	<div class="flex flex-wrap justify-end gap-2">
-		<Button variant="outline" onclick={oncancel}>Cancel</Button>
-		<SubmitButton {pending}>Save price</SubmitButton>
+		<Button variant="outline" onclick={oncancel}>{m.connections_cancel()}</Button>
+		<SubmitButton {pending}>{m.models_save_price()}</SubmitButton>
 	</div>
 </form>
 
 {#snippet modelHint()}
-	Also matches longer names that start with it. The longest match wins.
+	{m.models_model_hint()}
 {/snippet}
