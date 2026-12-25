@@ -18,8 +18,10 @@ export const BUCKET_STEP: Record<SeriesBucket, string> = {
 /** One row `g.bucket` per bucket of the window, so quiet periods stay on the axis. */
 export function bucketSeries(range: ResolvedRange, unit: SeriesBucket): SQL {
 	const start = range.start.toISOString();
-	// open-ended rolling windows run up to "now"
-	const upper = (range.end ?? new Date()).toISOString();
+	// Open-ended rolling windows run up to "now". The end is exclusive: a bucket that starts there
+	// is not part of the window.
+	const end = range.end ? Math.max(range.start.getTime(), range.end.getTime() - 1) : Date.now();
+	const upper = new Date(end).toISOString();
 	return sql`generate_series(
 		date_trunc(${unit}, ${start}::timestamptz at time zone 'UTC'),
 		date_trunc(${unit}, ${upper}::timestamptz at time zone 'UTC'),
