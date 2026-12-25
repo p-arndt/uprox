@@ -37,6 +37,8 @@
 >
 	<span class={pending ? 'opacity-0' : ''}>{@render children()}</span>
 	{#if pending}
-		<span class="absolute inset-0 grid place-items-center"><Spinner aria-label="Working" /></span>
+		<span class="absolute inset-0 grid place-items-center">
+			<Spinner aria-label="Working" class="stroke-current" />
+		</span>
 	{/if}
 </Button>

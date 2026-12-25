@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { setMode, userPrefersMode } from 'mode-watcher';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 
@@ -27,6 +29,9 @@
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content side="top" align="start" class="min-w-52">
 		<p class="truncate px-3 py-2 text-muted-foreground">{user.email}</p>
+		<DropdownMenu.Group>
+			<DropdownMenu.Item onSelect={() => goto(resolve('/app/account'))}>Account</DropdownMenu.Item>
+		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
 		<DropdownMenu.RadioGroup
 			aria-label="Theme"

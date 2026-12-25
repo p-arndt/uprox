@@ -148,7 +148,7 @@ Both services connect to the same Postgres.
 ```
 
 - **Repository:** the Go module lives in `gateway/`. The SvelteKit app stays at the root. Two images, one version.
-- **Ownership:** the console writes configuration. The gateway writes `request_log`, `spend_counter`, `rate_limit_window`, `response_cache`, `provider_file` and `token.last_used_at`. The only exception is the console's price backfill, which adds costs to unpriced rows.
+- **Ownership:** the console writes configuration. The gateway writes `request_log`, `spend_counter`, `rate_limit_window`, `response_cache`, `provider_file` and `token.last_used_at`. The console touches `request_log` in two cases: its price backfill adds costs to unpriced rows, and its retention sweep deletes old ones (4.4).
 - **Limits exist once, in Go.** The console asks `GET /internal/tokens/{id}/effective` to show the limits and where each comes from. `POST /internal/connections/{id}/test` tests a provider key.
 - **`/internal`** listens on its own port, needs a shared secret and is never routed by Traefik.
 - **Secrets:** provider keys stay AES-256-GCM encrypted in the current `iv.authTag.ciphertext` format. Both services share `ENCRYPTION_KEY`.
@@ -246,6 +246,10 @@ v1 cannot migrate a 0.x database. With `IMPORT_POSTGRES_DB` set, the first conso
 
 The configuration is never imported into an installation that is in use. The request log follows once, also later: an installation that 1.0.0-rc.1 imported without it catches up on the next start with the variable set. After that the variable has no effect.
 
+### 4.4 Request log retention
+
+The request log is kept forever unless `settings.write` sets a number of days (1 to 3650). The console then deletes older rows once an hour, in small batches. Usage figures come from the same rows, so they disappear as well. Budgets do not, because they count in `spend_counter`. A request without a price stays until its month is over, so that a price added later still reaches the budget. There is no default period: an update never deletes data by itself.
+
 ## 5. Permissions
 
 A user holds roles through bindings. A binding applies to its scope and everything below it. Rights only add up; there are no deny rules.
@@ -270,6 +274,14 @@ A user holds roles through bindings. A binding applies to its scope and everythi
 - One function, `can(user, permission, scope)`, decides everywhere in the console.
 - Nobody can grant a permission they do not hold themselves, and the last owner cannot be removed.
 - Custom roles only need a form later, because roles are already data.
+
+### 5.1 Passwords
+
+- **Change:** everyone changes their own password under Account, with the current one. Their other sessions end.
+- **Link from an admin:** whoever holds `members.write` on the organization and every permission the member holds can create a password link. So an admin cannot take over an owner. If the creator loses these rights, or the member gains more, the link stops working.
+- **Link by email:** with SMTP configured, the login page sends a link on request. The answer does not reveal whether the account exists.
+- **A link** works once, for one hour, and ends all sessions of the account. Only its hash is stored.
+- **SSO:** an account without a password does not get one this way.
 
 ## 6. Phases
 

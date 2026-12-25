@@ -126,6 +126,14 @@ export async function countSignIn(attempt: {
 	return limits.map(([key]) => key);
 }
 
+const RESET_MAX_PER_ADDRESS = 5;
+
+/** The form is public and sends mail, so one address may not submit it at will. */
+export async function countPasswordReset(ip: string | null): Promise<boolean> {
+	await prune();
+	return consume(`${PREFIX}reset:${addressBlock(ip)}`, RESET_MAX_PER_ADDRESS);
+}
+
 /** Only failed attempts should count: colleagues often share an address. */
 export async function refundSignIn(keys: string[]): Promise<void> {
 	await db

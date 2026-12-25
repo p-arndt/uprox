@@ -140,4 +140,16 @@ columns, with fixed decimals (`<Money digits={2} />`).
   other: columns between hairlines, no boxes.
 - Add gradients, blur, glow, emoji, sparkle icons, icons in tinted squares (marks are not icons), badges for plain facts,
   middle dots between facts, or a subtitle that repeats the title.
+- Move anything that nobody touched. The entry pages are the exception, see below.
 - Edit `src/lib/components/ui/`. Pass classes, or change a token.
+
+## Entry pages
+
+Sign-in, setup, invitation and the password pages share `AuthShell`. Its sheet stands where the gateway
+stands: routes come in from project marks and leave to the logos of the makers (`GatewayRoutes`), and
+now and then a request travels along them in the colour of its mark. While a form is being sent, all
+routes carry one. The marks have no names and no figures, because nobody is signed in yet.
+
+- One entrance on load, then only the requests move. "Pause animation" stops them, and with reduced
+  motion there are none.
+- Below `lg` the sheet fills the page and the routes are left out. A page that reports a failure passes `still`.

@@ -15,6 +15,13 @@
       "when": 1798063957592,
       "tag": "0001_provider_file",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798155609332,
+      "tag": "0002_request_log_retention",
+      "breakpoints": true
     }
   ]
 }

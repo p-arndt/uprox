@@ -3,12 +3,13 @@
 **Encrypted or hashed**
 
 - Provider keys are stored with AES-256-GCM. Both services need the same `ENCRYPTION_KEY`.
+- Links for a new password are stored as SHA-256 hashes, work once and expire after an hour.
 - Tokens are stored as SHA-256 hashes. A token created as re-copyable also has an AES-256-GCM copy.
 
 **Stored in plain form**
 
 - The response cache, when enabled, holds model answers in Postgres until they expire.
-- The request log holds, per request: time, route, team, project, token, environment, provider, connection, model, status, token counts, cost, latency, client IP and a short note such as why it was refused. It holds no prompts and no completions.
+- The request log holds, per request: time, route, team, project, token, environment, provider, connection, model, status, token counts, cost, latency, client IP and a short note such as why it was refused. It holds no prompts and no completions. Rows stay until they are older than the period under Settings > Request log; without one they are kept forever.
 - Service logs hold request ids, routes, statuses, sizes, durations and IP addresses, no bodies and no credentials.
 
 **Network**

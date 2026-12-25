@@ -5,6 +5,8 @@ import { placeOptions } from '#lib/features/members/place-options.server.ts';
 import { requireAccess, requireActor } from '#lib/server/access.ts';
 import { actionFailure } from '#lib/server/input.ts';
 import { listMembers, listRoles, removeMember } from '#lib/server/members.ts';
+import { hasOwnPassword } from '#lib/server/own-password.ts';
+import { createPasswordLink } from '#lib/server/password-reset.ts';
 import { hierarchy } from '#lib/server/teams.ts';
 import { listTokens } from '#lib/server/tokens.ts';
 
@@ -24,12 +26,23 @@ export const load: PageServerLoad = async (event) => {
 		member,
 		roles,
 		places,
+		hasPassword: await hasOwnPassword(member.userId),
 		isLastOwner: lastOwnerId(members) === id,
 		activeTokens: tokens.filter((t) => t.createdByUserId === id && t.status === 'active').length
 	};
 };
 
 export const actions: Actions = {
+	passwordLink: async (event) => {
+		const actor = requireActor(event);
+		try {
+			const { url, emailed } = await createPasswordLink(actor, event.params.id, event.url.origin);
+			return { url, emailed };
+		} catch (err) {
+			return actionFailure(err);
+		}
+	},
+
 	remove: async (event) => {
 		const actor = requireActor(event);
 		try {

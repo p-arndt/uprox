@@ -1,0 +1,2 @@
+ALTER TABLE "settings" ADD COLUMN "request_log_retention_days" integer;--> statement-breakpoint
+ALTER TABLE "settings" ADD CONSTRAINT "settings_retention_check" CHECK ("settings"."request_log_retention_days" is null or "settings"."request_log_retention_days" between 1 and 3650);

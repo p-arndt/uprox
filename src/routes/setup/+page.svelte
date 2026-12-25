@@ -38,6 +38,7 @@
 	<AuthShell
 		title="No sign-in method is enabled"
 		description="Set up email sign-in or SSO in the environment, then reload this page."
+		still
 	>
 		{null}
 	</AuthShell>

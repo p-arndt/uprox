@@ -15,6 +15,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AbilityList from '#lib/features/members/ability-list.svelte';
 	import AddRoleDialog from '#lib/features/members/add-role-dialog.svelte';
+	import PasswordLinkDialog from '#lib/features/members/password-link-dialog.svelte';
 	import { capitalize, placeName, placeValue } from '#lib/features/members/places.ts';
 	import RemoveRoleDialog from '#lib/features/members/remove-role-dialog.svelte';
 	import RoleSelect from '#lib/features/members/role-select.svelte';
@@ -29,10 +30,14 @@
 	const mayRemove = $derived(
 		seesAll && !self && !data.isLastOwner && member.bindings.every((b) => b.editable)
 	);
+	const mayLink = $derived(
+		data.hasPassword && seesAll && !self && member.bindings.every((b) => b.editable)
+	);
 	const mayAdd = $derived(data.places.some((p) => p.roles.length > 0));
 
 	let adding = $state(false);
 	let removingMember = $state(false);
+	let linking = $state(false);
 	let removing = $state<MemberBinding | null>(null);
 
 	const keepsOwner = (b: MemberBinding) =>
@@ -78,15 +83,22 @@
 		{/snippet}
 		{#snippet action()}
 			{#if mayAdd}<Button onclick={() => (adding = true)}>Add role</Button>{/if}
-			{#if mayRemove}
+			{#if mayLink || mayRemove}
 				<RowMenu
 					name={member.name}
 					actions={[
-						{
-							label: 'Remove from uprox…',
-							destructive: true,
-							onSelect: () => (removingMember = true)
-						}
+						...(mayLink
+							? [{ label: 'Create password link…', onSelect: () => (linking = true) }]
+							: []),
+						...(mayRemove
+							? [
+									{
+										label: 'Remove from uprox…',
+										destructive: true,
+										onSelect: () => (removingMember = true)
+									}
+								]
+							: [])
 					]}
 				/>
 			{/if}
@@ -143,6 +155,15 @@
 		{member}
 		roles={data.roles}
 		places={data.places}
+	/>
+{/if}
+
+{#if mayLink}
+	<PasswordLinkDialog
+		open={linking}
+		onClose={() => (linking = false)}
+		name={member.name}
+		email={member.email}
 	/>
 {/if}
 

@@ -37,3 +37,8 @@ describe('describeError', () => {
 it('safeText cuts a query message', () => {
 	expect(safeText(`Failed query: select\nparams: ${SECRET}`)).toBe('Failed query');
 });
+
+it('safeText hides the token of a password reset link', () => {
+	expect(safeText(`GET /reset/${SECRET}?x=1 404`)).toBe('GET /reset/[token]?x=1 404');
+	expect(safeText(`Not found: https://uprox.test/reset/${SECRET}`)).not.toContain(SECRET);
+});

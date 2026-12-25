@@ -26,6 +26,9 @@ const SENTENCES: Record<string, [before: string, after?: string]> = {
 	'member.role': ['gave', 'a role'],
 	'member.role_removed': ['removed a role from'],
 	'member.remove': ['removed member'],
+	'member.password_link': ['created a password link for'],
+	'member.password_reset': ['set a new password through a link for'],
+	'member.password_change': ['changed the password of'],
 	'invitation.create': ['invited'],
 	'invitation.revoke': ['withdrew the invitation for'],
 	'invitation.accept': ['accepted an invitation as'],
@@ -67,7 +70,8 @@ const FIELDS: Record<string, string> = {
 	budgetAlertsEnabled: 'Budget alerts',
 	budgetAlertThresholdPct: 'Alert threshold',
 	budgetAlertEmail: 'Alert address',
-	ssoSignupEnabled: 'Accounts through single sign-on'
+	ssoSignupEnabled: 'Accounts through single sign-on',
+	requestLogRetentionDays: 'Request log retention'
 };
 /** Stored next to another field that already says it. */
 const IMPLIED = new Set(['encryptedKey', 'keyHint']);

@@ -20,7 +20,7 @@
 | Console | `GATEWAY_INTERNAL_URL`                                                                | Internal API of the gateway                                                                      |
 | Console | `PUBLIC_GATEWAY_URL`                                                                  | Gateway address shown in snippets (defaults to `ORIGIN`)                                         |
 | Console | `PRICE_SYNC`, `PRICE_SYNC_URL`                                                        | Model price sync                                                                                 |
-| Console | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                       | Invitation and budget alert mail                                                                 |
+| Console | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                       | Invitation, password and alert mail                                                              |
 | Console | `POSTGRES_STATEMENT_TIMEOUT_MS`                                                       | Query timeout (30000)                                                                            |
 | Console | `ACCESS_LOG`                                                                          | `verbose` also logs asset and auth requests                                                      |
 | Gateway | `LISTEN_ADDR`, `INTERNAL_ADDR`                                                        | Public (`:8080`) and internal (`127.0.0.1:8081`) listen address                                  |

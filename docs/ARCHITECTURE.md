@@ -57,13 +57,13 @@ Configuration is a snapshot in memory, reloaded on Postgres `NOTIFY` and every 3
 - `src/lib/permissions.ts`: the permission list, the built-in roles and `can()`.
 - `src/lib/server`:
 
-| Area          | Modules                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------- |
-| Access        | `access`, `visibility`, `members`, `auth`, `auth-config`, `setup`, `bootstrap`          |
-| Configuration | `teams`, `projects`, `tokens`, `connections`, `aliases`, `limits`, `settings`           |
-| Prices        | `pricing`, `model-prices`, `price-sync`, `litellm-prices`, `cost-backfill`              |
-| Analytics     | `request-queries`, `usage-analysis`, `usage-queries/`, `budget-status`, `budget-alerts` |
-| Other         | `gateway-client`, `audit`, `crypto`, `email`                                            |
+| Area          | Modules                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Access        | `access`, `visibility`, `members`, `auth`, `auth-config`, `password-reset`, `own-password`, `setup`, `bootstrap` |
+| Configuration | `teams`, `projects`, `tokens`, `connections`, `aliases`, `limits`, `settings`                                    |
+| Prices        | `pricing`, `model-prices`, `price-sync`, `litellm-prices`, `cost-backfill`                                       |
+| Analytics     | `request-queries`, `usage-analysis`, `usage-queries/`, `budget-status`, `budget-alerts`                          |
+| Other         | `gateway-client`, `audit`, `crypto`, `email`, `log-retention`                                                    |
 
 Permissions are checked inside the server function that reads or writes, not in the route. Every query over requests takes a visibility.
 
@@ -76,7 +76,7 @@ Drizzle owns the schema: `src/lib/server/db/schema.ts` generates `drizzle/`, and
 | Console | Configuration, roles, auth tables, `model_price`, `audit_log`, `budget_alert_state`                          |
 | Gateway | `request_log`, `spend_counter`, `rate_limit_window`, `response_cache`, `provider_file`, `token.last_used_at` |
 
-One exception: when a missing price is added, the console's cost backfill fills the cost of unpriced `request_log` rows and adds it to `spend_counter`.
+Two exceptions: when a missing price is added, the console's cost backfill fills the cost of unpriced `request_log` rows and adds it to `spend_counter`. And `log-retention` deletes `request_log` rows older than the period in the settings.
 
 The gateway reads with plain SQL, so rename a column in `schema.ts` and `gateway/internal/postgres` together. A new configuration table needs a `*_notify_config` trigger in its migration.
 

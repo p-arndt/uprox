@@ -14,7 +14,8 @@ const isDatabaseError = (err: Error) =>
 export function safeText(text: string): string {
 	return text
 		.replace(/Failed query:[\s\S]*/, 'Failed query')
-		.replace(/\/invite\/[^/\s?"']+/g, '/invite/[id]');
+		.replace(/\/invite\/[^/\s?"']+/g, '/invite/[id]')
+		.replace(/\/reset\/[^/\s?"']+/g, '/reset/[token]');
 }
 
 function headline(err: Error): string {

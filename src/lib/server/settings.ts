@@ -27,6 +27,8 @@ export interface SettingsSwitches {
 	budgetAlertEmail: string | null;
 	/** off: SSO sign-in no longer creates unknown users */
 	ssoSignupEnabled: boolean;
+	/** null keeps every request; otherwise older request_log rows are deleted */
+	requestLogRetentionDays: number | null;
 }
 
 export type Settings = Limits & SettingsSwitches;
@@ -36,7 +38,8 @@ const SWITCH_DEFAULTS: SettingsSwitches = {
 	budgetAlertsEnabled: false,
 	budgetAlertThresholdPct: 80,
 	budgetAlertEmail: null,
-	ssoSignupEnabled: true
+	ssoSignupEnabled: true,
+	requestLogRetentionDays: null
 };
 
 const SWITCH_KEYS = Object.keys(SWITCH_DEFAULTS) as (keyof SettingsSwitches)[];
@@ -53,7 +56,8 @@ function fromRow(row: SettingsRow): Settings {
 		budgetAlertsEnabled: row.budgetAlertsEnabled,
 		budgetAlertThresholdPct: row.budgetAlertThresholdPct,
 		budgetAlertEmail: row.budgetAlertEmail,
-		ssoSignupEnabled: row.ssoSignupEnabled
+		ssoSignupEnabled: row.ssoSignupEnabled,
+		requestLogRetentionDays: row.requestLogRetentionDays
 	};
 }
 
@@ -68,6 +72,14 @@ function checkSwitches(patch: Partial<SettingsSwitches>): Partial<SettingsSwitch
 			400,
 			'budgetAlertThresholdPct'
 		);
+	}
+	const days = patch.requestLogRetentionDays;
+	if (
+		days !== undefined &&
+		days !== null &&
+		!(Number.isInteger(days) && days >= 1 && days <= 3650)
+	) {
+		throw new InputError('Enter a whole number from 1 to 3650', 400, 'requestLogRetentionDays');
 	}
 	if (patch.budgetAlertEmail !== undefined) {
 		out.budgetAlertEmail = patch.budgetAlertEmail?.trim() || null;

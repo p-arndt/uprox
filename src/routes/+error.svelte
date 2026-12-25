@@ -15,6 +15,7 @@
 	description={missing
 		? 'There is no page at this address.'
 		: 'Try again. If it keeps failing, check the console log.'}
+	still
 >
 	<div class="flex flex-wrap gap-2">
 		{#if !missing}<Button onclick={() => location.reload()}>Try again</Button>{/if}

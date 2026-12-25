@@ -55,7 +55,7 @@ Saving, revoking and creating never need the gateway. They stay enabled while it
 
 ## 2. Entry pages
 
-All four share one narrow column: product name, title, form. No marketing text.
+They share one sheet in the middle of the page: product name, title, form. No marketing text. Around it run the routes from projects to providers, see "Entry pages" in [DESIGN.md](DESIGN.md).
 
 **Setup — `/setup`.** Primary action: "Create owner account". Question: who owns this installation? Reachable only until an owner exists, then it redirects to `/login`.
 
@@ -68,7 +68,11 @@ All four share one narrow column: product name, title, form. No marketing text.
 
 - **Title** "Sign in to uprox". **Fields:** Email, Password. SSO button first when enabled; with SSO only, no form at all.
 - **Errors:** "Email or password is wrong." (never which one), "SSO sign-in failed: {reason}", "No account exists for this address. Ask an owner or admin for an invitation."
-- `redirectTo` is kept, so an invite or a shared request link survives the sign-in. **Forgotten password:** line under the form "Forgot your password? Ask an owner or admin." There is no reset by email in v1.
+- `redirectTo` is kept, so an invite or a shared request link survives the sign-in. **Forgotten password:** with SMTP a link "Forgot your password?" to `/forgot`, otherwise the line "Forgot your password? Ask an owner or admin for a link."
+
+**Forgotten password — `/forgot`.** Primary action: "Send link". One field, Email. The answer is the same whether or not the account exists: "If this address has an account with a password, a link is on its way. It works for one hour."
+
+**New password — `/reset/[token]`.** Primary action: "Save password". Shows the address and one password field, then "Password saved" / "Sign in with your new password." with the button "Go to sign in". **Unusable link:** "This link can't be used" / "It has expired or was already used. Ask for a new one."
 
 **Invitation — `/invite/[id]`.** Question: what am I joining, and as whom? Primary action: "Accept invitation" or "Create account and accept".
 
@@ -393,6 +397,10 @@ Question: what drives our costs? No primary action; "Export CSV" is in the heade
 - **Empty:** "No requests in {range}." / "Last request: {time}." / "Show last 7 days", "Show last 30 days" and "Clear filters".
 - **Mobile:** the toolbar becomes one button "Range and filters ({n})" with a sheet. The figures form two columns, three on a tablet. The chart keeps 200px of height.
 
+## 10a. Account — /app/account
+
+Opens from the account menu, for every role. Changes the own password with the current one: "Current password", "New password", "Change password". Success: toast "Password changed. Other browsers were signed out." An SSO account sees "You sign in with SSO, so there is no password to change here." An admin creates a link for someone else on the member page, "Create password link…".
+
 ## 11. Settings — /app/settings
 
 Question: what applies to everyone? Two sub-pages: "General" and "Audit log". Someone with `limits.write` only on a team or project is redirected to the audit log and sees no sub-navigation.
@@ -403,6 +411,7 @@ Sections with the title on the left and one row per setting on the right, each s
 
 - **Organization limits** (`limits.write`): the editor of 7.
 - **Budget alerts** (`settings.write`): switch "Email when a budget runs low". "First email at {80} % of a budget. A second one follows when it is used up." Field "Also send to (optional)". Text "Owners and admins always get it." Without mail set up the switch stays usable, with "No mail server is configured, so no email is sent. Set the SMTP variables in the environment."
+- **Request log** (`settings.write`): "Delete requests after {n} days". Empty keeps them forever. The rule says that Usage loses them too.
 - **Security** (`settings.write`): switch "New tokens can be shown again", hint "Stores an encrypted copy. Existing tokens don't change." With SSO also the switch "Anyone who signs in with {SSO} gets an account", hint "Off: only invited people. New accounts start without a role."
 - **Success:** "Saved" beside the button until the next change. Admins without `settings.write` see only the limits.
 

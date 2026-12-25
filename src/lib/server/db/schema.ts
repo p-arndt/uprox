@@ -15,8 +15,8 @@ import { sql } from 'drizzle-orm';
 import { user } from './auth.schema';
 
 /*
- * Ownership: the console writes configuration, the Go gateway writes
- * request_log, spend_counter, rate_limit_window, response_cache, provider_file
+ * Ownership: the console writes configuration and deletes old request_log rows,
+ * the Go gateway writes request_log, spend_counter, rate_limit_window, response_cache, provider_file
  * and token.last_used_at. The gateway reads this schema with plain SQL
  * (gateway/internal/postgres), so a renamed column must change there too.
  */
@@ -270,9 +270,18 @@ export const settings = pgTable(
 		budgetAlertEmail: text('budget_alert_email'),
 		/** off: SSO sign-in no longer creates unknown users */
 		ssoSignupEnabled: boolean('sso_signup_enabled').notNull().default(true),
+		/** NULL keeps every request; otherwise older rows are deleted, see log-retention.ts */
+		requestLogRetentionDays: integer('request_log_retention_days'),
 		updatedAt: updatedAt()
 	},
-	(t) => [check('settings_singleton_check', sql`${t.id} = 1`), ...limitChecks('settings')]
+	(t) => [
+		check('settings_singleton_check', sql`${t.id} = 1`),
+		check(
+			'settings_retention_check',
+			sql`${t.requestLogRetentionDays} is null or ${t.requestLogRetentionDays} between 1 and 3650`
+		),
+		...limitChecks('settings')
+	]
 );
 
 /** The highest alert already mailed per budget and window, so none repeats. */

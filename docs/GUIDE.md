@@ -70,3 +70,13 @@ A role is bound to a user on the organization, one team or one project, and appl
 Managing provider connections, prices, teams and settings needs an organization-wide binding.
 
 Sign-in is by email and password or a single OIDC provider. Accounts are invite-only, except that OIDC sign-in creates unknown users unless you switch that off in the settings. Register `{ORIGIN}/api/auth/callback/oidc` as the redirect URL.
+
+### Forgotten passwords
+
+With SMTP configured, "Forgot your password?" on the login page sends a link. Without it, an owner or admin opens the person under **Members**, chooses **Create password link…** and passes the link on. It works once, for one hour. An admin cannot create one for an owner.
+
+If the only owner is locked out, set the `SMTP_*` variables, restart the console and use the login page. Signed in, everyone changes their password under **Account** in the menu at the bottom left.
+
+## Request log retention
+
+Requests are kept until you set a period under **Settings > Request log**. The console then deletes older ones every hour. **They also disappear from Usage, with their costs.** Budgets are not affected.

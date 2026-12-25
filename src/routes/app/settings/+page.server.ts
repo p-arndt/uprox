@@ -31,7 +31,8 @@ export const load: PageServerLoad = async (event) => {
 					budgetAlertsEnabled: settings.budgetAlertsEnabled,
 					budgetAlertThresholdPct: settings.budgetAlertThresholdPct,
 					budgetAlertEmail: settings.budgetAlertEmail,
-					ssoSignupEnabled: settings.ssoSignupEnabled
+					ssoSignupEnabled: settings.ssoSignupEnabled,
+					requestLogRetentionDays: settings.requestLogRetentionDays
 				}
 			: null,
 		mailConfigured: smtpConfigured(),
@@ -63,6 +64,13 @@ export const actions: Actions = {
 				: undefined,
 			budgetAlertEmail: data.get('budgetAlertEmail')?.toString()
 		})),
+
+	/** Empty keeps every request. */
+	requestLog: (event) =>
+		save(event, (data) => {
+			const days = data.get('requestLogRetentionDays')?.toString().trim() ?? '';
+			return { requestLogRetentionDays: days === '' ? null : Number(days) };
+		}),
 
 	security: (event) =>
 		save(event, (data) => ({

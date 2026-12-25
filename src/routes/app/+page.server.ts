@@ -5,7 +5,7 @@ import { loadOverview } from '#lib/features/overview/overview.server.ts';
 import { overviewRange } from '#lib/features/overview/usage-cells.ts';
 import { requireAccess } from '#lib/server/access.ts';
 import { hierarchy } from '#lib/server/teams.ts';
-import { lastRequestAt } from '#lib/server/usage-queries/last-request.ts';
+import { hasEverProxied } from '#lib/server/usage-queries/last-request.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const access = requireAccess(event);
@@ -14,7 +14,7 @@ export const load: PageServerLoad = async (event) => {
 		access.canAnywhere('tokens.write.own') || access.canAnywhere('tokens.write.any');
 	const waiting =
 		!event.url.searchParams.has('overview') &&
-		(await lastRequestAt(access.visibility('requests.read'))) === null;
+		!(await hasEverProxied(access.visibility('requests.read')));
 	if (!waiting) {
 		return {
 			stage: 'overview' as const,

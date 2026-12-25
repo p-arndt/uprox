@@ -18,7 +18,7 @@
 <svelte:head><title>Invitation · uprox</title></svelte:head>
 
 {#if !data.invitation}
-	<AuthShell title="This invitation can't be used" description={data.problem ?? undefined}>
+	<AuthShell title="This invitation can't be used" description={data.problem ?? undefined} still>
 		<div>
 			<Button href={resolve('/login')} variant="outline" class="border-edge">Go to sign in</Button>
 		</div>

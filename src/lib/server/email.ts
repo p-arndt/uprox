@@ -72,6 +72,37 @@ export async function sendInvitationEmail(data: InvitationEmail): Promise<boolea
 	}
 }
 
+interface PasswordResetEmail {
+	to: string;
+	/** a credential: never logged */
+	url: string;
+	orgName: string;
+}
+
+/** Returns whether the mail went out. The link is a credential, so failures are logged without it. */
+export async function sendPasswordResetEmail(data: PasswordResetEmail): Promise<boolean> {
+	if (!smtpConfigured()) return false;
+
+	const text = `A link to set a new password for your uprox account in ${data.orgName} is below. It works for one hour.`;
+	try {
+		const transport = await getTransport();
+		await transport.sendMail({
+			from: SMTP_FROM || SMTP_USER,
+			to: data.to,
+			subject: 'Reset your uprox password',
+			text: `${text}\n\n${data.url}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
+			html: `<p>${escapeHtml(text)}</p>
+<p><a href="${escapeHtml(data.url)}">Set a new password</a></p>
+<p style="color:#888;font-size:12px">If you did not ask for this, ignore this email. Your password stays the same.</p>`
+		});
+		return true;
+	} catch (err) {
+		const reason = err instanceof Error ? err.message : String(err);
+		console.error(`[email] Failed to send a password reset: ${reason}`);
+		return false;
+	}
+}
+
 interface BudgetAlertEmail {
 	to: string[];
 	orgName: string;

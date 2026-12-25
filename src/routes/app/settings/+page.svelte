@@ -2,6 +2,7 @@
 	import Section from '#lib/components/layout/section.svelte';
 	import LimitsEditor from '#lib/features/limits/limits-editor.svelte';
 	import BudgetAlertsForm from '#lib/features/settings/budget-alerts-form.svelte';
+	import RequestLogForm from '#lib/features/settings/request-log-form.svelte';
 	import SecurityForm from '#lib/features/settings/security-form.svelte';
 
 	let { data } = $props();
@@ -24,6 +25,9 @@
 	{#if data.switches}
 		<Section title="Budget alerts" split>
 			<BudgetAlertsForm settings={data.switches} mailConfigured={data.mailConfigured} />
+		</Section>
+		<Section title="Request log" split>
+			<RequestLogForm settings={data.switches} />
 		</Section>
 		<Section title="Security" split>
 			<SecurityForm settings={data.switches} ssoName={data.ssoName} />

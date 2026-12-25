@@ -6,6 +6,7 @@ import { ssoErrorMessage } from '#lib/features/auth/sso-error.ts';
 import { clientIp } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { getEnabledProviders, getOidcConfig, isEmailAuthEnabled } from '#lib/server/auth-config.ts';
+import { smtpConfigured } from '#lib/server/email.ts';
 import { logError } from '#lib/server/log.ts';
 import {
 	countSignIn,
@@ -22,7 +23,8 @@ export const load: PageServerLoad = (event) => {
 		redirectTo,
 		ssoError: ssoErrorMessage(event.url.searchParams.get('error')),
 		providers: getEnabledProviders(),
-		ssoLabel: getOidcConfig()?.providerName ?? 'SSO'
+		ssoLabel: getOidcConfig()?.providerName ?? 'SSO',
+		mailReset: smtpConfigured()
 	};
 };
 

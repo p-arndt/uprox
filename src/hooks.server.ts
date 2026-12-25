@@ -11,6 +11,7 @@ import {
 import { startBudgetAlerts } from '#lib/server/budget-alerts.ts';
 import { connectionOptions, db } from '#lib/server/db/index.ts';
 import { importLegacyDatabase } from '#lib/server/legacy-import.ts';
+import { startLogRetention } from '#lib/server/log-retention.ts';
 import { logError, safeText } from '#lib/server/log.ts';
 import { seedDefaultModelPrices } from '#lib/server/pricing.ts';
 import { priceSyncEnabled, seedDefaultsForSync, startPriceSync } from '#lib/server/price-sync.ts';
@@ -79,7 +80,10 @@ export const init: ServerInit = async () => {
 	} finally {
 		await lockClient.end({ timeout: 5 });
 	}
-	if (!building) startBudgetAlerts();
+	if (!building) {
+		startBudgetAlerts();
+		startLogRetention();
+	}
 };
 
 /**

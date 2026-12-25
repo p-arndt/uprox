@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import FormError from '#lib/components/form/form-error.svelte';
 	import FormField from '#lib/components/form/form-field.svelte';
 	import SubmitButton from '#lib/components/form/submit-button.svelte';
@@ -68,7 +69,18 @@
 			<FormError message={submission.message} />
 			<div class="grid"><SubmitButton pending={submission.pending}>Sign in</SubmitButton></div>
 		</form>
-		<p class="text-muted-foreground">Forgot your password? Ask an owner or admin.</p>
+		{#if data.mailReset}
+			<p>
+				<a
+					href={resolve('/forgot')}
+					class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline"
+				>
+					Forgot your password?
+				</a>
+			</p>
+		{:else}
+			<p class="text-muted-foreground">Forgot your password? Ask an owner or admin for a link.</p>
+		{/if}
 	{:else if !data.providers.oidc}
 		<p>No sign-in method is enabled. Set up email sign-in or SSO in the environment.</p>
 	{/if}

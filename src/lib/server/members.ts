@@ -102,7 +102,7 @@ function canGrant(access: Access, permissions: readonly string[], scope: Scope):
 	);
 }
 
-function requireGrant(access: Access, permissions: readonly string[], scope: Scope): void {
+export function requireGrant(access: Access, permissions: readonly string[], scope: Scope): void {
 	access.require('members.write', scope);
 	if (!canGrant(access, permissions, scope)) {
 		throw new InputError('This role has permissions you do not hold yourself', 400, 'role');
@@ -114,7 +114,7 @@ export async function grantableRoles(access: Access, scope: Scope): Promise<Role
 	return (await listRoles()).filter((r) => canGrant(access, r.permissions, scope));
 }
 
-async function lockOwnership(tx: Transaction): Promise<string> {
+export async function lockOwnership(tx: Transaction): Promise<string> {
 	const [row] = await tx
 		.select({ id: role.id })
 		.from(role)

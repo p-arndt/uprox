@@ -134,3 +134,65 @@ test('a viewer and a developer see only their project and are refused the rest',
 	await vera.context().close();
 	await context.close();
 });
+
+test('a password link replaces a forgotten password, and works once', async ({ page, browser }) => {
+	await page.goto('/app/members');
+	await page.getByRole('link', { name: 'Devin Developer' }).click();
+	await page.getByRole('button', { name: 'Actions for Devin Developer', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Create password link…' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Create link' }).click();
+	await expect(dialog.getByText('No email was sent.')).toBeVisible();
+	const link = (await dialog.getByLabel('Password link', { exact: true }).innerText()).trim();
+
+	const context = await browser.newContext({
+		baseURL: CONSOLE_URL,
+		storageState: { cookies: [], origins: [] }
+	});
+	const devin = await context.newPage();
+	const signIn = async (password: string) => {
+		await devin.getByLabel('Email').fill('devin@example.com');
+		await devin.getByLabel('Password', { exact: true }).fill(password);
+		await devin.getByRole('button', { name: 'Sign in' }).click();
+	};
+	await devin.goto(link);
+	await expect(devin.getByText('devin@example.com')).toBeVisible();
+	await devin.getByLabel('Password', { exact: true }).fill('e2e-second-password');
+	await devin.getByRole('button', { name: 'Save password' }).click();
+	await expect(devin.getByRole('heading', { name: 'Password saved' })).toBeVisible();
+	await devin.getByRole('link', { name: 'Go to sign in' }).click();
+	await signIn(PASSWORD);
+	await expect(devin.getByText('Email or password is wrong.')).toBeVisible();
+	await signIn('e2e-second-password');
+	await expect(devin).toHaveURL(/\/app/);
+
+	await devin
+		.getByRole('button', { name: /^Account:/ })
+		.first()
+		.click();
+	await devin.getByRole('menuitem', { name: 'Account' }).click();
+	await devin.getByLabel('Current password', { exact: true }).fill('not it at all');
+	await devin.getByLabel('New password', { exact: true }).fill('e2e-third-password');
+	await devin.getByRole('button', { name: 'Change password' }).click();
+	await expect(devin.getByText('This is not your current password')).toBeVisible();
+	await devin.getByLabel('Current password', { exact: true }).fill('e2e-second-password');
+	await devin.getByRole('button', { name: 'Change password' }).click();
+	await expect(devin.getByText('Password changed.')).toBeVisible();
+
+	await devin.goto(link);
+	await expect(devin.getByRole('heading', { name: "This link can't be used" })).toBeVisible();
+	await context.close();
+});
+
+test('the retention of the request log is stored, and can be cleared', async ({ page }) => {
+	const field = page.getByLabel('Delete requests after', { exact: true });
+	const form = page.locator('form[action="?/requestLog"]');
+	for (const days of ['90', '']) {
+		await page.goto('/app/settings');
+		await field.fill(days);
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(form.getByText('Saved')).toBeVisible();
+		await page.reload();
+		await expect(field).toHaveValue(days);
+	}
+});

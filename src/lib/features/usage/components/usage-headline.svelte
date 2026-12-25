@@ -57,7 +57,7 @@
 	});
 
 	const CELL =
-		'relative flex min-w-0 flex-col border-l pr-3 pl-4 pb-4 text-left @max-[44rem]/figures:nth-[2n+1]:border-l-0 @max-[44rem]/figures:nth-[2n+1]:pl-0 @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:border-l-0 @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:pl-0 @min-[59rem]/figures:first:border-l-0 @min-[59rem]/figures:first:pl-0';
+		'relative flex min-w-0 flex-col border-l pr-3 pl-(--inset) [--inset:1rem] pb-4 text-left @max-[44rem]/figures:nth-[2n+1]:border-l-0 @max-[44rem]/figures:nth-[2n+1]:[--inset:0rem] @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:border-l-0 @min-[44rem]/figures:@max-[59rem]/figures:nth-[3n+1]:[--inset:0rem] @min-[59rem]/figures:first:border-l-0 @min-[59rem]/figures:first:[--inset:0rem]';
 </script>
 
 <div class="@container/figures">
@@ -115,7 +115,7 @@
 				>
 					{@render content()}
 					<span
-						class="absolute right-3 bottom-0 left-4 h-0.5 rounded-full transition-colors group-first:left-0 {active
+						class="absolute right-3 bottom-0 left-(--inset) h-0.5 rounded-full transition-colors {active
 							? 'bg-foreground'
 							: 'group-enabled:group-hover:bg-edge'}"
 						aria-hidden="true"
