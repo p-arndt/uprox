@@ -109,7 +109,7 @@
 	<Tabs.Root
 		value={tab}
 		onValueChange={(value) => set({ ...ALL_CLEARED, tab: value === 'aliases' ? value : null })}
-		class="block min-w-0"
+		class="-mt-4 block min-w-0"
 	>
 		<Tabs.List variant="line" class="h-10! w-full justify-start gap-6 border-b p-0">
 			<Tabs.Trigger value="models" class={TAB_TRIGGER}>Models</Tabs.Trigger>

@@ -29,18 +29,18 @@
 </script>
 
 {#snippet name(alias: Alias)}
-	<span class="font-mono font-medium break-all">{alias.name}</span>
+	<span class="font-medium break-all">{alias.name}</span>
 {/snippet}
 {#snippet targets(alias: Alias)}
-	{#each alias.targets as target, i (target)}
-		{#if i > 0}<span class="text-muted-foreground">, then </span>{/if}<span
-			class="inline-flex max-w-full min-w-0 items-center gap-2.5 align-middle"
-		>
-			<ModelMark model={target} class="size-5 rounded-md" /><span class="font-mono break-all">
-				{target}
+	<span class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rows:mt-1">
+		{#each alias.targets as target, i (target)}
+			{#if i > 0}<span class="text-muted-foreground">then</span>{/if}
+			<span class="inline-flex max-w-full min-w-0 items-center gap-2.5">
+				<ModelMark model={target} class="size-5 rounded-md" />
+				<span class="min-w-0 break-all">{target}</span>
 			</span>
-		</span>
-	{/each}
+		{/each}
+	</span>
 {/snippet}
 
 <DataTable caption="Aliases" {columns} rows={aliases} rowKey={(a) => a.id} collapse="sm" {empty}>

@@ -36,7 +36,7 @@
 	<ul class="mt-2 max-w-xl" data-sveltekit-reset={false}>
 		{#each shown as m (m.model)}
 			<li class="flex min-h-8 items-center gap-4 pointer-coarse:min-h-11">
-				<span class="min-w-0 flex-1 font-mono break-all">{m.model}</span>
+				<span class="min-w-0 flex-1 break-all">{m.model}</span>
 				<span class="tabular-nums">{m.requests.toLocaleString('en-US')}</span>
 				{#if canPrice}
 					<span class="w-20 text-right">

@@ -136,7 +136,7 @@
 		/>
 		<Button
 			variant="outline"
-			class="border-edge"
+			class="border-edge font-normal"
 			aria-expanded={more}
 			aria-controls={id}
 			onclick={() => (more = !more)}

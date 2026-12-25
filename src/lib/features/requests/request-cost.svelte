@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCost } from './money';
+	import { formatUsdFixed } from '#lib/format.ts';
 	import { costKind } from './outcome';
 	import type { RequestEntry } from './types';
 
@@ -8,7 +8,7 @@
 </script>
 
 {#if kind === 'priced'}
-	<span class="tabular-nums">{formatCost(entry.costUsd ?? 0)}</span>
+	<span class="tabular-nums">{formatUsdFixed(Number(entry.costUsd ?? 0), 4)}</span>
 {:else if kind === 'cached'}
 	Cached
 {:else if kind === 'unpriced'}

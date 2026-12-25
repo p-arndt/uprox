@@ -8,7 +8,8 @@
 		label,
 		warnAt = 0.8,
 		format = formatUsd,
-		compact = false
+		compact = false,
+		asShare = false
 	}: {
 		used: number;
 		/** null: no limit is set */
@@ -20,6 +21,8 @@
 		format?: (value: number) => string;
 		/** figures and bar only, for table cells */
 		compact?: boolean;
+		/** the percentage instead of the amount, where that already stands beside the bar */
+		asShare?: boolean;
 	} = $props();
 
 	const level = $derived(usageLevel(used, limit, warnAt));
@@ -38,7 +41,7 @@
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4">
 		{#if !compact}<span class="font-medium">{label}</span>{/if}
 		<span class="tabular-nums {compact ? 'text-xs' : ''}">
-			{format(used)}
+			{asShare && limit !== null ? `${level.percent}%` : format(used)}
 			<span class="text-muted-foreground">
 				{limit === null ? (compact ? 'no limit' : 'used, no limit') : `of ${format(limit)}`}
 			</span>

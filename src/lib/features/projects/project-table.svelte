@@ -108,7 +108,7 @@
 {#snippet tokensCell(p: ProjectRow)}<Count value={p.activeTokens} />{/snippet}
 {#snippet requestsCell(p: ProjectRow)}<Count value={p.requests} />{/snippet}
 {#snippet spendCell(p: ProjectRow)}
-	<span class="text-lg font-semibold tracking-tight"><Money value={p.spendUsd} digits={2} /></span>
+	<span class="text-base font-medium"><Money value={p.spendUsd} digits={2} /></span>
 {/snippet}
 {#snippet budgetCell(p: ProjectRow)}
 	{#if p.budget}
@@ -117,6 +117,7 @@
 			used={p.budget.usedUsd}
 			limit={p.budget.limitUsd}
 			compact
+			asShare
 		/>
 	{:else}
 		<span class="text-muted-foreground">

@@ -67,7 +67,7 @@
 			<a
 				href={hrefFor(row.model)}
 				data-model={row.model}
-				class="font-mono break-all after:absolute after:inset-0"
+				class="font-medium break-all after:absolute after:inset-0"
 			>
 				{row.model}
 			</a>

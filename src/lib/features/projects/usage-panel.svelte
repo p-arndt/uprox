@@ -33,7 +33,7 @@
 			{row.label}
 		</a>
 	{:else}
-		<span class="truncate font-medium {dim === 'model' ? 'font-mono' : ''}" title={row.label}>
+		<span class="truncate font-medium" title={row.label}>
 			{row.label}
 		</span>
 	{/if}

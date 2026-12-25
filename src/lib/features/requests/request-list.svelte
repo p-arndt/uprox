@@ -145,14 +145,11 @@
 								class="size-5 rounded-md"
 							/>
 							<span class="block min-w-0 flex-1">
-								<span class="block truncate font-mono" title={entry.requestedModel}>
+								<span class="block truncate" title={entry.requestedModel}>
 									{entry.requestedModel ?? entry.model ?? '—'}
 								</span>
 								{#if sentAs}
-									<span
-										class="block truncate font-mono text-xs text-muted-foreground"
-										title={sentAs}
-									>
+									<span class="block truncate text-xs text-muted-foreground" title={sentAs}>
 										→ {sentAs}
 									</span>
 								{/if}

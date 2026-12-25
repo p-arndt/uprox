@@ -31,7 +31,6 @@
 		onHover: (selection: Selection | null) => void;
 	} = $props();
 
-	const largest = $derived(Math.max(...rows.map((row) => row.share)) || 1);
 	const pinned = (key: string) => selection?.by === by && selection.key === key;
 </script>
 
@@ -59,17 +58,17 @@
 						<span class="block truncate text-muted-foreground">{row.note}</span>
 					</span>
 					<span
-						class="h-1.5 w-20 rounded-full bg-border max-sm:hidden lg:max-xl:hidden"
+						class="h-1.5 w-28 overflow-hidden rounded-full bg-border max-sm:hidden lg:max-xl:hidden"
 						aria-hidden="true"
 					>
 						<span
 							class="block h-full rounded-full {legend ? '' : 'bg-edge'}"
-							style:width="{(row.share / largest) * 100}%"
+							style:width="{row.share * 100}%"
 							style:background={legend ? row.colour : null}
 						></span>
 					</span>
 					<span class="w-24 text-right tabular-nums">
-						<span class="block text-lg font-semibold tracking-tight">{row.value}</span>
+						<span class="block text-base font-medium">{row.value}</span>
 						<span class="block text-muted-foreground">{Math.round(row.share * 100)}%</span>
 					</span>
 				</button>

@@ -41,5 +41,5 @@ test('a fresh instance gets from setup to a first request with its cost', async 
 	const logged = row(page, CHAT_MODEL, 'first-app');
 	await expect(logged).toContainText('OK');
 	// 100k input and 1k output tokens of gpt-4o-mini
-	await expect(logged).toContainText('$0.02');
+	await expect(logged).toContainText('$0.0156');
 });

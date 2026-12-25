@@ -102,7 +102,7 @@
 			{name}
 		{/if}
 	{:else}
-		<span class="text-muted-foreground" aria-hidden="true">–</span>
+		<span class="text-muted-foreground" aria-hidden="true">—</span>
 		<span class="sr-only">No level</span>
 	{/if}
 {/snippet}
@@ -114,7 +114,7 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="mt-3"
+			class="mt-3 border-edge"
 			aria-disabled={retrying}
 			onclick={() => !retrying && retry()}
 		>

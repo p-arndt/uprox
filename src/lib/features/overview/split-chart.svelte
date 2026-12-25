@@ -10,6 +10,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { METRICS, total, type Metric } from './usage-cells';
+	import { axisLabel } from '#lib/features/usage/chart-math.ts';
+	import { formatWindow } from '#lib/features/usage/date-range.ts';
 	import FigureSwitch, { type Figure } from '#lib/components/data/figure-switch.svelte';
 
 	// The figures and the bars they are made of. Pointing at a bar turns them into that day's.
@@ -109,9 +111,23 @@
 				: {})
 		});
 	const scale = (value: number) =>
-		(metric === 'Spend' ? '$' : '') +
-		value.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+		axisLabel(value, metric === 'Spend' ? 'cost' : 'requests', top / 2);
 
+	/** The last bucket is part of the window, so it ends where the next one would start. */
+	const shownDates = $derived.by(() => {
+		const bucket = dates.length > 1 ? dates[1]!.getTime() - dates[0]!.getTime() : 0;
+		return formatWindow(
+			dates[0]!.toISOString(),
+			new Date(dates[last]!.getTime() + bucket).toISOString()
+		);
+	});
+	/** Every day begins with its label; of many days about five have one, counted from today. */
+	const ticks = $derived.by(() => {
+		const all = dates.map((_, i) => i);
+		if (hourly) return all.filter((i) => dates[i]!.getUTCHours() === 0);
+		const step = Math.max(1, Math.round(dates.length / 5));
+		return all.filter((i) => (last - i) % step === 0).reverse();
+	});
 	const slot = $derived(width / dates.length);
 	const gap = $derived(Math.max(1, Math.min(6, slot * 0.18)));
 	const tooltipLeft = $derived.by(() => {
@@ -143,7 +159,9 @@
 			{@render about()}
 		{:else if active === null}
 			<span class="truncate text-muted-foreground">
-				{day(dates[0]!)} to {day(dates[last]!)} UTC<span class="max-sm:hidden">, {comparison}</span>
+				{shownDates}<span class="max-sm:hidden">
+					, {comparison}
+				</span>
 			</span>
 		{/if}
 		{#if active !== null}
@@ -248,8 +266,7 @@
 		{/if}
 	</div>
 	<div class="relative mr-11 h-7 text-xs text-muted-foreground" aria-hidden="true">
-		{#each [0.1, 0.3, 0.5, 0.7, 0.9] as at, i (at)}
-			{const index = $derived(Math.round(at * last))}
+		{#each ticks as index, i (index)}
 			<span
 				class="absolute top-2 -translate-x-1/2 whitespace-nowrap {i % 2 ? 'max-sm:hidden' : ''}"
 				style:left="{((index + 0.5) / dates.length) * 100}%"

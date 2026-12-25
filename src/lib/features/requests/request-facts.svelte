@@ -32,12 +32,12 @@
 {#snippet route()}
 	<DefinitionList>
 		<Definition term="Requested model">
-			<span class="font-mono">{entry.requestedModel ?? '—'}</span>
+			{entry.requestedModel ?? '—'}
 		</Definition>
 		<Definition term="Sent as">
 			<span class="flex min-w-0 items-center gap-2.5">
 				{#if entry.model}<ModelMark model={entry.model} class="size-5 rounded-md" />{/if}
-				<span class="font-mono">{entry.model ?? '—'}</span>
+				{entry.model ?? '—'}
 			</span>
 		</Definition>
 		<Definition term="Connection">
@@ -115,8 +115,7 @@
 		</DefinitionList>
 		{#if kind === 'unpriced' && model}
 			<p class="mt-3">
-				No price is set for <span class="font-mono">{model}</span>, so this request does not count
-				towards budgets.
+				No price is set for {model}, so this request does not count towards budgets.
 				{#if can(bindings, 'prices.write')}
 					<a href="{resolve('/app/models')}?price={encodeURIComponent(model)}" class={LINK}>
 						Set price

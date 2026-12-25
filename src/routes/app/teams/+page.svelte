@@ -79,7 +79,7 @@
 {#snippet projects(t: TeamRow)}<Count value={t.projects} />{/snippet}
 {#snippet requests(t: TeamRow)}<Count value={t.requests} />{/snippet}
 {#snippet spend(t: TeamRow)}
-	<span class="text-lg font-semibold tracking-tight"><Money value={t.spend} digits={2} /></span>
+	<span class="text-base font-medium"><Money value={t.spend} digits={2} /></span>
 	{#if t.spend}
 		<!-- As long as the team's spend is beside the others, cut by its projects. -->
 		<span class="mt-1 ml-auto flex h-1.5 w-40 justify-end gap-0.5 rows:hidden" aria-hidden="true">
@@ -102,6 +102,7 @@
 			used={t.budget.spent}
 			limit={t.budget.limit}
 			compact
+			asShare
 		/>
 	{:else}
 		<Money value={null} />

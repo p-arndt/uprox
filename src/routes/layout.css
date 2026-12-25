@@ -252,6 +252,12 @@
 /* The rules below are unlayered on purpose: they have to win over utilities inside
    vendored components, which must not be edited. */
 
+/* The tabular digits of Instrument Sans are other shapes, a 1 with a foot and a narrow percent sign,
+   and read like a second font. The class still marks figures; Geist Mono is even by nature. */
+.tabular-nums {
+	font-variant-numeric: normal;
+}
+
 /* A pale fill does not show where a control is, so every control has an edge (3:1). */
 :is(
 	[data-slot='input'],

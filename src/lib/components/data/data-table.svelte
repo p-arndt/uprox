@@ -64,7 +64,7 @@
 	{#if column.cell}
 		{@render column.cell(row)}
 	{:else}
-		{column.text?.(row) ?? '–'}
+		{column.text?.(row) ?? '—'}
 	{/if}
 {/snippet}
 

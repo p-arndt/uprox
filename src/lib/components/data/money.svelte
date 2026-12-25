@@ -28,7 +28,7 @@
 
 {#if text === null}
 	<span class="text-muted-foreground">
-		<span aria-hidden="true">–</span><span class="sr-only">Not available</span>
+		<span aria-hidden="true">—</span><span class="sr-only">Not available</span>
 	</span>
 {:else}
 	<span class="tabular-nums" title={format === 'compact' ? formatUsd(amount) : undefined}>

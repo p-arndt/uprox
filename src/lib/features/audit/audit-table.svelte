@@ -45,11 +45,11 @@
 	{#if row.details}
 		<span class="break-words">{row.details}</span>
 	{:else}
-		<span class="text-muted-foreground" aria-hidden="true">–</span><span class="sr-only">None</span>
+		<span class="text-muted-foreground" aria-hidden="true">—</span><span class="sr-only">None</span>
 	{/if}
 {/snippet}
 {#snippet ip(row: AuditItem)}
-	<span class="wrap-anywhere tabular-nums">{row.ip ?? '–'}</span>
+	<span class="wrap-anywhere tabular-nums">{row.ip ?? '—'}</span>
 {/snippet}
 
 <DataTable caption="Changes" {columns} rows={items} rowKey={(r) => r.id} {loading} tall />
