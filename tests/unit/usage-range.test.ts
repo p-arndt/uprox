@@ -195,6 +195,33 @@ describe('shiftRangeBack', () => {
 		expect(prev.end?.toISOString()).toBe(r.start.toISOString());
 		expect(prev.start.toISOString()).toBe('2026-06-01T12:34:56.000Z');
 	});
+
+	const before = (key: string, now?: string) => {
+		if (now) vi.setSystemTime(new Date(now));
+		const { start, end } = shiftRangeBack(resolveUsageRange(key));
+		return [start.toISOString(), end?.toISOString()];
+	};
+
+	it('compares a running period with the one before, up to the same day and time', () => {
+		expect(before('this-month')).toEqual(['2026-05-01T00:00:00.000Z', '2026-05-15T12:34:56.000Z']);
+		expect(before('today')).toEqual(['2026-06-14T00:00:00.000Z', '2026-06-14T12:34:56.000Z']);
+		expect(before('ytd')).toEqual(['2025-01-01T00:00:00.000Z', '2025-06-15T12:34:56.000Z']);
+	});
+
+	it('does not run past the end of a shorter month', () => {
+		expect(before('this-month', '2026-03-31T10:00:00.000Z')).toEqual([
+			'2026-02-01T00:00:00.000Z',
+			'2026-03-01T00:00:00.000Z'
+		]);
+	});
+
+	it('compares a finished month with the whole month before', () => {
+		expect(before('last-month')).toEqual(['2026-04-01T00:00:00.000Z', '2026-05-01T00:00:00.000Z']);
+		expect(before('last-month', '2026-01-10T00:00:00.000Z')).toEqual([
+			'2025-11-01T00:00:00.000Z',
+			'2025-12-01T00:00:00.000Z'
+		]);
+	});
 });
 
 describe('normalizeBucket', () => {

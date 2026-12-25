@@ -4,8 +4,8 @@ import {
 	orgUsageSeriesGrouped,
 	orgUsageFilterOptions
 } from '#lib/server/usage-queries/by-dimension.ts';
+import { orgUsageTrend } from '#lib/server/usage-queries/trend.ts';
 import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
-import { orgUsageSeries } from '#lib/server/usage-queries/series.ts';
 import { orgTokenMeters } from '#lib/server/usage-queries/meters.ts';
 import { orgTopMovers } from '#lib/server/usage-queries/movers.ts';
 import { orgModelEfficiency } from '#lib/server/usage-queries/efficiency.ts';
@@ -237,8 +237,8 @@ function lastRequestOrNull(visibility: Visibility, opts: ScopeOpts): Promise<str
  * project on a project page), and an installation with one team or project drops
  * that one: a dimension with one value is a label, not an analysis.
  *
- * Only what the first paint needs is awaited (headline totals, the sparkline
- * series, the stacked chart and the breakdown table). Everything else is
+ * Only what the first paint needs is awaited (headline totals, the
+ * stacked chart and the breakdown table). Everything else is
  * returned as a promise and streamed in, so the page is usable while the
  * secondary panels are still computing.
  *
@@ -282,17 +282,13 @@ export async function loadUsageAnalysis(
 				})
 			)
 		),
-		ranked(range, groupBy, filters).then((rows) => rows.slice(0, BREAKDOWN_LIMIT)),
-		// flat series behind the headline sparklines — same window, same filters
-		cached('series', range, { filters, bucket: unit }, () =>
-			orgUsageSeries(visibility, range, { ...scope, unit, filters })
-		)
+		ranked(range, groupBy, filters).then((rows) => rows.slice(0, BREAKDOWN_LIMIT))
 	]);
 
 	// Secondary panels: started now so they run alongside the first-paint
 	// queries, but returned un-awaited.
 	const secondary = {
-		// previous equal-length window — powers the headline deltas. Filters carry
+		// the window before (see shiftRangeBack) — powers the headline deltas. Filters carry
 		// over, or the comparison would be against a differently-scoped population.
 		prevTotals: streamed(
 			cached('prevTotals', prevRange, { filters }, () =>
@@ -300,6 +296,13 @@ export async function loadUsageAnalysis(
 			),
 			null,
 			'prevTotals'
+		),
+		trend: streamed(
+			cached('trend', range, { filters, bucket: unit }, () =>
+				orgUsageTrend(visibility, range, { ...scope, unit, filters })
+			),
+			[],
+			'trend'
 		),
 		donuts: streamed(
 			Promise.all(
@@ -352,7 +355,7 @@ export async function loadUsageAnalysis(
 		...behaviourPanels(visibility, range, { ...scope, filters, unit }, timeZone, cached)
 	};
 
-	const [totals, grouped, breakdown, series] = await firstPaint;
+	const [totals, grouped, breakdown] = await firstPaint;
 
 	const lastRequest =
 		totals.requests > 0 ? null : await lastRequestOrNull(visibility, { ...scope, filters });
@@ -372,7 +375,6 @@ export async function loadUsageAnalysis(
 		totals,
 		grouped,
 		breakdown,
-		series,
 		window: windowOf(range, now),
 		prevWindow: windowOf(prevRange, now),
 		lastRequestAt: lastRequest,

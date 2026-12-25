@@ -146,7 +146,9 @@ export async function orgBillingLineSeries(
 ): Promise<GroupedSeriesResult> {
 	const ranked =
 		opts.ranked ?? (await orgBillingLines(visibility, range, { ...opts, limit: undefined }));
-	const top = ranked.slice(0, opts.limit ?? 8);
+	const limit = opts.limit ?? 8;
+	// A single one left over keeps its name: "Others" would take the same room and say less.
+	const top = ranked.length === limit + 1 ? ranked : ranked.slice(0, limit);
 	const topKeys = new Set(top.map((r) => r.key));
 	const hasOthers = ranked.length > top.length;
 

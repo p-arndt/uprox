@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
@@ -42,6 +43,7 @@
 	<Popover.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} variant="outline" class="border-edge font-normal pointer-coarse:min-h-11">
+				<Plus class="text-muted-foreground" />
 				Add filter
 			</Button>
 		{/snippet}
@@ -68,7 +70,7 @@
 							data-checked={isOn(option.value)}
 							onSelect={() => toggle(option.value)}
 						>
-							<span class="min-w-0 truncate {dim === 'model' ? 'font-mono' : ''}">{label}</span>
+							<span class="min-w-0 truncate">{label}</span>
 							{#if option.hint}
 								<span class="shrink-0 text-xs text-muted-foreground">{option.hint}</span>
 							{/if}

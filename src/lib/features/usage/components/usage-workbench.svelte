@@ -47,11 +47,17 @@
 	} = $props();
 
 	const prevTotals = latest(() => analysis.prevTotals);
+	const trend = latest(() => analysis.trend);
 	const budgetStatuses = latest(() => budgets);
 	const comparison = $derived(
 		prevTotals.current === undefined ? 'pending' : prevTotals.current.failed ? 'failed' : 'ready'
 	);
 	const comparedWith = $derived(formatWindow(analysis.prevWindow.start, analysis.prevWindow.end));
+	const dates = $derived(
+		['today', 'yesterday', 'last-24h', 'custom'].includes(analysis.range)
+			? null
+			: formatWindow(analysis.window.start, analysis.window.end)
+	);
 	const hasTraffic = $derived(analysis.totals.requests > 0 || analysis.breakdown.length > 0);
 	const showBudgets = $derived(
 		!!budgetStatuses.current &&
@@ -92,10 +98,11 @@
 			<UsageChartSection
 				totals={analysis.totals}
 				prevTotals={prevTotals.current?.value ?? null}
-				trend={analysis.series.points}
 				{comparison}
 				{comparedWith}
 				period={view.rangeLabel}
+				{dates}
+				trend={trend.current?.value ?? []}
 				grouped={analysis.grouped}
 				groupBy={analysis.groupBy}
 				bucket={analysis.bucket}

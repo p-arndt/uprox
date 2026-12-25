@@ -9,6 +9,7 @@
 		value = $bindable(''),
 		options,
 		placeholder = 'Select',
+		prefix,
 		disabled = false,
 		onValueChange,
 		class: className = 'w-full',
@@ -20,6 +21,8 @@
 		value?: string;
 		options: SelectOption[];
 		placeholder?: string;
+		/** names the choice inside the control, where a label in front would break up a toolbar */
+		prefix?: string;
 		disabled?: boolean;
 		onValueChange?: (value: string) => void;
 		class?: string;
@@ -34,6 +37,7 @@
 <Select.Root type="single" {name} {disabled} bind:value {onValueChange}>
 	<Select.Trigger {id} {...aria} class={className}>
 		<span class="truncate {selected ? '' : 'text-muted-foreground'}">
+			{#if prefix}<span class="mr-1 text-muted-foreground">{prefix}</span>{/if}
 			{selected?.label ?? placeholder}
 		</span>
 	</Select.Trigger>

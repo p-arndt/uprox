@@ -4,7 +4,6 @@
 	import { SPARE_COLUMN, type Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import RowMenu from '#lib/components/data/row-menu.svelte';
-	import { formatCost } from '#lib/features/requests/money.ts';
 	import { OTHERS_COLOR } from '#lib/features/usage/colors.ts';
 	import {
 		dimensionLabel,
@@ -13,7 +12,14 @@
 		type UsageDimension
 	} from '#lib/features/usage/group.ts';
 	import type { DimensionUsageRow } from '#lib/features/usage/types.ts';
-	import { formatCount, formatPct, formatTokens, formatUsdRate } from '#lib/format.ts';
+	import {
+		formatCount,
+		formatPct,
+		formatTokens,
+		formatUsd,
+		formatUsdFixed,
+		formatUsdRate
+	} from '#lib/format.ts';
 	import { createTableState } from '#lib/state/table.svelte.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
@@ -43,6 +49,8 @@
 	} = $props();
 
 	const share = (r: DimensionUsageRow) => (total > 0 ? r.costUsd / total : 0);
+	const shareText = (r: DimensionUsageRow) =>
+		share(r) > 0 && share(r) < 0.0005 ? '<0.1%' : formatPct(share(r));
 	const perRequestCost = (r: DimensionUsageRow) => (r.requests > 0 ? r.costUsd / r.requests : 0);
 	const by =
 		(of: (r: DimensionUsageRow) => number) => (a: DimensionUsageRow, b: DimensionUsageRow) =>
@@ -91,17 +99,17 @@
 			cell: shareCell,
 			numeric: true,
 			sortable: true,
-			class: SPARE_COLUMN
+			// takes the room the names leave, so the bars can be compared
+			class: `w-[30%] ${SPARE_COLUMN}`
 		},
 		...(splitsRequests ? [] : [figure('requests', 'Requests', (r) => formatCount(r.requests))]),
 		figure('input', 'Input', (r) => formatTokens(r.inputTokens)),
 		figure('output', 'Output', (r) => formatTokens(r.outputTokens)),
 		...(splitsRequests
 			? []
-			: [figure('perRequest', 'Cost per request', (r) => formatCost(perRequestCost(r)))]),
+			: [figure('perRequest', 'Cost per request', (r) => formatUsdFixed(perRequestCost(r), 4))]),
 		...(hasRate ? [figure('rate', 'Per 1M tokens', (r) => formatUsdRate(r.ratePerMtok))] : [])
 	]);
-	const largest = $derived(Math.max(...rows.map(share)) || 1);
 	const linked = $derived(rows.some((r) => requestsHref?.(r)));
 	const marks = $derived(projectColours(rows.map((r) => r.label)));
 </script>
@@ -109,7 +117,7 @@
 {#snippet name(row: DimensionUsageRow)}
 	<!-- A cell grows with a long name instead of cutting it, so the name gets what the figures leave. -->
 	<span
-		class="flex max-w-[calc(100cqw-33.5rem)] min-w-0 items-center gap-3.5 text-base @min-[58rem]/table:max-w-[calc(100cqw-43.5rem)] rows:max-w-none"
+		class="flex max-w-[calc(100cqw-33.5rem)] min-w-0 items-center gap-3 @min-[58rem]/table:max-w-[calc(100cqw-43.5rem)] rows:max-w-none"
 	>
 		<UsageRowMark {dim} value={row.key} label={row.label} colour={marks.get(row.label)} large />
 		<span class="flex min-w-0 flex-col">
@@ -119,25 +127,32 @@
 				<UsageRowName {dim} value={row.key} label={row.label} />
 			{/if}
 			{#if row.hint}
-				<span class="truncate text-sm text-muted-foreground">{row.hint}</span>
+				<span class="truncate text-xs text-muted-foreground">{row.hint}</span>
 			{/if}
 		</span>
 	</span>
 {/snippet}
 {#snippet spendCell(row: DimensionUsageRow)}
-	<span class="text-lg font-semibold tracking-tight">{formatCost(row.costUsd)}</span>
+	<span class="font-medium" title={formatUsd(row.costUsd)}>
+		{formatUsdFixed(row.costUsd)}
+	</span>
 {/snippet}
-<!-- The bar has the colour of the row in the chart, so the table explains it too. -->
+<!-- The bar has the colour of the row in the chart, so the table explains it too. Its full
+     length is all spend, as the percentage beside it says. -->
 {#snippet shareCell(row: DimensionUsageRow)}
-	<span class="inline-flex items-center justify-end gap-2.5">
-		<span class="h-1.5 w-20 overflow-hidden rounded-full bg-border rows:w-12" aria-hidden="true">
+	<span class="flex items-center justify-end gap-2.5 rows:justify-start">
+		<span
+			class="h-1 min-w-20 flex-1 overflow-hidden rounded-full bg-border rows:max-w-20 rows:min-w-12"
+			aria-hidden="true"
+		>
 			<span
 				class="block h-full rounded-full"
-				style:width="{(share(row) / largest) * 100}%"
+				style:width="{share(row) * 100}%"
+				style:min-width={share(row) > 0 ? '3px' : undefined}
 				style:background-color={colours.get(row.key) ?? OTHERS_COLOR}
 			></span>
 		</span>
-		<span class="w-12 rows:w-auto">{formatPct(share(row))}</span>
+		<span class="w-12 rows:w-auto">{shareText(row)}</span>
 	</span>
 {/snippet}
 {#snippet menu(row: DimensionUsageRow)}

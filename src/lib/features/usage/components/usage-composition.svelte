@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { formatCost } from '#lib/features/requests/money.ts';
 	import { COMPOSITION_REST_KEY, compositionBars } from '#lib/features/usage/composition.ts';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
 	import { dimensionLabel } from '#lib/features/usage/group.ts';
 	import type { UsageDonutPanel } from '#lib/features/usage/types.ts';
-	import { formatPct } from '#lib/format.ts';
+	import { formatPct, formatUsdFixed } from '#lib/format.ts';
 	import UsageRowMark from './usage-row-mark.svelte';
 	import UsageRowName from './usage-row-name.svelte';
 
@@ -54,7 +53,7 @@
 									</span>
 								{/if}
 								<span class="shrink-0 tabular-nums">
-									{formatCost(bar.costUsd)}
+									{formatUsdFixed(bar.costUsd)}
 									<span class="inline-block w-12 text-right text-muted-foreground">
 										{formatPct(bar.share)}
 									</span>

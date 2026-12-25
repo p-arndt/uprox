@@ -92,6 +92,22 @@ export function formatUsd(value: number | string | null | undefined): string {
 }
 
 /**
+ * USD with the same number of decimals in every row, so a column lines up at the decimal point
+ * and a tiny amount does not become its longest and loudest entry. What rounds to nothing reads
+ * "<$0.01", because "$0.00" would claim it was free.
+ */
+export function formatUsdFixed(value: number, digits = 2): string {
+	const n = Number.isFinite(value) ? value : 0;
+	const smallest = 10 ** -digits;
+	const tiny = n > 0 && n < smallest / 2;
+	const text = (tiny ? smallest : n).toLocaleString(LOCALE, {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits
+	});
+	return `${tiny ? '<' : ''}$${text}`;
+}
+
+/**
  * USD condensed for tight contexts (axis ticks, legend entries) where the exact
  * cents matter less than the magnitude: $1.2M, $12.5K, $155.56.
  */

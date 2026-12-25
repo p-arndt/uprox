@@ -31,10 +31,5 @@
 		{name}
 	</a>
 {:else}
-	<span
-		class="min-w-0 truncate font-medium {dim === 'model' && real ? 'font-mono' : ''}"
-		title={name}
-	>
-		{name}
-	</span>
+	<span class="min-w-0 truncate font-medium" title={name}>{name}</span>
 {/if}

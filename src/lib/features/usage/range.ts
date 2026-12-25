@@ -22,9 +22,9 @@ export const USAGE_RANGES: readonly UsageRangeOption[] = [
 	{ key: 'last-24h', label: 'Last 24 hours' },
 	{ key: '7d', label: 'Last 7 days' },
 	{ key: '30d', label: 'Last 30 days' },
+	{ key: '90d', label: 'Last 90 days' },
 	{ key: 'this-month', label: 'This month' },
 	{ key: 'last-month', label: 'Last month' },
-	{ key: '90d', label: 'Last 90 days' },
 	{ key: 'ytd', label: 'Year to date' }
 ];
 
@@ -261,15 +261,36 @@ export function resolveSeriesBucket(
 	return unit;
 }
 
+/** How far back the calendar period before starts. */
+const MONTHS_BACK: Partial<Record<ResolvedRangeKey, number>> = {
+	'this-month': 1,
+	'last-month': 1,
+	ytd: 12
+};
+
 /**
- * The window immediately preceding `range`, of equal length — the baseline for
- * the "compare to previous period" overlay. Rolling windows are measured against
- * "now"; the returned range always carries an explicit exclusive `end` (it abuts
- * the current window's start) so it bounds cleanly. Keyed `'custom'` because it
- * is a derived, arbitrary window rather than a preset.
+ * The window `range` is compared with. A calendar period is compared with the one before it,
+ * and while it is still running only up to the same day and time: December 1 to 25 against
+ * November 1 to 25. All others are compared with the equally long window that ends where they
+ * start. The returned range always has an exclusive `end`. Keyed `'custom'` because it is a
+ * derived window rather than a preset.
  */
 export function shiftRangeBack(range: ResolvedRange): ResolvedRange {
-	const end = range.start;
-	const span = (range.end ?? new Date()).getTime() - range.start.getTime();
-	return { key: 'custom', start: new Date(end.getTime() - span), end };
+	const { start } = range;
+	const end = range.end ?? new Date();
+	const months = MONTHS_BACK[range.key];
+	if (months) {
+		const before = Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - months, 1);
+		const sameMoment = new Date(end);
+		sameMoment.setUTCMonth(sameMoment.getUTCMonth() - months);
+		// A shorter month has no 31st; it is then compared as a whole.
+		const until = range.end ? start.getTime() : Math.min(sameMoment.getTime(), start.getTime());
+		return { key: 'custom', start: new Date(before), end: new Date(until) };
+	}
+	const span = range.key === 'today' ? DAY_MS : end.getTime() - start.getTime();
+	return {
+		key: 'custom',
+		start: new Date(start.getTime() - span),
+		end: range.key === 'today' ? new Date(end.getTime() - DAY_MS) : start
+	};
 }

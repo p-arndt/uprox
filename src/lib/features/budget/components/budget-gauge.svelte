@@ -10,6 +10,7 @@
 		type BudgetRow,
 		type BudgetStatus
 	} from '#lib/features/budget/budget.ts';
+	import { formatUsdFixed } from '#lib/format.ts';
 	import { levelName } from '#lib/features/limits/limit-text.ts';
 
 	// Renders nothing while no budget is set.
@@ -48,6 +49,7 @@
 						used={row.spentUsd}
 						limit={row.budgetUsd}
 						warnAt={threshold}
+						format={formatUsdFixed}
 					/>
 				</li>
 			{/each}

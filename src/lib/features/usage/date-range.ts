@@ -1,8 +1,7 @@
 /**
- * The one formatter for date ranges on the usage pages: the custom-range label,
- * the range picker's button and the "compared with" tooltips all read the same
- * way. Dates are the viewer's locale (unlike the figures, which stay en-US, see
- * format.ts) because a date is read, not reconciled against a column of numbers.
+ * The one formatter for date ranges on the usage pages: the range picker's button, the line
+ * above the figures and the comparisons all read the same way. Like the figures (see format.ts)
+ * and the axis of the chart, dates are written in English, whatever the locale of the viewer.
  *
  * Everything is formatted in UTC: the windows are UTC-aligned (see range.ts), and
  * rendering them in local time would shift a "Jan 1 – Jan 31" custom range to
@@ -10,6 +9,7 @@
  */
 
 const DAY_MS = 86_400_000;
+const LOCALE = 'en-US';
 
 function parseYmd(value: string): Date | null {
 	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -17,38 +17,50 @@ function parseYmd(value: string): Date | null {
 	return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
 }
 
-function fmt(locale: string | undefined, opts: Intl.DateTimeFormatOptions) {
-	return new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' });
-}
-
-/**
- * An inclusive span of calendar days (`YYYY-MM-DD`), e.g. "Jan 1 – 31, 2026".
- * Falls back to the raw strings when either bound is malformed, so a hand-edited
- * URL still renders something recognisable.
- */
-export function formatDayRange(from: string, to: string, locale?: string): string {
-	const start = parseYmd(from);
-	const end = parseYmd(to);
-	if (!start || !end) return `${from} – ${to}`;
-	const f = fmt(locale, { dateStyle: 'medium' });
+/** A span from `start` to `end`, both included. The year is written unless it is this one. */
+function formatSpan(start: Date, end: Date, now: Date, time?: Intl.DateTimeFormatOptions): string {
+	const thisYear = now.getUTCFullYear();
+	const obvious = start.getUTCFullYear() === thisYear && end.getUTCFullYear() === thisYear;
+	const f = new Intl.DateTimeFormat(LOCALE, {
+		month: 'short',
+		day: 'numeric',
+		year: obvious ? undefined : 'numeric',
+		timeZone: 'UTC',
+		...time
+	});
 	return start.getTime() === end.getTime() ? f.format(start) : f.formatRange(start, end);
 }
 
 /**
- * A resolved window given as ISO instants with an exclusive end. Day-aligned
- * windows read as calendar days (the exclusive end becomes the last included
- * day); anything else — a rolling "last 24h" — needs the time of day to say
- * which 24 hours it was.
+ * An inclusive span of calendar days (`YYYY-MM-DD`), e.g. "Jan 1 – 31".
+ * Falls back to the raw strings when either bound is malformed, so a hand-edited
+ * URL still renders something recognisable.
  */
-export function formatWindow(startIso: string, endIso: string, locale?: string): string {
-	const start = new Date(startIso);
-	const end = new Date(endIso);
-	if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
-	const dayAligned = start.getTime() % DAY_MS === 0 && end.getTime() % DAY_MS === 0;
-	if (dayAligned && end > start) {
-		const last = new Date(end.getTime() - DAY_MS);
-		const f = fmt(locale, { dateStyle: 'medium' });
-		return last.getTime() === start.getTime() ? f.format(start) : f.formatRange(start, last);
+export function formatDayRange(from: string, to: string, now = new Date()): string {
+	const start = parseYmd(from);
+	const end = parseYmd(to);
+	return start && end ? formatSpan(start, end, now) : `${from} – ${to}`;
+}
+
+/** The first and the last calendar day a window touches; its end is exclusive. */
+export function windowDays(startIso: string, endIso: string): [Date, Date] {
+	const day = (ms: number) => new Date(Math.floor(ms / DAY_MS) * DAY_MS);
+	const start = Date.parse(startIso);
+	return [day(start), day(Math.max(start, Date.parse(endIso) - 1))];
+}
+
+/**
+ * A resolved window given as ISO instants with an exclusive end. It reads as calendar days.
+ * Only a short window that starts or ends within a day needs the time to say which hours it was.
+ */
+export function formatWindow(startIso: string, endIso: string, now = new Date()): string {
+	const start = Date.parse(startIso);
+	const end = Date.parse(endIso);
+	if (Number.isNaN(start) || Number.isNaN(end)) return '';
+	const wholeDays = start % DAY_MS === 0 && end % DAY_MS === 0;
+	if (wholeDays || end - start > 2 * DAY_MS) {
+		return formatSpan(...windowDays(startIso, endIso), now);
 	}
-	return `${fmt(locale, { dateStyle: 'medium', timeStyle: 'short' }).formatRange(start, end)} UTC`;
+	const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+	return `${formatSpan(new Date(start), new Date(end), now, time)} UTC`;
 }

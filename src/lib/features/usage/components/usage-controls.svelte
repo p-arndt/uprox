@@ -23,8 +23,6 @@
 		options: UsageFilterOptions | undefined;
 	} = $props();
 
-	const id = $props.id();
-
 	// A dimension with one value is a label, not an analysis. The one in use stays, or it
 	// could not be left again.
 	const inUse = $derived([analysis.groupBy, ...analysis.filters.map((f) => f.dim)]);
@@ -47,18 +45,16 @@
 	hrefWith={view.hrefWith}
 	customFrom={analysis.customFrom}
 	customTo={analysis.customTo}
+	window={analysis.window}
 	onApplyCustom={view.applyCustom}
 />
-<div class="flex items-center gap-2 sm:ml-1">
-	<label for="{id}-group" class="shrink-0 text-muted-foreground">Group by</label>
-	<SelectField
-		id="{id}-group"
-		value={analysis.groupBy}
-		options={dims.map((d) => ({ value: d.key, label: d.label }))}
-		onValueChange={(value) => view.setGroupBy(value as UsageDimension)}
-		class="w-40 max-sm:flex-1"
-	/>
-</div>
+<SelectField
+	prefix="Group by"
+	value={analysis.groupBy}
+	options={dims.map((d) => ({ value: d.key, label: d.label }))}
+	onValueChange={(value) => view.setGroupBy(value as UsageDimension)}
+	class="w-48 bg-transparent hover:bg-muted max-sm:w-full pointer-coarse:min-h-11"
+/>
 {#if filterable.length}
 	<UsageFilterPicker
 		filters={analysis.filters}

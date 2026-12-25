@@ -3,14 +3,19 @@ import { db } from '#lib/server/db/index.ts';
 import { providerConnection, requestLog } from '#lib/server/db/schema.ts';
 import type { Visibility } from '#lib/server/visibility.ts';
 import type { ResolvedRange } from '#lib/features/usage/range.ts';
-import { NULL_VALUE, USAGE_DIMENSIONS } from '#lib/features/usage/group.ts';
+import {
+	NULL_VALUE,
+	OTHERS_KEY,
+	USAGE_DIMENSIONS,
+	type UsageDimension
+} from '#lib/features/usage/group.ts';
 import {
 	orgUsageByDimension,
 	orgUsageFilterOptions,
 	orgUsageSeriesGrouped
 } from '#lib/server/usage-queries/by-dimension.ts';
+import { orgUsageTrend } from '#lib/server/usage-queries/trend.ts';
 import { orgUsageTotals } from '#lib/server/usage-queries/totals.ts';
-import { orgUsageSeries } from '#lib/server/usage-queries/series.ts';
 import { orgTokenMeters } from '#lib/server/usage-queries/meters.ts';
 import { orgTopMovers } from '#lib/server/usage-queries/movers.ts';
 import { orgModelEfficiency } from '#lib/server/usage-queries/efficiency.ts';
@@ -97,7 +102,7 @@ describe('visibility', () => {
 		expect((await orgTokenMeters(NOTHING, range)).totalTokens).toBe(0);
 		expect(await orgModelEfficiency(NOTHING, range)).toEqual([]);
 		expect(await lastRequestAt(NOTHING)).toBeNull();
-		expect((await orgUsageSeries(NOTHING, range)).points.every((p) => p.requests === 0)).toBe(true);
+		expect((await orgUsageSeriesGrouped(NOTHING, range, 'project')).series).toEqual([]);
 		expect(await orgStats(NOTHING)).toMatchObject({ projects: 0, connections: 0, requests: 0 });
 		expect((await orgDailyStats(NOTHING, 3)).every((d) => d.requests === 0)).toBe(true);
 	});
@@ -127,6 +132,36 @@ describe('dimensions', () => {
 		expect(options.environment.map((o) => o.value).sort()).toEqual(['production', 'staging']);
 	});
 
+	it('adds up over time to the totals and leaves an empty bucket without a response time', async () => {
+		const longer = { ...range, start: new Date('2026-02-28T00:00:00Z') };
+		const points = await orgUsageTrend(ALL, longer, { unit: 'day' });
+		const totals = await orgUsageTotals(ALL, longer);
+		expect(points.map((p) => p.bucket.slice(0, 10))).toEqual([
+			'2026-02-28',
+			'2026-03-01',
+			'2026-03-02'
+		]);
+		expect(points[0]).toMatchObject({ requests: 0, costUsd: 0, latencyP50: null });
+		const sum = (of: (p: (typeof points)[number]) => number) =>
+			points.reduce((all, p) => all + of(p), 0);
+		expect(sum((p) => p.requests)).toBe(totals.requests);
+		expect(sum((p) => p.costUsd)).toBe(totals.costUsd);
+		expect(sum((p) => p.cacheReadTokens)).toBe(totals.cacheReadTokens);
+		// the cache hit of that day has no say in its response time
+		expect(points[2]?.latencyP50).toBe(400);
+		expect((await orgUsageTrend(NOTHING, range)).every((p) => p.requests === 0)).toBe(true);
+	});
+
+	it('folds the rest into "Others", but keeps the name of a single one', async () => {
+		const keys = async (dim: UsageDimension, limit: number) =>
+			(await orgUsageSeriesGrouped(ALL, range, dim, { limit })).series.map((s) => s.key);
+		expect(await keys('project', 1)).toEqual([b.projectId, a.projectId]);
+		const lines = (await orgUsageByDimension(ALL, range, 'line')).map((r) => r.key);
+		expect(lines.length).toBeGreaterThan(2);
+		expect(await keys('line', lines.length - 1)).toEqual(lines);
+		expect(await keys('line', 1)).toEqual([lines[0], OTHERS_KEY]);
+	});
+
 	it('names entities from their tables and keeps unrouted traffic', async () => {
 		const projects = await orgUsageByDimension(ALL, range, 'project');
 		expect(projects.map((r) => r.label)).toEqual(['b-project', 'a-project']);
@@ -138,13 +173,15 @@ describe('dimensions', () => {
 	});
 
 	it('buckets by UTC day and filters by the new dimensions', async () => {
-		const series = await orgUsageSeries(ALL, range, {
+		const { buckets, series } = await orgUsageSeriesGrouped(ALL, range, 'environment', {
 			unit: 'day',
 			filters: [{ dim: 'environment', values: ['production'] }]
 		});
-		expect(series.points.slice(0, 2).map((p) => [p.bucket, p.requests, p.costUsd])).toEqual([
-			['2026-03-01T00:00:00Z', 1, 1],
-			['2026-03-02T00:00:00Z', 1, 0]
+		expect(buckets.slice(0, 2)).toEqual(['2026-03-01T00:00:00Z', '2026-03-02T00:00:00Z']);
+		expect(series.map((s) => s.key)).toEqual(['production']);
+		expect(series[0]?.points.slice(0, 2).map((p) => [p.requests, p.costUsd])).toEqual([
+			[1, 1],
+			[1, 0]
 		]);
 	});
 

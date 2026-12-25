@@ -1,5 +1,11 @@
 /** The figures above the chart, built from window totals. */
-import { formatCount, formatDuration, formatPct, formatTokens, formatUsd } from '#lib/format.ts';
+import {
+	formatCount,
+	formatDuration,
+	formatPct,
+	formatTokens,
+	formatUsdFixed
+} from '#lib/format.ts';
 import type { UsageMetric } from './metric';
 import type { UsageTotals } from './types';
 
@@ -21,6 +27,8 @@ export interface HeadlineFigure {
 	/** the figure is also what the chart can show */
 	metric?: UsageMetric;
 	value: string;
+	/** the figure as a number, to draw it over time; null when nothing was measured */
+	amount: number | null;
 	/** what the figure is made of; empty when there is nothing to add */
 	note: string;
 	/** explains a label that does not explain itself */
@@ -65,14 +73,16 @@ export function headlineFigures(
 		{
 			label: 'Spend',
 			metric: 'cost',
-			value: formatUsd(totals.costUsd),
-			note: perRequest === null ? '' : `${formatUsd(perRequest)} per request`,
+			value: formatUsdFixed(totals.costUsd),
+			amount: totals.costUsd,
+			note: perRequest === null ? '' : `${formatUsdFixed(perRequest, 4)} per request`,
 			...change((t) => t.costUsd, 'percent')
 		},
 		{
 			label: 'Requests',
 			metric: 'requests',
 			value: formatCount(totals.requests),
+			amount: totals.requests,
 			note: `${formatCount(totals.requests - totals.errors - totals.denied)} succeeded`,
 			...change((t) => t.requests, 'percent')
 		},
@@ -80,18 +90,21 @@ export function headlineFigures(
 			label: 'Tokens',
 			metric: 'tokens',
 			value: formatTokens(tokens(totals)),
+			amount: tokens(totals),
 			note: `${formatTokens(totals.inputTokens)} in, ${formatTokens(totals.outputTokens)} out`,
 			...change(tokens, 'percent')
 		},
 		{
 			label: 'Failed and refused',
 			value: share(failedShare),
+			amount: failedShare(totals),
 			note: `${formatCount(totals.errors)} failed, ${formatCount(totals.denied)} refused`,
 			...change(failedShare, 'points')
 		},
 		{
 			label: 'Provider cache',
 			value: share(cacheShare),
+			amount: cacheShare(totals),
 			note: `${formatTokens(totals.cacheReadTokens)} of ${formatTokens(totals.inputTokens)} input`,
 			hint: 'Share of the input tokens that came from the cache of the provider',
 			...change(cacheShare, 'points')
@@ -99,6 +112,7 @@ export function headlineFigures(
 		{
 			label: 'Response time',
 			value: formatDuration(totals.latencyP50),
+			amount: totals.latencyP50,
 			note: totals.latencyP95 === null ? '' : `95% within ${formatDuration(totals.latencyP95)}`,
 			hint: 'Median: half of the requests were answered faster',
 			...change((t) => t.latencyP50, 'percent')

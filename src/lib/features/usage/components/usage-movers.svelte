@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
-	import { formatCost } from '#lib/features/requests/money.ts';
+	import { formatUsdFixed } from '#lib/format.ts';
 	import { projectColours } from '#lib/components/brand/project-colours.ts';
 	import { dimensionLabel, type UsageDimension } from '#lib/features/usage/group.ts';
 	import type { UsageMover } from '#lib/features/usage/types.ts';
@@ -21,7 +21,7 @@
 
 	const marks = $derived(projectColours(movers.map((m) => m.label)));
 	const largest = $derived(Math.max(0, ...movers.map((m) => Math.abs(m.deltaUsd))));
-	const signed = (value: number) => `${value > 0 ? '+' : '−'}${formatCost(Math.abs(value))}`;
+	const signed = (value: number) => `${value > 0 ? '+' : '−'}${formatUsdFixed(Math.abs(value))}`;
 
 	function percent(m: UsageMover): string {
 		if (m.isNew) return 'New';
@@ -32,8 +32,8 @@
 
 	const columns = $derived<Column<UsageMover>[]>([
 		{ key: 'name', label: dimensionLabel(dim), cell: name },
-		{ key: 'before', label: 'Before', text: (m) => formatCost(m.previousUsd), numeric: true },
-		{ key: 'now', label: 'Now', text: (m) => formatCost(m.currentUsd), numeric: true },
+		{ key: 'before', label: 'Before', text: (m) => formatUsdFixed(m.previousUsd), numeric: true },
+		{ key: 'now', label: 'Now', text: (m) => formatUsdFixed(m.currentUsd), numeric: true },
 		{ key: 'change', label: 'Change', text: (m) => signed(m.deltaUsd), numeric: true },
 		{ key: 'percent', label: 'In percent', text: percent, numeric: true },
 		{ key: 'bar', label: 'Less or more', cell: bar, class: 'w-56 rows:hidden' }

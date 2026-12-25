@@ -34,22 +34,6 @@ export interface UsageTotals {
 	embeddingOutputTokens: number;
 }
 
-export interface UsageSeriesPoint {
-	/** UTC-aligned bucket start, ISO-8601 with a trailing Z (e.g. 2026-06-03T00:00:00Z) */
-	bucket: string;
-	requests: number;
-	denied: number;
-	costUsd: number;
-	inputTokens: number;
-	outputTokens: number;
-}
-
-export interface UsageSeries {
-	/** bucket granularity used for the window (see resolveSeriesBucket) */
-	unit: SeriesBucket;
-	points: UsageSeriesPoint[];
-}
-
 /** One row of a by-dimension breakdown: a single series' totals over the window. */
 export interface DimensionUsageRow {
 	/** the raw grouping value — a uuid, a model name, or NULL_VALUE/OTHERS_KEY */
@@ -71,6 +55,23 @@ export interface DimensionUsageRow {
 	 * rate card it was never taken from.
 	 */
 	ratePerMtok?: number | null;
+}
+
+/** The headline figures of one bucket of the chart. */
+export interface UsageTrendPoint extends Pick<
+	UsageTotals,
+	| 'requests'
+	| 'costUsd'
+	| 'errors'
+	| 'denied'
+	| 'inputTokens'
+	| 'outputTokens'
+	| 'cacheReadTokens'
+	| 'latencyP50'
+	| 'latencyP95'
+> {
+	/** UTC-aligned bucket start, ISO-8601 with a trailing Z */
+	bucket: string;
 }
 
 /** One coloured band of the stacked chart: a series and its value per bucket. */
@@ -206,18 +207,19 @@ export interface UsageAnalysis {
 	totals: UsageTotals;
 	grouped: GroupedSeriesResult;
 	breakdown: DimensionUsageRow[];
-	series: UsageSeries;
 	/** the resolved window as ISO instants, exclusive end ("now" for rolling windows) */
 	window: UsageWindow;
-	/** the equal-length window the deltas compare against */
+	/** the window the deltas compare against, see shiftRangeBack */
 	prevWindow: UsageWindow;
 	/**
 	 * the latest request in scope and filters, ever — only looked up when the
 	 * window is empty, null otherwise or when there has never been one
 	 */
 	lastRequestAt: string | null;
-	/** previous equal-length window; null when the comparison failed */
+	/** totals of `prevWindow`; null when the comparison failed */
 	prevTotals: Promise<Streamed<UsageTotals | null>>;
+	/** the headline figures per bucket of the chart; empty when the query failed */
+	trend: Promise<Streamed<UsageTrendPoint[]>>;
 	filterOptions: Promise<Streamed<UsageFilterOptions>>;
 	donuts: Promise<Streamed<UsageDonutPanel[]>>;
 	/** null when the meter breakdown failed */

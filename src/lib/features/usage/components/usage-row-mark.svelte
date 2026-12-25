@@ -24,7 +24,7 @@
 </script>
 
 {#if dim === 'model' || dim === 'provider'}
-	<ModelMark model={real ? value : null} class={large ? 'size-10' : 'size-5 rounded-md'} />
+	<ModelMark model={real ? value : null} class={large ? 'size-8' : 'size-5 rounded-md'} />
 {:else if real && dim === 'project'}
-	<ProjectMark name={label} {colour} class={large ? 'size-10' : 'size-5'} />
+	<ProjectMark name={label} {colour} class={large ? 'size-8' : 'size-5'} />
 {/if}

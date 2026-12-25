@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { SPARE_COLUMN, type Column } from '#lib/components/data/data-table.ts';
 	import DataTable from '#lib/components/data/data-table.svelte';
-	import { formatCost } from '#lib/features/requests/money.ts';
 	import type { ModelEfficiency } from '#lib/features/usage/types.ts';
-	import { formatDuration, formatPct } from '#lib/format.ts';
+	import { formatDuration, formatPct, formatUsdFixed } from '#lib/format.ts';
 	import { createTableState } from '#lib/state/table.svelte.ts';
 
 	let { rows }: { rows: ModelEfficiency[] } = $props();
@@ -37,10 +36,10 @@
 		{ key: 'model', label: 'Model', cell: model, sortable: true },
 		// The breakdown has it too.
 		{
-			...figure('perRequest', 'Cost per request', (r) => formatCost(r.costPerRequest)),
+			...figure('perRequest', 'Cost per request', (r) => formatUsdFixed(r.costPerRequest, 4)),
 			class: SPARE_COLUMN
 		},
-		figure('perTokens', 'Per 1K tokens', (r) => formatCost(r.costPer1kTokens)),
+		figure('perTokens', 'Per 1M tokens', (r) => formatUsdFixed(r.costPer1kTokens * 1000)),
 		figure('ratio', 'Output per input', (r) => r.outputRatio?.toFixed(2) ?? '—'),
 		figure('cache', 'Cache share', (r) => formatPct(r.cacheReadShare, 0)),
 		figure('median', 'Median time', (r) => formatDuration(r.latencyP50)),
@@ -53,7 +52,7 @@
 	<span
 		class="flex max-w-[calc(100cqw-39.5rem)] min-w-0 flex-wrap items-baseline gap-x-2 @min-[58rem]/table:max-w-[calc(100cqw-48rem)] rows:max-w-none"
 	>
-		<span class="truncate font-mono font-medium" title={row.model}>{row.model}</span>
+		<span class="truncate font-medium" title={row.model}>{row.model}</span>
 		{#if row.provider}<span class="text-xs text-muted-foreground">{row.provider}</span>{/if}
 	</span>
 {/snippet}

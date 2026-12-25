@@ -146,7 +146,10 @@ describe('layout helpers', () => {
 describe('axisLabel', () => {
 	it('uses the en-US compact formatters regardless of metric', () => {
 		expect(axisLabel(0, 'cost')).toBe('$0');
-		expect(axisLabel(2.5, 'cost')).toBe('$2.5');
+		expect(axisLabel(2.5, 'cost')).toBe('$2.50');
+		expect(axisLabel(5, 'cost', 2.5)).toBe('$5.00');
+		expect(axisLabel(0.8, 'cost', 0.2)).toBe('$0.80');
+		expect(axisLabel(0.0005, 'cost')).toBe('$0.0005');
 		expect(axisLabel(0.05, 'cost')).toBe('$0.05');
 		expect(axisLabel(2_500, 'cost')).toBe('$2.5K');
 		expect(axisLabel(25_000, 'cost')).toBe('$25K');

@@ -14,6 +14,10 @@
 
 	// Below 0.05 the rounded figure reads 0.0, which must not carry a direction.
 	const flat = $derived(value !== null && Math.abs(value) < 0.05);
+	// Past a doubling, a tenth of a percent says nothing.
+	const amount = $derived(
+		value === null ? '' : Math.abs(value).toFixed(Math.abs(value) < 100 ? 1 : 0)
+	);
 	const steep = $derived(tone === 'cost' && value !== null && value >= 25);
 </script>
 
@@ -29,7 +33,7 @@
 			<svg viewBox="0 0 8 8" class="mr-0.5 inline size-2" aria-hidden="true">
 				<path d={value > 0 ? 'M4 1 7.5 7H.5Z' : 'M4 7 7.5 1H.5Z'} fill="currentColor" />
 			</svg><span class="sr-only">{value > 0 ? 'Up' : 'Down'}</span>
-			{Math.abs(value).toFixed(1)}{unit}
+			{amount}{unit}
 		{/if}
 	</span>
 {/if}

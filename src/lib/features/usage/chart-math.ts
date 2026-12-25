@@ -146,25 +146,31 @@ export function bucketCenterPct(bucketIdx: number, bucketCount: number): number 
 	return ((bucketIdx + 0.5) / bucketCount) * 100;
 }
 
+/** The decimals it takes to write a step; cents are always written in full. */
+function usdDecimals(step: number): number {
+	let decimals = 0;
+	while (decimals < 8 && Math.abs(Number(step.toFixed(decimals)) - step) > step * 1e-6) decimals++;
+	return decimals === 1 ? 2 : decimals;
+}
+
 /**
- * Cost tick text. Ticks are round numbers, so trailing zeroes are dropped and
- * compact notation starts at $1K to keep the axis narrow ($0, $2.5, $2.5K).
+ * Cost tick text. All ticks of an axis have the decimals of its step, so they line up, and
+ * compact notation starts at $1K to keep the axis narrow ($0, $2.50, $2.5K).
  */
-export function axisUsd(v: number): string {
+function axisUsd(v: number, step: number): string {
 	if (v === 0) return '$0';
 	if (Math.abs(v) >= 1000) {
 		return `$${v.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })}`;
 	}
-	const decimals = Math.abs(v) < 0.1 ? 3 : Math.abs(v) < 10 ? 2 : 0;
-	return `$${Number(v.toFixed(decimals)).toLocaleString('en-US')}`;
+	return `$${v.toFixed(usdDecimals(step))}`;
 }
 
 /**
  * Axis-tick text: the shortest label that still identifies the level, which is
  * why the compact formatters are used rather than the exact headline ones.
  */
-export function axisLabel(v: number, metric: ChartFigure): string {
-	if (metric === 'cost') return axisUsd(v);
+export function axisLabel(v: number, metric: ChartFigure, step = v): string {
+	if (metric === 'cost') return axisUsd(v, step);
 	// Ticks are round numbers, so "30s" says as much as "30.00s".
 	if (metric === 'duration') {
 		return v === 0 ? '0' : v < 1000 ? `${v}ms` : `${Number((v / 1000).toFixed(2))}s`;

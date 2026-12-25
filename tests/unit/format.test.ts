@@ -4,6 +4,7 @@ import {
 	formatDateTime,
 	relativeTime,
 	formatUsd,
+	formatUsdFixed,
 	formatUsdRate
 } from '#lib/format.ts';
 
@@ -39,6 +40,23 @@ describe('formatUsd', () => {
 
 	it('formats negatives with the sign after the dollar glyph', () => {
 		expect(formatUsd(-1.5)).toMatch(/^\$-1[.,]50$/);
+	});
+});
+
+describe('formatUsdFixed', () => {
+	it('keeps the decimals whatever the size', () => {
+		expect([1284.6, 0.23, 0.0077, 0].map((v) => formatUsdFixed(v))).toEqual([
+			'$1,284.60',
+			'$0.23',
+			'$0.01',
+			'$0.00'
+		]);
+		expect(formatUsdFixed(0.0192, 4)).toBe('$0.0192');
+	});
+
+	it('does not pretend that a tiny amount was free', () => {
+		expect(formatUsdFixed(0.000031)).toBe('<$0.01');
+		expect(formatUsdFixed(0.00000066, 4)).toBe('<$0.0001');
 	});
 });
 

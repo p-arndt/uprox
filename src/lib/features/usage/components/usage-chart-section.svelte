@@ -7,13 +7,13 @@
 		isDerivedDimension,
 		type UsageDimension
 	} from '#lib/features/usage/group.ts';
-	import { metricValue, type UsageMetric } from '#lib/features/usage/metric.ts';
+	import type { UsageMetric } from '#lib/features/usage/metric.ts';
 	import { BUCKET_OPTIONS } from '#lib/features/usage/range.ts';
 	import { bucketLabel } from '#lib/features/usage/chart-math.ts';
 	import type {
 		GroupedSeriesResult,
-		UsageSeriesPoint,
-		UsageTotals
+		UsageTotals,
+		UsageTrendPoint
 	} from '#lib/features/usage/types.ts';
 	import UsageHeadline from './usage-headline.svelte';
 	import UsageChart from './usage-chart.svelte';
@@ -22,10 +22,11 @@
 	let {
 		totals,
 		prevTotals,
-		trend,
 		comparison,
 		comparedWith,
 		period,
+		dates,
+		trend,
 		grouped,
 		groupBy,
 		bucket,
@@ -37,10 +38,12 @@
 	}: {
 		totals: UsageTotals;
 		prevTotals: UsageTotals | null;
-		trend: UsageSeriesPoint[];
 		comparison: 'pending' | 'ready' | 'failed';
 		comparedWith: string;
 		period: string;
+		dates: string | null;
+		/** the figures per bucket; empty while they stream in */
+		trend: UsageTrendPoint[];
 		grouped: GroupedSeriesResult;
 		groupBy: UsageDimension;
 		bucket: string;
@@ -56,10 +59,18 @@
 		{ value: 'requests', label: 'Requests' },
 		{ value: 'tokens', label: 'Tokens' }
 	] as const;
-	const BUCKETS = BUCKET_OPTIONS.map(({ key, label }) => ({
-		value: key as string,
-		label: key === 'auto' ? 'Automatic' : label
-	}));
+	// While the interval is automatic, the control says which one that is.
+	const automatic = $derived(
+		bucket === 'auto'
+			? `Automatic (${BUCKET_OPTIONS.find((b) => b.key === grouped.unit)?.label.toLowerCase()})`
+			: 'Automatic'
+	);
+	const buckets = $derived(
+		BUCKET_OPTIONS.map(({ key, label }) => ({
+			value: key as string,
+			label: key === 'auto' ? automatic : label
+		}))
+	);
 
 	// One request has several token types, so requests cannot be counted per type.
 	const metrics = $derived(
@@ -82,15 +93,10 @@
 
 	let active = $state<number | null>(null);
 	const point = $derived.by(() => {
-		const bucket = active === null ? undefined : grouped.buckets[active];
-		if (active === null || bucket === undefined) return null;
-		const at = active;
-		const sum = (of: UsageMetric) =>
-			grouped.series.reduce((all, s) => all + metricValue(s.points[at], of), 0);
-		return {
-			label: bucketLabel(bucket, grouped.unit),
-			values: { cost: sum('cost'), requests: sum('requests'), tokens: sum('tokens') }
-		};
+		const at = active === null ? undefined : grouped.buckets[active];
+		// While the points stream in, the figures stay those of the whole window.
+		if (active === null || at === undefined || trend[active]?.bucket !== at) return null;
+		return { label: bucketLabel(at, grouped.unit), index: active };
 	});
 </script>
 
@@ -99,13 +105,14 @@
 	<UsageHeadline
 		{totals}
 		{prevTotals}
-		{trend}
 		{comparison}
 		{comparedWith}
 		{period}
+		{dates}
 		{metric}
 		metrics={metrics.map((m) => m.value)}
 		{onMetric}
+		{trend}
 		{point}
 	/>
 	<div class="mt-8 mb-5 flex items-center justify-between gap-3">
@@ -113,9 +120,9 @@
 		<SelectField
 			aria-label="Interval"
 			value={bucket}
-			options={BUCKETS}
+			options={buckets}
 			onValueChange={onBucket}
-			class="w-32 min-w-0"
+			class="w-32 min-w-0 bg-transparent hover:bg-muted sm:w-44"
 		/>
 	</div>
 	<UsageChart

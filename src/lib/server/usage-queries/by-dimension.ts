@@ -181,7 +181,8 @@ export async function orgUsageSeriesGrouped(
 	const ranked =
 		opts.ranked ??
 		(await orgUsageByDimension(visibility, range, dim, { ...opts, limit: undefined }));
-	const top = ranked.slice(0, limit);
+	// A single one left over keeps its name: "Others" would take the same room and say less.
+	const top = ranked.length === limit + 1 ? ranked : ranked.slice(0, limit);
 	const hasOthers = ranked.length > top.length;
 
 	// Nothing to stack. Returns empty arrays rather than a padded axis: with no

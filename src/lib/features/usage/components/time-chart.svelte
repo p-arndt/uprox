@@ -27,6 +27,7 @@
 	} from '#lib/features/usage/chart-math.ts';
 	import type { ChartType } from '#lib/features/usage/chart-type.ts';
 	import type { SeriesBucket } from '#lib/features/usage/range.ts';
+	import { formatUsdFixed } from '#lib/format.ts';
 
 	// Series over time. All numbers come from chart-math; this only lays them out.
 	let {
@@ -61,6 +62,7 @@
 
 	const TOOLTIP_ROWS = 9;
 	const LABEL_WIDTH = 76;
+	const DAY_LABEL_WIDTH = 40;
 
 	const values = $derived(series.map((s) => s.values.map((v) => v ?? 0)));
 	const totals = $derived(bucketTotals(values, buckets.length));
@@ -72,10 +74,19 @@
 	);
 	const edges = $derived(stackEdges(heights, buckets.length));
 
+	/** Within one day the hours say enough. */
+	const oneDay = $derived(
+		unit === 'hour' && buckets[0]?.slice(0, 10) === buckets.at(-1)?.slice(0, 10)
+	);
+
 	let width = $state(0);
 	const gap = $derived(Math.max(1, Math.min(6, (width / buckets.length) * 0.18)));
 	const every = $derived(
 		tickEvery(buckets.length, Math.min(8, Math.floor(width / LABEL_WIDTH) || 8))
+	);
+	// The first label stands under its bar like all others, unless it would stick out on the left.
+	const firstFits = $derived(
+		(width || 1000) / buckets.length >= (unit === 'hour' && !oneDay ? LABEL_WIDTH : DAY_LABEL_WIDTH)
 	);
 
 	const rows = $derived(
@@ -89,8 +100,15 @@
 					active
 				)
 	);
+	const tick = (bucket: string) =>
+		oneDay ? bucket.slice(11, 16) : bucketLabel(bucket, unit === 'week' ? 'day' : unit);
 	const at = (i: number) => bucketLabel(buckets[i] ?? '', unit);
 	const format = (value: number) => formatFigure(value, figure);
+	/** In the list of a point all amounts have the same decimals: cents, or more below a dollar. */
+	const part = (value: number) =>
+		figure === 'cost'
+			? formatUsdFixed(value, (totals[active ?? 0] ?? 0) >= 1 ? 2 : 4)
+			: format(value);
 	const opacity = (key: string) => (highlighted && highlighted !== key ? 0.25 : 1);
 
 	function onkeydown(event: KeyboardEvent) {
@@ -119,12 +137,14 @@
 			class="relative col-start-2 row-start-1 h-50 text-right text-xs text-muted-foreground tabular-nums sm:h-64"
 		>
 			{#each scale.ticks as value, i (i)}
-				<span class="invisible block h-0" aria-hidden="true">{axisLabel(value, figure)}</span>
+				<span class="invisible block h-0" aria-hidden="true">
+					{axisLabel(value, figure, scale.step)}
+				</span>
 				<span
 					class="absolute right-0 -translate-y-1/2"
 					style:top="{(i / (scale.ticks.length - 1)) * 100}%"
 				>
-					{axisLabel(value, figure)}
+					{axisLabel(value, figure, scale.step)}
 				</span>
 			{/each}
 		</div>
@@ -222,16 +242,18 @@
 						<span>{at(active)}</span>
 						{#if additive}<span class="tabular-nums">{format(totals[active] ?? 0)}</span>{/if}
 					</p>
-					<ul class="mt-2 grid gap-1.5">
-						{#each rows.slice(0, TOOLTIP_ROWS) as row (row.key)}
-							<li class="flex items-center gap-2">
-								<span class="h-4 w-1 shrink-0 rounded-full" style:background-color={row.color}
-								></span>
-								<span class="min-w-0 flex-1 truncate">{row.label}</span>
-								<span class="tabular-nums">{format(row.value)}</span>
-							</li>
-						{/each}
-					</ul>
+					{#if rows.length}
+						<ul class="mt-2 grid gap-1.5">
+							{#each rows.slice(0, TOOLTIP_ROWS) as row (row.key)}
+								<li class="flex items-center gap-2">
+									<span class="h-4 w-1 shrink-0 rounded-full" style:background-color={row.color}
+									></span>
+									<span class="min-w-0 flex-1 truncate">{row.label}</span>
+									<span class="tabular-nums">{part(row.value)}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -239,13 +261,12 @@
 		<div class="relative col-start-1 mt-1.5 h-4 text-xs text-muted-foreground" aria-hidden="true">
 			{#each buckets as bucket, i (bucket)}
 				{#if i % every === 0}
+					{const flush = $derived(i === 0 && !firstFits)}
 					<span
-						class="absolute whitespace-nowrap {i === 0 && buckets.length > 8
-							? ''
-							: '-translate-x-1/2'}"
-						style:left="{i === 0 && buckets.length > 8 ? 0 : bucketCenterPct(i, buckets.length)}%"
+						class="absolute whitespace-nowrap {flush ? '' : '-translate-x-1/2'}"
+						style:left="{flush ? 0 : bucketCenterPct(i, buckets.length)}%"
 					>
-						{unit === 'week' ? bucketLabel(bucket, 'day') : bucketLabel(bucket, unit)}
+						{tick(bucket)}
 					</span>
 				{/if}
 			{/each}

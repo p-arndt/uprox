@@ -12,7 +12,7 @@
 	import Pagination from '#lib/components/data/pagination.svelte';
 	import RelativeTime from '#lib/components/data/relative-time.svelte';
 	import SkeletonLines from '#lib/components/data/skeleton-lines.svelte';
-	import Sparkline from '#lib/components/data/sparkline.svelte';
+	import TrendBars from '#lib/components/data/trend-bars.svelte';
 	import StatLine from '#lib/components/data/stat-line.svelte';
 	import StatusMark from '#lib/components/data/status-mark.svelte';
 	import TrendChart from '#lib/components/data/trend-chart.svelte';
@@ -151,7 +151,7 @@
 					<Delta value={31.2} tone="cost" />
 					<Delta value={-4} />
 					<Delta value={0} />
-					<Sparkline values={[3, 5, 4, 8, 6, 9, 14, 11, 12, 18]} />
+					<TrendBars values={[3, 5, 4, 8, 6, 9, 14, 11, 12, 18]} class="h-10 w-40 text-primary" />
 				</div>
 			</Section>
 

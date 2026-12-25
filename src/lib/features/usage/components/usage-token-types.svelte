@@ -3,10 +3,9 @@
 	import DataTable from '#lib/components/data/data-table.svelte';
 	import DefinitionList from '#lib/components/data/definition-list.svelte';
 	import Definition from '#lib/components/data/definition.svelte';
-	import { formatCost } from '#lib/features/requests/money.ts';
 	import type { TokenMeterBreakdown } from '#lib/features/usage/meter-types.ts';
 	import { cacheSavings, meterRows } from '#lib/features/usage/token-meters.ts';
-	import { formatPct, formatTokens, formatUsd } from '#lib/format.ts';
+	import { formatPct, formatTokens, formatUsdFixed } from '#lib/format.ts';
 
 	let { breakdown }: { breakdown: TokenMeterBreakdown } = $props();
 
@@ -18,7 +17,7 @@
 		{ key: 'type', label: 'Type', cell: type },
 		{ key: 'tokens', label: 'Tokens', text: (r) => formatTokens(r.tokens), numeric: true },
 		{ key: 'share', label: 'Share', text: (r) => formatPct(r.share), numeric: true },
-		{ key: 'cost', label: 'Cost', text: (r) => formatCost(r.costUsd), numeric: true }
+		{ key: 'cost', label: 'Cost', text: (r) => formatUsdFixed(r.costUsd), numeric: true }
 	]);
 </script>
 
@@ -58,14 +57,14 @@
 		<section aria-labelledby="cache-savings">
 			<h3 id="cache-savings" class="mb-3 font-medium">Saved by caching</h3>
 			<DefinitionList>
-				<Definition term="Without caching">{formatUsd(saved.listCost)}</Definition>
+				<Definition term="Without caching">{formatUsdFixed(saved.listCost)}</Definition>
 				<Definition term="Provider cache" note="Estimated from the prices of cached input">
-					{formatUsd(breakdown.providerCacheSavedUsd)}
+					{formatUsdFixed(breakdown.providerCacheSavedUsd)}
 				</Definition>
 				<Definition term="uprox cache" note="Repeated answers that never reached a provider">
-					{formatUsd(breakdown.savedUsd)}
+					{formatUsdFixed(breakdown.savedUsd)}
 				</Definition>
-				<Definition term="Paid">{formatUsd(breakdown.costUsd)}</Definition>
+				<Definition term="Paid">{formatUsdFixed(breakdown.costUsd)}</Definition>
 			</DefinitionList>
 		</section>
 	</div>
