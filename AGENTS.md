@@ -34,5 +34,6 @@ behaviour; change it first when behaviour changes.
 
 ## Before releasing 1.0.0
 
-- Remove `UPROX_VERSION=1.0.0-rc.2` and the sentence explaining it from the quick start in `README.md`,
+- Each release candidate: raise `UPROX_VERSION` in the quick start of `README.md` to it.
+- 1.0.0: remove `UPROX_VERSION` and the sentence explaining it from the quick start in `README.md`,
   then delete this section. The pin is needed only while `latest` is still 0.32.

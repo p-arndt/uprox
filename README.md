@@ -138,7 +138,7 @@ You need Docker with Compose. In an empty folder, run:
 ```sh
 curl -fsSLo compose.yaml https://raw.githubusercontent.com/p-arndt/uprox/main/compose.quickstart.yaml
 cat > .env <<EOF
-UPROX_VERSION=1.0.0-rc.2
+UPROX_VERSION=1.0.0-rc.3
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
