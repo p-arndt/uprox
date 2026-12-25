@@ -283,6 +283,13 @@ A user holds roles through bindings. A binding applies to its scope and everythi
 - **A link** works once, for one hour, and ends all sessions of the account. Only its hash is stored.
 - **SSO:** an account without a password does not get one this way.
 
+### 5.2 Language
+
+- **Console:** English, German, French, Spanish, Italian and Dutch. The browser's language decides on the first visit, and people pick another one in the account menu or on the sign-in page. The language is kept in a cookie, so it belongs to the browser and not to the account.
+- **English everywhere:** the gateway's API errors, emails, server logs, the CSV export, and what the audit log stores.
+- **Figures** keep the English format in every language, because they stand next to USD amounts. Dates follow the language.
+- **Texts** live in `messages/{locale}/`. Paraglide compiles them into typed functions. English is the source, and a text without a translation falls back to it.
+
 ## 6. Phases
 
 Phases 1 and 5 leave the whole product usable. Phase 2 changes the schema under the old console, so on this branch the console is broken until phase 4. Nothing is released in between.

@@ -23,6 +23,9 @@ behaviour; change it first when behaviour changes.
   400 naming the field. A harmless hint goes to `x-uprox-dropped-params`.
 - Go dependencies point inwards: `domain` imports nothing from the module. Only `internal/postgres`
   may import pgx.
+- **User-facing text of the console is a message** in `messages/{locale}/`, in every language, and is read
+  with `m.key()` from `#lib/paraglide/messages.js`. Never call it at module scope: the server
+  would keep the first reader's language. A sentence is one message, never glued from parts.
 - Do not edit `src/lib/components/ui/`; the shadcn CLI regenerates it.
 
 ## Commands
