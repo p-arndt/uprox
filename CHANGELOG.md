@@ -4,6 +4,40 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.0-rc.3 - 2026-12-25
+
+### Added
+
+- Address a specific connection in the model name, such as `azure-eu/gpt-6.2-sol`
+- `compose.quickstart.yaml` to try uprox on one machine without a domain
+- Forgotten passwords can be reset: by email from the login page, or with a link an owner or admin creates. Everyone can change their own password under Account
+- Model aliases with fallback: when a provider fails, the next model in the list answers
+- Delete requests automatically after a number of days, under Settings > Request log. Without a period they are kept, as before
+- Responses, Messages and Chat Completions work with every text model. uprox translates when the provider speaks another API
+- Rolling updates without failed requests: a stopping gateway keeps serving for `SHUTDOWN_DELAY` seconds and finishes open streams
+- Teams, and the roles owner, admin, developer and viewer on the organization, a team or a project
+- uprox is now licensed under the MIT license
+- Usage by peak hours, speed and errors, with bar, area and line charts
+
+### Changed
+
+- **Breaking:** Services are now projects, which belong to teams. Presets are gone; limits are set on the organization, team, project or token, and a lower level can only narrow what it inherits
+- **Breaking:** The SSO redirect URL is now `{ORIGIN}/api/auth/callback/oidc`. Update it at your OIDC provider
+- **Breaking:** uprox 1 needs a new, empty database and does not start on a 0.x one. Set `IMPORT_POSTGRES_DB` to import users, provider keys, tokens, limits, settings and the request log from 0.32 on the first start. See the [upgrade guide](https://github.com/p-arndt/uprox/blob/main/docs/DEPLOYMENT.md#upgrading-to-v1)
+- **Breaking:** uprox now runs as two services, the console (`uprox`) and the gateway (`uprox-gateway`). Route `/v1` and `/v1beta` to the gateway and set the new `INTERNAL_SECRET`
+- **Breaking:** Where a budget applies, models without a price and realtime sessions are refused with 402. Ollama is exempt
+- The sign-in, setup, invitation and password pages have a new, animated look
+- The console is redesigned, with new overview, usage, request, project and model pages in light and dark
+- The gateway is rewritten in Go and can run as several replicas
+
+### Removed
+
+- **Breaking:** The admin REST API, the routes under `/openai`, `/model/info` without `/v1`, `/v1/realtime/sessions` and `/v1/realtime/transcription_sessions`
+
+### Security
+
+- Strangers could create an account through an encoded `/setup` path, even after setup was complete. This affects 0.32.0 and earlier, so update installations that are reachable from the internet
+
 ## 1.0.0-rc.2 - 2026-12-24
 
 ### Added
