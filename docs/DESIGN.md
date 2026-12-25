@@ -52,27 +52,29 @@ A mark helps to find a row. It stands left of the written name and never replace
   Pass `colour` from `projectColours` where several projects stand together.
 - `PersonMark`: initials in a circle, coloured by the name. People are round, projects square.
 - `TeamMark`: a tile with the marks of up to four of the team's projects.
-- Sizes: `size-5` beside one line, `size-7` in dense rows, `size-10` or `size-11` in lists whose names are
+- Sizes: `size-5` beside one line, `size-7` in dense rows, `size-8` in the usage tables, `size-10` or `size-11` in lists whose names are
   `text-base`, `size-9` to `size-12` in a `PageHeader`.
 
 ## Type
 
-Instrument Sans for everything, Geist Mono for what a machine reads: token prefixes, model names,
-slugs, URLs, code. Not for figures or labels. Weights 400, 500 and 600.
+Instrument Sans for everything, Geist Mono for what is copied character by character: token prefixes,
+slugs, URLs, code, names to call a model by. Not for figures or labels; model and alias names in lists
+and charts are labels. Weights 400, 500 and 600.
 
-| Size                     | Use                                                      |
-| ------------------------ | -------------------------------------------------------- |
-| 48px medium              | the chosen figure of the overview, nowhere else          |
-| `text-3xl` 34px semibold | the one lead figure (`StatLine` sets it)                 |
-| `text-2xl` 26px semibold | page title (`PageHeader`), the figures of the usage page |
-| `text-xl` 21px medium    | supporting figures                                       |
-| `text-lg` semibold       | section title (`Section`), the main figure of a row      |
-| `text-base` 16px         | dialog title (semibold), names in lists (medium)         |
-| `text-sm` 13.5px         | default for all text; medium for names and labels        |
-| `text-xs` 12px           | notes under a figure, second line in a table row         |
+| Size                     | Use                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| 48px medium              | the chosen figure of the overview, nowhere else                                          |
+| `text-3xl` 34px semibold | the one lead figure (`StatLine` sets it), the figures of the usage page where it is wide |
+| `text-2xl` 26px semibold | page title (`PageHeader`), the figures of the usage page                                 |
+| `text-xl` 21px medium    | supporting figures                                                                       |
+| `text-lg` semibold       | section title (`Section`), the main figure of a row                                      |
+| `text-base` 16px         | dialog title (semibold), names in lists (medium)                                         |
+| `text-sm` 13.5px         | default for all text; medium for names and labels                                        |
+| `text-xs` 12px           | notes under a figure, second line in a table row                                         |
 
-Sentence case everywhere, no all caps, no letterspacing. Figures: `tabular-nums`, right-aligned in
-columns, with fixed decimals (`<Money digits={2} />`).
+Sentence case everywhere, no all caps, no letterspacing. Figures: right-aligned in columns, with
+fixed decimals (`<Money digits={2} />`). `tabular-nums` marks them, but `layout.css` switches the tabular
+digits off: those of Instrument Sans have other shapes and look like a second font.
 
 ## Space and shape
 
