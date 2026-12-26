@@ -95,6 +95,12 @@ type argumentsDeltaEvent struct {
 	Delta string `json:"delta"`
 }
 
+type inputDoneEvent struct {
+	header
+	itemRef
+	Input string `json:"input"`
+}
+
 type argumentsDoneEvent struct {
 	header
 	itemRef

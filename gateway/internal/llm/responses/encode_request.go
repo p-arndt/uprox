@@ -97,17 +97,21 @@ func isFailedResult(item llm.Item) bool {
 func encodeTools(tools []llm.Tool) []wireTool {
 	out := make([]wireTool, len(tools))
 	for i, t := range tools {
-		parameters := t.Parameters
-		if parameters == nil {
-			parameters = json.RawMessage(`{"type":"object","properties":{}}`)
-		}
-		// Strict is sent always: this format defaults to true, the others to false.
-		out[i] = wireTool{
-			Type: "function", Name: t.Name, Description: t.Description,
-			Parameters: parameters, Strict: t.Strict != nil && *t.Strict,
-		}
+		out[i] = encodeTool(t)
 	}
 	return out
+}
+
+func encodeTool(t llm.Tool) wireTool {
+	parameters := t.Parameters
+	if parameters == nil {
+		parameters = json.RawMessage(`{"type":"object","properties":{}}`)
+	}
+	// Strict is sent always: this format defaults to true, the others to false.
+	return wireTool{
+		Type: "function", Name: t.Name, Description: t.Description,
+		Parameters: parameters, Strict: t.Strict != nil && *t.Strict,
+	}
 }
 
 func encodeChoice(c llm.ToolChoice) any {

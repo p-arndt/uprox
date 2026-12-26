@@ -75,7 +75,7 @@ A field that changes the result and has no equivalent is a `400` that names the 
 
 **Rejected with `400`**
 
-- Hosted and server tools (web search, code interpreter, computer use), MCP servers. Function tools work everywhere.
+- Hosted and server tools (web search, code interpreter, computer use), MCP servers. Function tools work everywhere. Custom tools and tool namespaces work in the Responses API, but not custom tools in Chat Completions.
 - `previous_response_id`, `conversation`, `prompt`, `store: true`. Send the full history.
 - `background: true` (on passthrough too).
 - Uploaded files referenced by `file_id`.
@@ -100,6 +100,8 @@ A field that changes the result and has no equivalent is a `400` that names the 
 
 - Reasoning effort and thinking budgets are converted to what the target model accepts.
 - Reasoning comes back with its signature or encrypted content. Return it unchanged in the next turn, so that tool loops keep working. It only counts at the provider that made it.
+- A custom tool of the Responses API becomes a function with one string parameter; its grammar moves into the description and is not enforced. Calls come back as custom tool calls. In a stream, the input arrives in one piece when the call is complete.
+- A tool namespace is flattened to `namespace__tool` for the model. Calls come back with their namespace.
 - JSON mode without a schema becomes an instruction to Anthropic models, and a Markdown code fence around the answer is removed. Unlike at OpenAI, valid JSON is very likely but not guaranteed. Send a schema if you need a guarantee.
 - Anthropic requires an output limit. If you give none, uprox sends the model's maximum from the price table, or 8192.
 

@@ -32,8 +32,10 @@ type Request struct {
 	// Items is the conversation in order. System messages stay in place;
 	// encoders for formats with one system field join the leading ones and turn
 	// later ones into user text.
-	Items             []Item
-	Tools             []Tool
+	Items []Item
+	Tools []Tool
+	// ToolEcho is the tool list as a Responses client expects to read it back.
+	ToolEcho          []json.RawMessage
 	ToolChoice        ToolChoice
 	ParallelToolCalls *bool
 	MaxOutputTokens   *int
@@ -120,6 +122,12 @@ type Tool struct {
 	// Parameters is a JSON schema, or nil for a function without arguments.
 	Parameters json.RawMessage
 	Strict     *bool
+	// Namespace is set when Name was joined from a namespace and a name. Only
+	// the client's encoder needs it, to take them apart again.
+	Namespace string
+	// Custom marks a tool that the client knows as one with free text input.
+	// For the provider it is a function with one string parameter.
+	Custom bool
 }
 
 // ToolChoiceMode says whether the model must call a tool.

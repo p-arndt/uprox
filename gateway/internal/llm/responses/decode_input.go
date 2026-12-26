@@ -58,9 +58,9 @@ func decodeItem(o object, req *llm.Request) error {
 	switch kind {
 	case "", "message":
 		item, err = decodeMessage(o, &req.Hints)
-	case "function_call":
-		item, err = decodeFunctionCall(o)
-	case "function_call_output":
+	case kindFunctionCall, kindCustomCall:
+		item, err = decodeToolCall(o, kind == kindCustomCall)
+	case "function_call_output", "custom_tool_call_output":
 		item, err = decodeFunctionOutput(o, &req.Hints)
 	case "reasoning":
 		item, err = decodeReasoningItem(o)
@@ -109,13 +109,24 @@ func decodeMessage(o object, hints *[]string) (llm.Item, error) {
 	return msg, nil
 }
 
-func decodeFunctionCall(o object) (llm.Item, error) {
+func decodeToolCall(o object, custom bool) (llm.Item, error) {
 	call := &llm.ToolCall{}
-	if err := o.decodeAll([]target{{"call_id", &call.ID}, {"name", &call.Name}, {"arguments", &call.Arguments}}); err != nil {
+	var name, namespace, input string
+	targets := []target{{"call_id", &call.ID}, {"name", &name}, {"namespace", &namespace}}
+	if custom {
+		targets = append(targets, target{"input", &input})
+	} else {
+		targets = append(targets, target{"arguments", &call.Arguments})
+	}
+	if err := o.decodeAll(targets); err != nil {
 		return nil, err
 	}
-	if call.ID == "" || call.Name == "" {
-		return nil, apierr.Field(o.name("call_id"), "function calls need a call_id and a name")
+	if call.ID == "" || name == "" {
+		return nil, apierr.Field(o.name("call_id"), "tool calls need a call_id and a name")
+	}
+	call.Name = flatName(namespace, name)
+	if custom {
+		call.Arguments = customArguments(input)
 	}
 	if raw := o.take("caller"); raw != nil {
 		var caller struct{ Type string }
@@ -140,7 +151,8 @@ func decodeFunctionOutput(o object, hints *[]string) (llm.Item, error) {
 	}
 	parts, err := decodeContent(raw, o.name("output"), hints)
 	result.Parts = parts
-	o.ignore("caller")
+	// The name repeats that of the call.
+	o.ignore("caller", "name")
 	return result, err
 }
 

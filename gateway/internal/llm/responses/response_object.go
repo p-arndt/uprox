@@ -27,7 +27,7 @@ type wireResponse struct {
 	Temperature        *float64           `json:"temperature"`
 	Text               wireText           `json:"text"`
 	ToolChoice         any                `json:"tool_choice"`
-	Tools              []wireTool         `json:"tools"`
+	Tools              []json.RawMessage  `json:"tools"`
 	TopP               *float64           `json:"top_p"`
 	Truncation         string             `json:"truncation"`
 	Metadata           struct{}           `json:"metadata"`
@@ -45,7 +45,7 @@ func newResponse(req *llm.Request, id, model string) wireResponse {
 		ID: id, Object: "response", CreatedAt: time.Now().Unix(), Status: "in_progress",
 		Model: model, Output: []wireItem{}, ParallelToolCalls: true,
 		Text: wireText{Format: wireFormat{Type: "text"}}, ToolChoice: llm.ToolChoiceAuto,
-		Tools: []wireTool{}, Truncation: "disabled",
+		Tools: []json.RawMessage{}, Truncation: "disabled",
 	}
 	if req == nil {
 		return out
@@ -63,8 +63,11 @@ func newResponse(req *llm.Request, id, model string) wireResponse {
 	if choice := encodeChoice(req.ToolChoice); choice != nil {
 		out.ToolChoice = choice
 	}
-	if len(req.Tools) > 0 {
-		out.Tools = encodeTools(req.Tools)
+	if tool := toolNamed(req, req.ToolChoice.Name); tool.Custom {
+		out.ToolChoice = wireNamedChoice{Type: "custom", Name: req.ToolChoice.Name}
+	}
+	if len(req.ToolEcho) > 0 {
+		out.Tools = req.ToolEcho
 	}
 	if r := encodeReasoning(req.Reasoning); r != nil {
 		if r.Effort != "" {
@@ -117,11 +120,9 @@ func (Codec) EncodeResponse(req *llm.Request, resp *llm.Response) ([]byte, error
 			wi := reasoningItem(newID("rs_"), it.Text, clientBlob(it.Blob))
 			out.Output = append(out.Output, wi)
 		case *llm.ToolCall:
-			args := orEmptyObject(it.Arguments)
-			out.Output = append(out.Output, wireItem{
-				ID: newID("fc_"), Type: "function_call", Status: "completed",
-				CallID: it.ID, Name: it.Name, Arguments: &args,
-			})
+			call := callItem(req, it.ID, it.Name, "completed")
+			call.setArguments(orEmptyObject(it.Arguments))
+			out.Output = append(out.Output, call)
 		case *llm.Message:
 			parts := make([]wirePart, 0, len(it.Parts))
 			for _, p := range it.Parts {

@@ -34,8 +34,8 @@ func (o *openItem) snapshot(status string) wireItem {
 	case "reasoning":
 		item.Summary = &parts
 	default:
-		args := o.text.String()
-		item.Arguments, item.Status = &args, status
+		item.setArguments(o.text.String())
+		item.Status = status
 	}
 	return item
 }
@@ -83,11 +83,7 @@ func (e *streamEncoder) blockStart(v llm.BlockStart) {
 	case llm.BlockReasoning:
 		e.addItem(v.Kind, wireItem{ID: newID("rs_"), Type: "reasoning", Summary: &[]wirePart{}})
 	case llm.BlockToolCall:
-		args := ""
-		e.addItem(v.Kind, wireItem{
-			ID: newID("fc_"), Type: "function_call", Status: "in_progress",
-			CallID: v.CallID, Name: v.Name, Arguments: &args,
-		})
+		e.addItem(v.Kind, callItem(e.req, v.CallID, v.Name, "in_progress"))
 	default:
 		e.addItem(v.Kind, wireItem{
 			ID: newID("msg_"), Type: "message", Status: "in_progress",
@@ -122,6 +118,10 @@ func (e *streamEncoder) delta(s string) {
 	case llm.BlockReasoning:
 		e.emit("response.reasoning_summary_text.delta", &summaryDeltaEvent{itemRef: e.ref(), SummaryIndex: len(o.parts), Delta: s})
 	case llm.BlockToolCall:
+		// The text is inside a JSON string, so it is sent once that is complete.
+		if o.item.Type == kindCustomCall {
+			return
+		}
 		e.emit("response.function_call_arguments.delta", &argumentsDeltaEvent{itemRef: e.ref(), Delta: s})
 	case llm.BlockRefusal:
 		e.emit("response.refusal.delta", &refusalDeltaEvent{itemRef: e.ref(), ContentIndex: len(o.parts), Delta: s})
@@ -141,6 +141,10 @@ func (e *streamEncoder) blockEnd(blob *llm.Blob) {
 		o.item.EncryptedContent = clientBlob(blob)
 		e.closeItem("completed")
 	case llm.BlockToolCall:
+		if o.item.Type == kindCustomCall {
+			e.endCustomCall()
+			return
+		}
 		// A call without arguments must still hand the client valid JSON.
 		if o.text.Len() == 0 {
 			e.delta("{}")
@@ -152,6 +156,15 @@ func (e *streamEncoder) blockEnd(blob *llm.Blob) {
 	default:
 		e.endContentPart()
 	}
+}
+
+func (e *streamEncoder) endCustomCall() {
+	input := *e.open.snapshot("completed").Input
+	if input != "" {
+		e.emit("response.custom_tool_call_input.delta", &argumentsDeltaEvent{itemRef: e.ref(), Delta: input})
+	}
+	e.emit("response.custom_tool_call_input.done", &inputDoneEvent{itemRef: e.ref(), Input: input})
+	e.closeItem("completed")
 }
 
 func (e *streamEncoder) endSummary() {

@@ -22,6 +22,22 @@ await client.responses.create({ model: 'claude-opus-5-6', input: 'Hello' });
 
 When the provider speaks the client's format, the request is forwarded with only the model name rewritten (streaming Chat requests also get `stream_options.include_usage`). Otherwise uprox translates it, and refuses what it cannot translate instead of dropping it silently. Embeddings, images, transcription, files and realtime client secrets are also available. See [docs/API.md](API.md) and [`examples/`](../examples).
 
+### Codex with models of other makers
+
+Codex always offers OpenAI's own web search, which no other provider can run. Switch it off in `~/.codex/config.toml`:
+
+```toml
+model = "claude-opus-5-6"
+model_provider = "uprox"
+web_search = "disabled"
+
+[model_providers.uprox]
+name = "uprox"
+base_url = "https://uprox.example.com/v1"
+wire_api = "responses"
+env_key = "UPROX_TOKEN"
+```
+
 ## Model names and aliases
 
 - `gpt-6.2-sol`: a bare name. Of the connections that serve the model and that the token may use, the one with the highest priority wins, then the oldest.
