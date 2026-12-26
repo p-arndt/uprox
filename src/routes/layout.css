@@ -115,7 +115,8 @@
 	--secondary-foreground: var(--ink);
 	--muted: var(--wash);
 	--muted-foreground: var(--ink-soft);
-	--accent: var(--wash);
+	/* See-through, so the row under the pointer shows on raised menus as well as on the sheet. */
+	--accent: color-mix(in oklab, var(--ink) 8%, transparent);
 	--accent-foreground: var(--ink);
 	--destructive: var(--alarm);
 	--destructive-foreground: var(--on-alarm);
@@ -258,7 +259,7 @@
 	font-variant-numeric: normal;
 }
 
-/* A pale fill does not show where a control is, so every control has an edge (3:1). */
+/* A pale fill does not show where a field is, so every field of a form has an edge (3:1). */
 :is(
 	[data-slot='input'],
 	[data-slot='textarea'],
@@ -266,8 +267,25 @@
 	[data-slot='input-group'],
 	[data-slot='checkbox'],
 	[data-slot='radio-group-item']
-):not(:focus-visible, [aria-invalid='true'], [data-state='checked']) {
+):not(:focus-visible, [aria-invalid='true'], [data-state='checked'], .toolbar-control) {
 	border-color: var(--edge);
+}
+/* Secondary buttons, and the search and selects above a list, say what they are by icon and words.
+   Hard edges there are louder than the content, so they are raised surfaces with a faint border.
+   The outline variant is known by its border-border class, which a class such as border-edge replaces.
+   Not by data-slot: a button that opens a menu carries the slot of the trigger. */
+.toolbar-control,
+.group\/button.border-border {
+	border-color: color-mix(in oklab, var(--ink) 12%, transparent);
+	background-color: var(--raised);
+	background-clip: border-box;
+	box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+}
+:is(.toolbar-control, .group\/button.border-border):is(:hover, [aria-expanded='true']) {
+	border-color: color-mix(in oklab, var(--ink) 24%, transparent);
+}
+[data-slot='command-input-wrapper'] > [data-slot='input-group'] {
+	border-color: color-mix(in oklab, var(--ink) 12%, transparent);
 }
 /* Inside a group the group is the field: it carries the edge and the focus mark. */
 [data-slot='input-group'] :is(input, textarea) {
@@ -292,6 +310,16 @@
 }
 :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
 	outline-offset: -1px;
+}
+/* The mark is for people who move with Tab. Browsers also draw it when a menu closes and hands the
+   focus back, or on any click into a field, so the root layout says which of the two is happening.
+   A field then only colours its edge, and the caret shows the rest. Without scripts the mark stays. */
+[data-pointer] :focus-visible {
+	outline: none !important;
+}
+[data-pointer]
+	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
+	border-color: var(--ring);
 }
 
 /* The one primary button of a screen stands out from the flat sheet. */

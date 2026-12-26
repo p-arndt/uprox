@@ -91,7 +91,7 @@
 				{partial ? m.people_partial_roles() : ''}
 			</p>
 			{#if mayAdd}
-				<Button variant="outline" class="border-edge" onclick={() => (adding = true)}>
+				<Button variant="outline" onclick={() => (adding = true)}>
 					{m.people_add_person()}
 				</Button>
 			{/if}

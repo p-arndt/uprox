@@ -91,7 +91,7 @@
 >
 	{#snippet empty()}
 		<EmptyState title={m.people_no_matches()}>
-			<Button variant="outline" class="border-edge" onclick={onClear}>
+			<Button variant="outline" onclick={onClear}>
 				{m.people_clear_filters()}
 			</Button>
 		</EmptyState>

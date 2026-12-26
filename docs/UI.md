@@ -7,7 +7,7 @@ Flows, layout, fields and copy of the v1 console. `SPEC.md` decides behaviour, t
 ### 1.1 Shell
 
 - **Navigation:** groups separated by space, without headings. Overview, Requests, Usage — Projects, Tokens — Models, Connections — Teams, Members, Settings.
-- **Below the navigation:** account menu with name, email, "Theme" (System, Light, Dark), "Sign out" and "uprox {version}".
+- **Below the navigation:** account menu, opened by the mark and name of the person: "Account" with the email, "Theme" as three icons (Light, Dark, Same as system), "Language" with the current one, "Sign out".
 - **Jump to (⌘K / Ctrl K):** the visible pages, plus the actions the user may take: "New token", "New project", "Connect a provider", "Invite member". No entity search. **Skip link:** "Skip to content", first in the tab order. **Page title:** "{Page} · uprox"; on detail pages "{name} · {Page} · uprox".
 - **Mobile (below 768px):** the navigation is a sheet behind a "Menu" button. The primary action stays in the page header.
 - **Shown when:** Overview, Usage: `canAnywhere('usage.read')`. Requests: `canAnywhere('requests.read')`. Projects, Tokens: `canAnywhere('tokens.read')`. Models: any role. Connections: `can('connections.write')`. Teams: `showTeams`. Members: `canAnywhere('members.write')`. Settings: `canAnywhere('limits.write')` or `can('settings.write')`.
@@ -126,7 +126,7 @@ Question: what happened to this request, and why? No primary action; the search 
 ### 4.1 List
 
 1. **Header:** "Requests", with the "Live" switch and "Refresh" on the right.
-2. **Filter row:** search "Search by request ID, model, token or error" (`q`); status as a segmented control "All, OK, Refused, Failed" (`status=ok|denied|error`); range "Any time, Last hour, Last 24 hours, Last 7 days, Last 30 days" (`range`). Behind "More filters": Team, Project, Token, Connection, Environment (`team, project, token, connection, environment`). Each set one also shows as a removable chip.
+2. **Filter row:** search "Search by request ID, model, token or error" (`q`); status as a segmented control "All, OK, Refused, Failed" (`status=ok|denied|error`); range "Any time, Last hour, Last 24 hours, Last 7 days, Last 30 days" (`range`). "Add filter" lists Team, Project, Token, Connection, Environment (`team, project, token, connection, environment`) with the values of the chosen one beside them, one value each. Each set one also shows as a removable chip.
 3. **Table**, newest first, not sortable because it is paged by cursor. Numbers are right-aligned:
    - Time: relative, exact in the tooltip. Status: "OK", "Refused 402", "Failed 502", as text, not colour alone.
    - Model: the requested name, then "→ {model}" on a second line when an alias or a qualified name resolved to something else.

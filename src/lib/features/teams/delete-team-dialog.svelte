@@ -27,7 +27,7 @@
 		description={m.people_team_move_projects({ count, name: team.name })}
 	>
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={() => (open = false)}>
+			<Button variant="outline" onclick={() => (open = false)}>
 				{m.people_cancel()}
 			</Button>
 			<Button href={resolve('/app/teams/[id]', { id: team.id })} onclick={() => (open = false)}>

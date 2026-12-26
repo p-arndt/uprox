@@ -59,7 +59,7 @@
 		still
 	>
 		<div>
-			<Button href={resolve('/login')} variant="outline" class="border-edge">
+			<Button href={resolve('/login')} variant="outline">
 				{m.auth_go_to_sign_in()}
 			</Button>
 		</div>

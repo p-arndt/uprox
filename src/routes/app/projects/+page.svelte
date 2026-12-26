@@ -26,7 +26,7 @@
 	<PageHeader title={m.nav_projects()}>
 		{#snippet action()}
 			{#if onlyTeam}
-				<Button variant="outline" class="border-edge" onclick={() => (addingTeam = true)}>
+				<Button variant="outline" onclick={() => (addingTeam = true)}>
 					{m.projects_add_team()}
 				</Button>
 			{/if}

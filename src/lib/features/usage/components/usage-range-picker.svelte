@@ -74,11 +74,7 @@
 <Popover.Root bind:open {onOpenChange}>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				class="border-edge font-normal max-sm:w-full pointer-coarse:min-h-11"
-			>
+			<Button {...props} variant="outline" class="max-sm:w-full pointer-coarse:min-h-11">
 				<Calendar class="text-muted-foreground" />
 				<span class="sr-only">{m.usage_range_label()}</span>
 				<span class="max-sm:flex-1 max-sm:text-left">{label}</span>

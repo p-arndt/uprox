@@ -126,7 +126,7 @@
 			{m.models_list_explainer()}
 			{#snippet action()}
 				{#if canConnect}
-					<Button variant="outline" size="sm" class="border-edge" href={connectHref}>
+					<Button variant="outline" size="sm" href={connectHref}>
 						{m.nav_connect_provider()}
 					</Button>
 				{/if}
@@ -136,7 +136,7 @@
 		<Notice title={m.models_gateway_unknown()}>
 			{data.gatewayProblem}
 			{#snippet action()}
-				<Button variant="outline" size="sm" class="border-edge" onclick={() => void refreshAll()}>
+				<Button variant="outline" size="sm" onclick={() => void refreshAll()}>
 					{m.connections_try_again()}
 				</Button>
 			{/snippet}

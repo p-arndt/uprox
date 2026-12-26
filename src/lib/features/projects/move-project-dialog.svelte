@@ -66,7 +66,7 @@
 			{/if}
 			<FormError message={form.message} />
 			<div class="flex flex-wrap justify-end gap-2">
-				<Button variant="outline" class="border-edge" onclick={onclose}>{m.tokens_cancel()}</Button>
+				<Button variant="outline" onclick={onclose}>{m.tokens_cancel()}</Button>
 				<SubmitButton pending={form.pending}>{m.projects_move_action()}</SubmitButton>
 			</div>
 		</form>

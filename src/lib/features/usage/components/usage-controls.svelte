@@ -55,7 +55,7 @@
 	value={analysis.groupBy}
 	options={dims.map((d) => ({ value: d.key, label: dimensionLabel(d.key) }))}
 	onValueChange={(value) => view.setGroupBy(value as UsageDimension)}
-	class="w-48 bg-transparent hover:bg-muted max-sm:w-full pointer-coarse:min-h-11"
+	class="toolbar-control w-auto font-medium max-sm:w-full pointer-coarse:min-h-11"
 />
 {#if filterable.length}
 	<UsageFilterPicker

@@ -48,7 +48,7 @@
 		})}
 	>
 		<input type="hidden" name="id" value={token.id} />
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 [&_button]:border-edge">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<p>{m.overview_lost_token()}</p>
 			<SubmitButton variant="outline" pending={submission.pending}>
 				{m.overview_rotate({ name: token.name })}

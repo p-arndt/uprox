@@ -68,7 +68,7 @@
 			/>
 			<SelectField
 				aria-label={m.people_role_label()}
-				class="w-full sm:w-44"
+				class="toolbar-control w-full sm:w-auto"
 				options={roleOptions}
 				bind:value={
 					() => (filter.withoutAccess ? 'none' : filter.role),

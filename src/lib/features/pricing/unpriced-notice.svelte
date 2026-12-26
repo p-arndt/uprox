@@ -63,7 +63,7 @@
 	{/if}
 	{#snippet action()}
 		{#if canPrice && summary.priceable > 0}
-			<Button variant="outline" size="sm" class="border-edge" onclick={() => (confirming = true)}>
+			<Button variant="outline" size="sm" onclick={() => (confirming = true)}>
 				{m.models_price_past({
 					count: summary.priceable,
 					shown: summary.priceable.toLocaleString('en-US')

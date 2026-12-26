@@ -17,13 +17,7 @@
 <Notice tone="alarm" title={m.gateway_notice_title()}>
 	{m.gateway_notice_body()}
 	{#snippet action()}
-		<Button
-			variant="outline"
-			size="sm"
-			class="border-edge"
-			aria-disabled={checking}
-			onclick={check}
-		>
+		<Button variant="outline" size="sm" aria-disabled={checking} onclick={check}>
 			{checking ? m.components_checking() : m.components_check_again()}
 		</Button>
 	{/snippet}

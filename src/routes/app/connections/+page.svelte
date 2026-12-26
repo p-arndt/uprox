@@ -120,12 +120,7 @@
 				<Notice title={m.connections_models_unavailable()}>
 					{data.modelsUnavailable}
 					{#snippet action()}
-						<Button
-							variant="outline"
-							size="sm"
-							class="border-edge"
-							onclick={() => void refreshAll()}
-						>
+						<Button variant="outline" size="sm" onclick={() => void refreshAll()}>
 							{m.connections_try_again()}
 						</Button>
 					{/snippet}

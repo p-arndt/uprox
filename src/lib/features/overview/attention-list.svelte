@@ -17,7 +17,7 @@
 {#if result.failed}
 	<div role="alert" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 		<p>{m.overview_attention_failed()}</p>
-		<Button variant="outline" size="sm" class="border-edge" onclick={() => refreshAll()}>
+		<Button variant="outline" size="sm" onclick={() => refreshAll()}>
 			{m.requests_try_again()}
 		</Button>
 	</div>

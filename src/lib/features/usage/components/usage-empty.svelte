@@ -36,7 +36,6 @@
 					<Button
 						href={view.hrefWith({ range: range.key })}
 						variant="outline"
-						class="border-edge"
 						data-sveltekit-reset={false}
 						data-sveltekit-replacestate
 					>

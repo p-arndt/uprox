@@ -25,7 +25,7 @@
 
 <form method="post" action="?/oidc" class="grid gap-3" use:enhance={submission.submit()}>
 	{#if redirectTo}<input type="hidden" name="redirectTo" value={redirectTo} />{/if}
-	<div class="grid {primary ? '' : '[&_button]:border-edge'}">
+	<div class="grid">
 		<SubmitButton variant={primary ? 'default' : 'outline'} pending={submission.pending}>
 			{m.auth_sso_continue({ label })}
 		</SubmitButton>

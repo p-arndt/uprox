@@ -21,15 +21,15 @@
 <!-- Choosing the active item again would clear a toggle group; one item always stays on. -->
 <ToggleGroup.Root
 	type="single"
-	variant="outline"
+	spacing={0.5}
 	aria-label={label}
 	bind:value={() => value, (next) => next && next !== value && onchange(next as V)}
-	class="rounded-lg {className}"
+	class="h-9 rounded-lg bg-foreground/5 p-0.5 pointer-coarse:h-12 {className}"
 >
 	{#each options as option (option.value)}
 		<ToggleGroup.Item
 			value={option.value}
-			class="h-9 border-edge px-3! font-normal text-muted-foreground data-[state=on]:font-medium data-[state=on]:text-foreground pointer-coarse:h-11"
+			class="h-8 rounded-md px-3 text-muted-foreground hover:bg-transparent data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:ring-1 data-[state=on]:ring-foreground/10 dark:data-[state=on]:bg-foreground/15 pointer-coarse:h-11"
 		>
 			{option.label}
 		</ToggleGroup.Item>

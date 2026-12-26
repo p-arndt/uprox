@@ -81,7 +81,7 @@
 				options={typeOptions(data.showTeams)}
 				placeholder={m.audit_all_types()}
 				onValueChange={(type) => setParams({ type: type || null })}
-				class="min-w-0 flex-1 sm:w-40 sm:flex-none"
+				class="toolbar-control min-w-0 flex-1 sm:w-auto sm:flex-none"
 			/>
 			<SelectField
 				aria-label={m.audit_filter_range()}
@@ -89,13 +89,13 @@
 				options={rangeOptions()}
 				placeholder={m.audit_range_any()}
 				onValueChange={(range) => setParams({ range: range || null })}
-				class="min-w-0 flex-1 sm:w-40 sm:flex-none"
+				class="toolbar-control min-w-0 flex-1 sm:w-auto sm:flex-none"
 			/>
 			{#if filtered}<Button variant="ghost" onclick={clear}>{m.audit_clear_filters()}</Button>{/if}
 		</div>
 		{#if loaded.items.length === 0}
 			<EmptyState title={m.audit_no_match()}>
-				<Button variant="outline" class="border-edge" onclick={clear}>
+				<Button variant="outline" onclick={clear}>
 					{m.audit_clear_filters()}
 				</Button>
 			</EmptyState>

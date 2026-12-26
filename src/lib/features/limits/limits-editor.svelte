@@ -507,7 +507,7 @@
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<div class="flex flex-wrap justify-end gap-2">
-				<AlertDialog.Cancel type="button" class="border-edge" bind:ref={cancel}>
+				<AlertDialog.Cancel type="button" bind:ref={cancel}>
 					{m.limits_cancel()}
 				</AlertDialog.Cancel>
 				<AlertDialog.Action

@@ -115,7 +115,7 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="mt-3 border-edge"
+			class="mt-3"
 			aria-disabled={retrying}
 			onclick={() => !retrying && retry()}
 		>

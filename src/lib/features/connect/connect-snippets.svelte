@@ -103,12 +103,7 @@
 		<Notice tone="attention" title={m.connect_no_provider()}>
 			{#snippet action()}
 				{#if canConnect}
-					<Button
-						variant="outline"
-						size="sm"
-						class="border-edge"
-						href={`${resolve('/app/connections')}?new=1`}
-					>
+					<Button variant="outline" size="sm" href={`${resolve('/app/connections')}?new=1`}>
 						{m.nav_connect_provider()}
 					</Button>
 				{/if}

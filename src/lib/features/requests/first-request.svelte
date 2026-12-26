@@ -107,7 +107,7 @@
 		{#if stopped}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
 				{entry ? m.requests_no_other_yet() : m.requests_no_request_yet()}
-				<Button variant="outline" size="sm" class="border-edge" onclick={keepWaiting}>
+				<Button variant="outline" size="sm" onclick={keepWaiting}>
 					{m.requests_keep_waiting()}
 				</Button>
 			</p>

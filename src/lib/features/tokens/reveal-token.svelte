@@ -68,12 +68,12 @@
 	</div>
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<CopyTextButton text={secret} label={m.tokens_copy_token()} onselecttext={select} />
-		<Button variant="outline" class="border-edge" onclick={onclose}>{m.tokens_done()}</Button>
+		<Button variant="outline" onclick={onclose}>{m.tokens_done()}</Button>
 	</div>
 {:else if problem}
 	<div role="alert" class="flex flex-wrap items-center justify-between gap-3">
 		<p>{problem}</p>
-		<Button variant="outline" class="border-edge" onclick={load}>{m.tokens_try_again()}</Button>
+		<Button variant="outline" onclick={load}>{m.tokens_try_again()}</Button>
 	</div>
 {:else}
 	<div class="min-h-32"><SkeletonLines lines={3} /></div>

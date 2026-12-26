@@ -52,7 +52,7 @@
 	<div class="grid gap-x-10 @2xl/limits:grid-cols-[17rem_minmax(0,1fr)] @4xl/limits:grid-cols-2">
 		<div class="grid gap-3 @2xl/limits:col-start-2">
 			<FormError message={form.message} />
-			<div class="flex items-center gap-3 [&_[data-slot=button]]:border-edge">
+			<div class="flex items-center gap-3">
 				<SubmitButton variant="outline" pending={form.pending} disabled={!dirty}>
 					{m.settings_save()}
 				</SubmitButton>

@@ -20,7 +20,7 @@
 >
 	<div class="flex flex-wrap gap-2">
 		{#if !missing}<Button onclick={() => location.reload()}>{m.components_try_again()}</Button>{/if}
-		<Button href={resolve('/app')} variant="outline" class="border-edge">
+		<Button href={resolve('/app')} variant="outline">
 			{m.components_go_to_overview()}
 		</Button>
 	</div>

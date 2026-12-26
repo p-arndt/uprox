@@ -34,19 +34,19 @@
 
 {#if status === 403}
 	<PageState kind="forbidden" title={m.error_view_forbidden_title()} description={forbidden}>
-		<Button href={resolve('/app')} variant="outline" class="border-edge">
+		<Button href={resolve('/app')} variant="outline">
 			{m.components_go_to_overview()}
 		</Button>
 	</PageState>
 {:else if status === 404}
 	<PageState kind="not-found" description={m.error_view_not_found_description()}>
-		<Button href={list?.href ?? resolve('/app')} variant="outline" class="border-edge">
+		<Button href={list?.href ?? resolve('/app')} variant="outline">
 			{backLabel}
 		</Button>
 	</PageState>
 {:else}
 	<PageState kind="error" description={m.components_retry_hint()}>
-		<Button variant="outline" class="border-edge" onclick={() => refreshAll()}>
+		<Button variant="outline" onclick={() => refreshAll()}>
 			{m.components_try_again()}
 		</Button>
 	</PageState>

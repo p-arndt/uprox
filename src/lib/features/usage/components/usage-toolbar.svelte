@@ -62,11 +62,7 @@
 		<Sheet.Root>
 			<Sheet.Trigger>
 				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="outline"
-						class="max-w-full border-edge pointer-coarse:min-h-11"
-					>
+					<Button {...props} variant="outline" class="max-w-full pointer-coarse:min-h-11">
 						<span class="truncate">{m.usage_range_and_filters()}{count ? ` (${count})` : ''}</span>
 					</Button>
 				{/snippet}
@@ -88,7 +84,6 @@
 	<Button
 		variant="outline"
 		size="icon"
-		class="border-edge"
 		aria-label={m.usage_refresh()}
 		title={m.usage_refresh()}
 		aria-disabled={view.refreshing}

@@ -94,9 +94,7 @@
 					<Notice title="Prices were last updated 9 days ago" />
 					<Notice tone="attention" title="The organization budget is at 86%">
 						Requests are refused with 402 once it is used up.
-						{#snippet action()}<Button variant="outline" size="sm" class="border-edge">
-								Raise budget
-							</Button>{/snippet}
+						{#snippet action()}<Button variant="outline" size="sm">Raise budget</Button>{/snippet}
 					</Notice>
 					<Notice tone="alarm" title="The key of azure-eu was rejected">
 						Requests to this connection fail. Enter a new key.

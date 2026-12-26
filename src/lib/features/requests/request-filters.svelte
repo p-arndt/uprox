@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { untrack } from 'svelte';
-	import Combobox from '#lib/components/form/combobox.svelte';
-	import FormField from '#lib/components/form/form-field.svelte';
 	import type { SelectOption } from '#lib/components/form/form-options.ts';
 	import SearchInput from '#lib/components/form/search-input.svelte';
 	import SelectField from '#lib/components/form/select-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import Calendar from '@lucide/svelte/icons/calendar';
 	import FilterChip from '#lib/features/usage/components/filter-chip.svelte';
+	import FilterMenu from '#lib/features/usage/components/filter-menu.svelte';
 	import SegmentedControl from '#lib/features/usage/components/segmented-control.svelte';
 	import type { RequestFilter, RequestRange, RequestStatusFilter } from '#lib/request-view.ts';
 
@@ -94,11 +94,14 @@
 			options: options.environments
 		}
 	]);
+	const facets = $derived(
+		entities.map((e) => {
+			const value = filter[e.key];
+			return { ...e, empty: m.components_no_match(), selected: value ? [value] : [] };
+		})
+	);
 	const chips = $derived(entities.filter((e) => filter[e.key]));
 	const active = $derived(chips.length > 0 || !!(filter.q || filter.status || filter.range));
-
-	let more = $state(false);
-	const id = $props.id();
 
 	let query = $state(untrack(() => filter.q ?? ''));
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -142,8 +145,8 @@
 		entity.options.find((o) => o.value === filter[entity.key])?.label ?? filter[entity.key] ?? '';
 </script>
 
-<search class="grid gap-3" aria-label={m.nav_requests()}>
-	<div class="flex flex-wrap items-center gap-3">
+<search aria-label={m.nav_requests()}>
+	<div class="flex flex-wrap items-center gap-2">
 		<SearchInput
 			bind:value={() => query, search}
 			label={m.requests_search_label()}
@@ -155,24 +158,20 @@
 			options={STATUSES}
 			onchange={(value) =>
 				set({ status: value === 'all' ? undefined : (value as RequestStatusFilter) })}
-			class="max-sm:w-full max-sm:*:flex-1"
+			class="max-sm:w-full max-sm:*:flex-auto max-sm:*:px-2"
 		/>
 		<SelectField
 			aria-label={m.requests_range_label()}
 			value={filter.range ?? ''}
 			options={RANGES}
 			onValueChange={(value) => set({ range: (value || undefined) as RequestRange | undefined })}
-			class="w-40 max-sm:flex-1"
+			icon={Calendar}
+			class="toolbar-control w-auto font-medium max-sm:flex-1"
 		/>
-		<Button
-			variant="outline"
-			class="border-edge font-normal"
-			aria-expanded={more}
-			aria-controls={id}
-			onclick={() => (more = !more)}
-		>
-			{m.requests_more_filters()}
-		</Button>
+		<FilterMenu
+			{facets}
+			ontoggle={(key, value) => set({ [key]: filter[key] === value ? undefined : value })}
+		/>
 		{#each chips as chip (chip.key)}
 			<FilterChip
 				name={chip.label}
@@ -181,20 +180,5 @@
 			/>
 		{/each}
 		{#if active}<Button variant="ghost" onclick={clear}>{m.requests_clear_filters()}</Button>{/if}
-	</div>
-	<div {id} hidden={!more} class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-		{#each entities as entity (entity.key)}
-			<FormField label={entity.label}>
-				{#snippet children(control)}
-					<Combobox
-						{...control}
-						options={entity.options}
-						placeholder={m.requests_any()}
-						searchLabel={entity.search}
-						bind:value={() => filter[entity.key] ?? '', (value) => set({ [entity.key]: value })}
-					/>
-				{/snippet}
-			</FormField>
-		{/each}
 	</div>
 </search>

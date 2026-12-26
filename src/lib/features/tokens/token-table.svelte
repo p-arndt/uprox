@@ -195,7 +195,7 @@
 				value={filter.status}
 				options={statuses}
 				onValueChange={(status) => apply({ status: status as StatusFilter })}
-				class="w-auto min-w-28"
+				class="toolbar-control w-auto"
 			/>
 			{#if withProject && projectOptions.length > 1}
 				<SelectField
@@ -203,7 +203,7 @@
 					value={filter.project}
 					options={[{ value: '', label: m.tokens_all_projects() }, ...projectOptions]}
 					onValueChange={(project) => apply({ project })}
-					class="w-auto max-w-52 min-w-32"
+					class="toolbar-control w-auto max-w-52"
 				/>
 			{/if}
 			{#if environments.length > 1}
@@ -215,7 +215,7 @@
 						...environments.map((e) => ({ value: e, label: e }))
 					]}
 					onValueChange={(environment) => apply({ environment })}
-					class="w-auto max-w-52 min-w-36"
+					class="toolbar-control w-auto max-w-52"
 				/>
 			{/if}
 			<label class="flex min-h-9 items-center gap-2 px-1 pointer-coarse:min-h-11">
@@ -244,12 +244,7 @@
 				<div class="flex flex-wrap items-center gap-3 border-t py-6">
 					<p>{m.tokens_nothing_matches()}</p>
 					{#if isFiltered(filter)}
-						<Button
-							variant="outline"
-							size="sm"
-							class="border-edge"
-							onclick={() => apply(NO_FILTER)}
-						>
+						<Button variant="outline" size="sm" onclick={() => apply(NO_FILTER)}>
 							{m.tokens_clear_filters()}
 						</Button>
 					{/if}

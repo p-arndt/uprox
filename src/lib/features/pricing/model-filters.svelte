@@ -39,7 +39,7 @@
 			...providers.map((p) => ({ value: p.id, label: p.label }))
 		]}
 		onValueChange={(provider) => onchange({ provider })}
-		class="w-44 max-sm:w-full"
+		class="toolbar-control w-auto max-sm:w-full"
 	/>
 	{#if showUnavailable}
 		<SelectField
@@ -50,7 +50,7 @@
 				{ value: 'all', label: m.models_all_known() }
 			]}
 			onValueChange={(show) => onchange({ show })}
-			class="w-32 max-sm:flex-1"
+			class="toolbar-control w-auto max-sm:flex-1"
 		/>
 	{/if}
 	<SelectField
@@ -61,7 +61,7 @@
 			{ value: 'long', label: m.models_long_context() }
 		]}
 		onValueChange={(card) => onchange({ card })}
-		class="w-44 max-sm:flex-1"
+		class="toolbar-control w-auto max-sm:flex-1"
 	/>
 	{#if filtered}
 		<Button variant="ghost" onclick={() => onchange({ q: '', provider: '', show: '', card: '' })}>

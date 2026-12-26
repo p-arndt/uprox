@@ -84,12 +84,11 @@
 						label: m.data_table_sort_by_column({ column: inSentence(c.label) })
 					}))}
 					onValueChange={(key) => onSort?.(key)}
-					class="w-full"
+					class="toolbar-control w-full"
 				/>
 				<Button
 					variant="outline"
 					size="icon"
-					class="border-edge"
 					aria-label={sort.dir === 'asc'
 						? m.data_table_sort_descending()
 						: m.data_table_sort_ascending()}

@@ -207,12 +207,7 @@
 				<Switch id="{id}-live" bind:checked={() => live, (on) => void go({ live: on })} />
 				<Label for="{id}-live" class="font-normal">{m.requests_live()}</Label>
 			</div>
-			<Button
-				variant="outline"
-				class="border-edge"
-				aria-disabled={refreshing}
-				onclick={() => !refreshing && refresh()}
-			>
+			<Button variant="outline" aria-disabled={refreshing} onclick={() => !refreshing && refresh()}>
 				{refreshing ? m.requests_refreshing() : m.requests_refresh()}
 			</Button>
 		{/snippet}
@@ -230,7 +225,7 @@
 		{#if stopped && live}
 			<p class="flex flex-wrap items-center gap-3" role="status">
 				{m.requests_live_stopped()}
-				<Button variant="outline" size="sm" class="border-edge" onclick={() => (stopped = false)}>
+				<Button variant="outline" size="sm" onclick={() => (stopped = false)}>
 					{m.requests_resume()}
 				</Button>
 			</p>
@@ -275,7 +270,7 @@
 						/>
 					{:else if filtered}
 						<EmptyState title={m.requests_none_match()}>
-							<Button variant="outline" class="border-edge" onclick={() => void go({ filter: {} })}>
+							<Button variant="outline" onclick={() => void go({ filter: {} })}>
 								{m.requests_clear_filters()}
 							</Button>
 						</EmptyState>
@@ -288,7 +283,6 @@
 								<Button
 									href="{resolve('/app/tokens/[id]', { id: data.newestTokenId })}?tab=connect"
 									variant="outline"
-									class="border-edge"
 								>
 									{m.requests_show_connect()}
 								</Button>

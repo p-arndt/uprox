@@ -154,7 +154,7 @@
 					value={team}
 					options={[{ value: '', label: m.projects_all_teams() }, ...teams]}
 					onValueChange={(next) => apply({ team: next })}
-					class="w-auto max-w-52 min-w-32"
+					class="toolbar-control w-auto max-w-52"
 				/>
 			{/if}
 			{#if filtered}
@@ -178,12 +178,7 @@
 			<div class="flex flex-wrap items-center gap-3 border-t py-6">
 				<p>{filtered ? m.tokens_nothing_matches() : m.projects_none_yet()}</p>
 				{#if filtered}
-					<Button
-						variant="outline"
-						size="sm"
-						class="border-edge"
-						onclick={() => apply({ q: '', team: '' })}
-					>
+					<Button variant="outline" size="sm" onclick={() => apply({ q: '', team: '' })}>
 						{m.tokens_clear_filters()}
 					</Button>
 				{/if}

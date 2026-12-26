@@ -44,7 +44,7 @@
 {:else if result.failed}
 	<div role="alert" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
 		<p>{m.overview_panel_failed({ name })}</p>
-		<Button variant="outline" size="sm" class="border-edge" onclick={() => refreshAll()}>
+		<Button variant="outline" size="sm" onclick={() => refreshAll()}>
 			{m.requests_try_again()}
 		</Button>
 	</div>

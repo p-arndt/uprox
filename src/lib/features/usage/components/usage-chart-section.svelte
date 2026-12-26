@@ -160,7 +160,7 @@
 			value={bucket}
 			options={intervals}
 			onValueChange={onBucket}
-			class="w-32 min-w-0 bg-transparent hover:bg-muted sm:w-44"
+			class="toolbar-control w-auto max-w-44 min-w-0"
 		/>
 	</div>
 	<UsageChart

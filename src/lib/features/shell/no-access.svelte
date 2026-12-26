@@ -32,7 +32,7 @@
 			{checking ? m.components_checking() : m.components_check_again()}
 		</Button>
 		<form method="post" action="/signout">
-			<Button type="submit" variant="outline" class="border-edge">{m.no_access_sign_out()}</Button>
+			<Button type="submit" variant="outline">{m.no_access_sign_out()}</Button>
 		</form>
 	</div>
 	<p role="status" class="min-h-5 text-muted-foreground">

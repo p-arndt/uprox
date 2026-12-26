@@ -24,7 +24,7 @@ Defined in `src/routes/layout.css`. Use the utility, never a hex value or a Tail
 | Raised        | `bg-raised`, `bg-popover`                 | fields, menus, dialogs, code                    |
 | Wash          | `bg-muted`                                | hover, selected row, info notice                |
 | Ink, soft ink | `text-foreground`, `-muted-foreground`    | content; labels and secondary facts             |
-| Rule, edge    | `border`, `border-edge`                   | dividers; outline of a control (3:1)            |
+| Rule, edge    | `border`, `border-edge`                   | dividers; outline of a form control (3:1)       |
 | Action        | `bg-primary`, `text-primary`              | primary button, focus, current page, usage bars |
 | Good          | `text-good`                               | status mark only                                |
 | Attention     | `text-attention-ink`, `bg-attention-wash` | will become a problem                           |
@@ -127,6 +127,12 @@ digits off: those of Instrument Sans have other shapes and look like a second fo
 </FormField>
 ```
 
+- **Raised, not outlined:** `outline` buttons are raised with a faint border by themselves, so give them no border
+  class. The search and the selects above a list take the class `toolbar-control` for the same look, and are as wide
+  as their text; `SearchInput` has it already. Only the fields of a form keep the hard `border-edge`.
+- **Focus:** the blue mark shows only while someone moves with Tab. Never remove it for them.
+- **Filters:** everything that narrows by a name goes into one `FilterMenu`, and each filter that is set shows as a
+  `FilterChip`.
 - **Choice:** up to about 10 options `SelectField`, more `Combobox`, several `MultiSelect`. Never `<select>`.
 - **Danger:** `ConfirmDialog` with the object's name in the title. Add `confirmName` when running clients
   break. Actions return `fail(400, { message })`; the dialog stays open and shows it.

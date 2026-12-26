@@ -22,7 +22,7 @@
 {#if !data.invitation}
 	<AuthShell title={m.auth_invite_unusable_title()} description={data.problem ?? undefined} still>
 		<div>
-			<Button href={resolve('/login')} variant="outline" class="border-edge">
+			<Button href={resolve('/login')} variant="outline">
 				{m.auth_go_to_sign_in()}
 			</Button>
 		</div>

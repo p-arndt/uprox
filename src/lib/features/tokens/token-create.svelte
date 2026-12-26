@@ -252,7 +252,7 @@
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
 			{#if oncancel}
-				<Button variant="outline" class="border-edge" onclick={oncancel}>
+				<Button variant="outline" onclick={oncancel}>
 					{m.tokens_cancel()}
 				</Button>
 			{/if}

@@ -59,7 +59,7 @@
 </script>
 
 {#snippet retry()}
-	<Button variant="outline" size="sm" class="mt-3 border-edge" onclick={onretry}>
+	<Button variant="outline" size="sm" class="mt-3" onclick={onretry}>
 		{m.requests_try_again()}
 	</Button>
 {/snippet}
@@ -79,16 +79,11 @@
 
 		{#if why.offer === 'models'}
 			<div class="flex flex-wrap gap-2">
-				<Button href={resolve('/app/models')} variant="outline" size="sm" class="border-edge">
+				<Button href={resolve('/app/models')} variant="outline" size="sm">
 					{m.nav_models()}
 				</Button>
 				{#if mayConnect}
-					<Button
-						href={resolve('/app/connections')}
-						variant="outline"
-						size="sm"
-						class="border-edge"
-					>
+					<Button href={resolve('/app/connections')} variant="outline" size="sm">
 						{m.nav_connections()}
 					</Button>
 				{/if}

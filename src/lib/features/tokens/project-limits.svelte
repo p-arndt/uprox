@@ -45,7 +45,7 @@
 {:else if failed}
 	<div role="status" class="flex flex-wrap items-center gap-3">
 		<p>{m.tokens_limits_load_failed()}</p>
-		<Button variant="outline" size="sm" class="border-edge" onclick={() => attempt++}>
+		<Button variant="outline" size="sm" onclick={() => attempt++}>
 			{m.tokens_try_again()}
 		</Button>
 	</div>

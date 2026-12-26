@@ -38,7 +38,6 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="border-edge"
 			aria-disabled={retrying}
 			onclick={() => !retrying && retry()}
 		>

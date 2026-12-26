@@ -53,7 +53,7 @@
 		</FormField>
 		<FormError message={form.message} />
 		<div class="flex flex-wrap justify-end gap-2">
-			<Button variant="outline" class="border-edge" onclick={close}>{m.people_cancel()}</Button>
+			<Button variant="outline" onclick={close}>{m.people_cancel()}</Button>
 			<SubmitButton pending={form.pending}>{m.people_rename_action()}</SubmitButton>
 		</div>
 	</form>

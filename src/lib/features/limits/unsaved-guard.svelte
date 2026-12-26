@@ -61,7 +61,7 @@
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<div class="flex flex-wrap justify-end gap-2">
-			<AlertDialog.Cancel type="button" class="border-edge" bind:ref={keep}>
+			<AlertDialog.Cancel type="button" bind:ref={keep}>
 				{m.limits_keep_editing()}
 			</AlertDialog.Cancel>
 			<AlertDialog.Action onclick={discard}>{m.limits_discard()}</AlertDialog.Action>

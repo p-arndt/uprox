@@ -125,7 +125,7 @@
 			{expiredParts[0]}<RelativeTime value={token.expiresAt} />{expiredParts[1]}
 			{#snippet action()}
 				{#if token.writable}
-					<Button variant="outline" size="sm" class="border-edge" onclick={edit}>
+					<Button variant="outline" size="sm" onclick={edit}>
 						{m.tokens_edit()}
 					</Button>
 				{/if}

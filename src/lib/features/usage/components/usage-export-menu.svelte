@@ -18,7 +18,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="outline" class="border-edge pointer-coarse:min-h-11">
+			<Button {...props} variant="outline" class="pointer-coarse:min-h-11">
 				{m.usage_export_csv()}
 				<ChevronDown class="text-muted-foreground" />
 			</Button>
