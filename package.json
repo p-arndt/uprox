@@ -1,7 +1,7 @@
 {
 	"name": "uprox",
 	"private": true,
-	"version": "1.0.0-rc.3",
+	"version": "1.0.0-rc.4",
 	"license": "MIT",
 	"type": "module",
 	"packageManager": "pnpm@12.30.1",
