@@ -12,6 +12,10 @@ var (
 	_ llm.UpstreamCodec = Codec{}
 )
 
+// PromptsForJSON reports that Anthropic has no JSON mode without a schema (see
+// package jsonmode).
+func (Codec) PromptsForJSON() bool { return true }
+
 // NewStreamEncoder returns an encoder for one streamed answer.
 func (Codec) NewStreamEncoder(req *llm.Request) llm.StreamEncoder {
 	return &streamEncoder{model: req.Model}

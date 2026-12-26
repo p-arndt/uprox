@@ -155,7 +155,7 @@ func TestEncodeSamplingAndLimits(t *testing.T) {
 		{"serial tools", "", `"tool_choice":{"type":"auto","disable_parallel_tool_use":true}`, llm.Request{Model: "claude-opus-5-6", Tools: tools, ParallelToolCalls: ptr(false)}},
 		{"strict tool", "", `"input_schema":{"type":"object","properties":{}},"strict":true`, llm.Request{Model: "claude-opus-5-6", Tools: []llm.Tool{{Name: "f", Strict: ptr(true)}}}},
 		{"schema output", "", `"output_config":{"format":{"type":"json_schema","schema":{"type":"object"}}}`, llm.Request{Model: "claude-opus-5-6", Output: &llm.OutputFormat{Schema: json.RawMessage(`{"type":"object"}`)}}},
-		{"json mode", "response_format", "", llm.Request{Model: "claude-opus-5-6", Output: &llm.OutputFormat{}}},
+		{"json mode", "", `"system":[{"type":"text","text":"Answer with one valid JSON object`, llm.Request{Model: "claude-opus-5-6", Output: &llm.OutputFormat{}}},
 		{"bad arguments", "arguments", "", llm.Request{Model: "claude-opus-5-6", Items: []llm.Item{&llm.ToolCall{ID: "a", Name: "f", Arguments: "[1]"}}}},
 	}
 	for _, tt := range tests {

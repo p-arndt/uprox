@@ -102,6 +102,7 @@ Losing data silently is a bug. The gateway applies three rules:
 Specific cases:
 
 - **Function tools** work everywhere. **Hosted tools** (web search, code interpreter, computer use) work on passthrough only, otherwise `400`.
+- **JSON mode without a schema** does not exist at Anthropic: structured outputs need a schema that lists every key, and the newest models refuse a forced tool. uprox asks for JSON in the system prompt and removes a Markdown code fence around the answer. The answer is not validated.
 - **`previous_response_id`, `conversation` and an explicit `store: true`** work only on passthrough to a provider that stores responses. Otherwise `400`: uprox does not store prompts, so clients send the full history.
 - **A stored response** lives on one connection. A request with `previous_response_id` should name the connection slug when several connections serve the model.
 - **Reasoning** returns with its signature or encrypted content, so multi-turn tool use works. These blobs belong to one provider. They are dropped when the conversation moves to another.

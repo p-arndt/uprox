@@ -85,12 +85,12 @@ A field that changes the result and has no equivalent is a `400` that names the 
 
 **Rejected by particular targets**
 
-| Target           | Not accepted                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Anthropic        | JSON mode without a schema; some `temperature` and `top_p` values; forced `tool_choice` on some models; files other than PDF or text |
-| Gemini           | `parallel_tool_calls: false`; more than 5 stop sequences; a seed outside 32 bits; non-text tool results on 2.x models                |
-| OpenAI Responses | stop sequences, `seed`                                                                                                               |
-| Chat endpoints   | files given only by URL; media in assistant messages                                                                                 |
+| Target           | Not accepted                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Anthropic        | some `temperature` and `top_p` values; forced `tool_choice` on some models; files other than PDF or text              |
+| Gemini           | `parallel_tool_calls: false`; more than 5 stop sequences; a seed outside 32 bits; non-text tool results on 2.x models |
+| OpenAI Responses | stop sequences, `seed`                                                                                                |
+| Chat endpoints   | files given only by URL; media in assistant messages                                                                  |
 
 **Dropped and reported**
 
@@ -100,6 +100,7 @@ A field that changes the result and has no equivalent is a `400` that names the 
 
 - Reasoning effort and thinking budgets are converted to what the target model accepts.
 - Reasoning comes back with its signature or encrypted content. Return it unchanged in the next turn, so that tool loops keep working. It only counts at the provider that made it.
+- JSON mode without a schema becomes an instruction to Anthropic models, and a Markdown code fence around the answer is removed. Unlike at OpenAI, valid JSON is very likely but not guaranteed. Send a schema if you need a guarantee.
 - Anthropic requires an output limit. If you give none, uprox sends the model's maximum from the price table, or 8192.
 
 ## Errors

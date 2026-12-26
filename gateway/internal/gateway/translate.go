@@ -10,6 +10,7 @@ import (
 	"github.com/p-arndt/uprox/gateway/internal/llm"
 	"github.com/p-arndt/uprox/gateway/internal/llm/chat"
 	"github.com/p-arndt/uprox/gateway/internal/llm/gemini"
+	"github.com/p-arndt/uprox/gateway/internal/llm/jsonmode"
 	"github.com/p-arndt/uprox/gateway/internal/llm/messages"
 	"github.com/p-arndt/uprox/gateway/internal/llm/responses"
 	"github.com/p-arndt/uprox/gateway/internal/llm/stopseq"
@@ -53,6 +54,9 @@ func convertWith(from llm.UpstreamCodec, to llm.ClientCodec, req *llm.Request) f
 		if stopseq.Needed(from, req) {
 			stopseq.Apply(resp, req.Stop)
 		}
+		if jsonmode.Needed(from, req) {
+			jsonmode.Apply(resp)
+		}
 		out, err := to.EncodeResponse(req, resp)
 		if err != nil {
 			return converted{}, fmt.Errorf("encode: %w", err)
@@ -86,6 +90,9 @@ func newTranslator(from llm.UpstreamCodec, to llm.ClientCodec, req *llm.Request)
 	t := &translator{dec: from.NewStreamDecoder(), enc: to.NewStreamEncoder(req)}
 	if stopseq.Needed(from, req) {
 		t.dec = stopseq.NewDecoder(t.dec, req.Stop)
+	}
+	if jsonmode.Needed(from, req) {
+		t.dec = jsonmode.NewDecoder(t.dec)
 	}
 	return t
 }

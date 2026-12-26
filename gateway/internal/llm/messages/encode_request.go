@@ -60,8 +60,9 @@ func (Codec) EncodeRequest(req *llm.Request) ([]byte, []string, error) {
 	if out.ToolChoice, err = encodeToolChoice(c, plan, req); err != nil {
 		return nil, nil, err
 	}
-	if out.OutputConfig, err = encodeOutputConfig(plan.effort, req.Output); err != nil {
-		return nil, nil, err
+	out.OutputConfig = encodeOutputConfig(plan.effort, req.Output)
+	if req.Output != nil && !isSet(req.Output.Schema) {
+		out.System = append(out.System, block{Type: blockText, Text: str(jsonInstruction)})
 	}
 	out.Tools = encodeTools(req.Tools)
 
@@ -127,16 +128,18 @@ func encodeToolChoice(c capabilities, plan thinkingPlan, req *llm.Request) (*too
 	return &out, nil
 }
 
-func encodeOutputConfig(effort llm.Effort, format *llm.OutputFormat) (*outputConfig, error) {
+// jsonInstruction stands in for a JSON mode without a schema. Structured outputs
+// need every key listed, and the newest models refuse a forced tool.
+const jsonInstruction = "Answer with one valid JSON object and nothing else. Do not write any text before or after it, " +
+	"and do not put it in a Markdown code block. This applies to your answer, not to tool calls."
+
+func encodeOutputConfig(effort llm.Effort, format *llm.OutputFormat) *outputConfig {
 	out := outputConfig{Effort: effort}
-	if format != nil {
-		if !isSet(format.Schema) {
-			return nil, apierr.Field("response_format", "Anthropic models need a JSON schema, plain JSON mode is not available")
-		}
+	if format != nil && isSet(format.Schema) {
 		out.Format = &outputFormat{Type: "json_schema", Schema: format.Schema}
 	}
 	if out.Effort == "" && out.Format == nil {
-		return nil, nil
+		return nil
 	}
-	return &out, nil
+	return &out
 }

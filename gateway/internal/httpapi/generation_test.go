@@ -173,6 +173,32 @@ func TestTranslation(t *testing.T) {
 	}
 }
 
+func TestJSONModeWithoutASchema(t *testing.T) {
+	t.Parallel()
+	const fenced = "```json\\n{\\\"a\\\":\\\"ANSWERMARKER\\\"}\\n```"
+	const clean = `{\"a\":\"ANSWERMARKER\"}`
+	for route, extra := range map[string]string{
+		"/v1/chat/completions": `,"response_format":{"type":"json_object"}`,
+		"/v1/responses":        `,"text":{"format":{"type":"json_object"}}`,
+	} {
+		h := newHarness(t)
+		h.answers(http.StatusOK, "application/json", strings.Replace(messagesAnswer, answer, fenced, 1))
+		got := h.post(route, bodyFor(route, "claude-opus", extra))
+		if got.status != http.StatusOK || !strings.Contains(got.body, clean) || strings.Contains(got.body, "```") {
+			t.Errorf("%s: %d %s", route, got.status, got.body)
+		}
+		if up := h.requests()[0]; !strings.Contains(up.body, "one valid JSON object") {
+			t.Errorf("%s: provider got %s", route, up.body)
+		}
+		h.answers(http.StatusOK, "text/event-stream", strings.Replace(messagesStream, answer, fenced, 1))
+		got = h.post(route, bodyFor(route, "claude-opus", extra+`,"stream":true`))
+		if got.status != http.StatusOK || !strings.Contains(got.body, clean) || strings.Contains(got.body, "```") {
+			t.Errorf("%s streamed: %d %s", route, got.status, got.body)
+		}
+		checkBilled(t, h.lastRecord())
+	}
+}
+
 // The newest GPT models take function tools only through the Responses API.
 func TestChatToolsReachModelsThatRefuseThem(t *testing.T) {
 	t.Parallel()
