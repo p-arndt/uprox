@@ -132,4 +132,4 @@ Other provider errors keep the provider's status. On passthrough the provider's 
 
 ## Cost
 
-Requests are priced from the token usage the provider reports. Where a budget applies, **a model without a price is refused** with `402`, except on Ollama connections, and so are realtime client secrets. If a client disconnects from a budgeted text request before usage is known, the estimate is charged.
+Requests are priced from the token usage the provider reports. Where a budget applies, **a model without a price is refused** with `402`, except on Ollama connections, and so are realtime client secrets. OpenAI's `image_generation` tool must name its `model` there, or the request is a `400`: the answer does not say which image model ran. If a client disconnects from a budgeted text request before usage is known, the estimate is charged.

@@ -71,11 +71,23 @@ func classify(err error) (domain.RequestStatus, int, string) {
 	case apierr.PermissionDenied, apierr.BudgetExceeded, apierr.RateLimited, apierr.Unauthenticated:
 		return domain.StatusDenied, e.Kind.Status(), e.Message
 	case apierr.InvalidRequest, apierr.TooLarge:
-		// These messages can quote the body.
+		// The message can quote the body. The name of the field is enough to find it.
+		if isFieldPath(e.Param) {
+			return domain.StatusError, e.Kind.Status(), "invalid request: " + e.Param
+		}
 		return domain.StatusError, e.Kind.Status(), "invalid request"
 	default:
 		return domain.StatusError, e.Kind.Status(), e.Message
 	}
+}
+
+const maxFieldPath = 64
+
+// isFieldPath keeps out keys that a client made up from its own data.
+func isFieldPath(s string) bool {
+	return s != "" && len(s) <= maxFieldPath && !strings.ContainsFunc(s, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && !strings.ContainsRune("_.[]", r)
+	})
 }
 
 const maxErrorMessage = 2000

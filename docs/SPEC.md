@@ -220,6 +220,7 @@ A budget only holds if every request can be priced. So when any budget applies t
 - **A model without a price is refused** with `402`. An administrator can set a price, also 0. Ollama connections are exempt, because they are self-hosted.
 - **Realtime client secrets are refused**, because the session runs directly between the client and the provider.
 - **Fields that select a rate the price table cannot express** (a priority or fast tier) are refused.
+- **Anthropic's `fallbacks: "default"` is accepted**, although Anthropic picks the model. It runs only after a refusal, and the answer names it, so it is charged at its own price. Where a level restricts the models, the request is a `400`, because the choice cannot be checked beforehand.
 - **A stream the client leaves early** is charged for what was delivered, marked as estimated.
 
 Budgets are checked against recorded and reserved spend. One request may still end above the limit, because its real cost is known only afterwards.

@@ -32,6 +32,9 @@ func TestNestedModelsObeyTheLimits(t *testing.T) {
 		{"advisor", "/v1/messages", "claude-opus", `,"tools":[{"type":"advisor_20260301","name":"advisor","model":"claude-big"}]`, only("claude-opus"), 403},
 		{"fallback", "/v1/messages", "claude-opus", `,"fallbacks":[{"model":"claude-big"}]`, only("claude-opus"), 403},
 		{"default fallback", "/v1/messages", "claude-opus", `,"fallbacks":"default"`, only("claude-opus"), 400},
+		{"default fallback with a budget", "/v1/messages", "claude-opus", `,"fallbacks":"default"`, budget, 200},
+		{"image default with a budget", "/v1/responses", "gpt-6", `,"tools":[{"type":"image_generation"}]`, budget, 400},
+		{"MCP tool named model", "/v1/messages", "claude-opus", `,"tools":[{"type":"mcp_toolset","mcp_server_name":"m","configs":{"model":{"enabled":true}}}]`, budget, 200},
 		{"model list", "/v1/chat/completions", "llama", `,"models":["llama","big"]`, only("llama"), 403},
 		{"not a name", "/v1/chat/completions", "llama", `,"models":[{"model":"big"}]`, func(*harness) {}, 400},
 		{"advisor without a price", "/v1/messages", "claude-opus", `,"tools":[{"type":"advisor_20260301","name":"advisor","model":"big"}]`, budget, 402},
@@ -97,6 +100,37 @@ func TestIterationsAreBilledAtTheirOwnPrice(t *testing.T) {
 	h.post("/v1/messages", strings.Replace(body, `"max_tokens"`, `"stream":true,"max_tokens"`, 1))
 	if rec := h.lastRecord(); rec.Cost == nil || *rec.Cost != want {
 		t.Errorf("streamed: cost %v, want %v", rec.Cost, want)
+	}
+}
+
+func TestTheLogNamesTheFieldButNotItsContent(t *testing.T) {
+	t.Parallel()
+	for extra, want := range map[string]string{
+		`,"fallbacks":"default"`:                           "invalid request: fallbacks",
+		`,"` + prompt + ` text":1,"` + prompt + ` text":2`: "invalid request",
+	} {
+		h := newHarness(t)
+		h.token().Limits.AllowedModels = []string{"claude-opus"}
+		h.post("/v1/messages", bodyFor("/v1/messages", "claude-opus", extra))
+		if got := h.lastRecord().Detail; got != want {
+			t.Errorf("%s: detail %q, want %q", extra, got, want)
+		}
+	}
+}
+
+func TestDefaultFallbackIsBilledAtItsOwnPrice(t *testing.T) {
+	t.Parallel()
+	const usage = `"usage":{"input_tokens":100,"output_tokens":10,"iterations":[
+		{"type":"message","model":"claude-opus","input_tokens":10,"output_tokens":5},
+		{"type":"fallback_message","model":"claude-big","input_tokens":100,"output_tokens":10}]}`
+	h := newHarness(t)
+	h.snap.Prices["claude-big"] = domain.Price{Input: 10_000, Output: 20_000}
+	h.token().Limits.DailyBudget = new(100 * domain.Dollar)
+	h.answers(http.StatusOK, "application/json", strings.Replace(messagesAnswer, `"usage":{"input_tokens":10,"output_tokens":5}`, usage, 1))
+	h.post("/v1/messages", bodyFor("/v1/messages", "claude-opus", `,"fallbacks":"default"`))
+	want := answerCost + 1200*domain.Dollar/1000
+	if rec := h.lastRecord(); rec.Cost == nil || *rec.Cost != want {
+		t.Errorf("cost %v, want %v", rec.Cost, want)
 	}
 }
 

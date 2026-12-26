@@ -28,6 +28,8 @@ type nestedModel struct {
 	// alternate models take the place of the requested one instead of running in
 	// addition to it.
 	alternate bool
+	// reported models are named in the answer, which is then charged at their price.
+	reported bool
 }
 
 // conversationKeys are the top-level members that hold content. Whatever is
@@ -153,7 +155,8 @@ func (f *nestedFinder) tool(path string, value json.RawMessage) error {
 		return malformedAt(path, err)
 	}
 	kind, _ := doc.String("type")
-	if kind == "" || kind == "function" || kind == "custom" {
+	// An MCP toolset lists its tools by name, and one may be called "model".
+	if kind == "" || kind == "function" || kind == "custom" || kind == "mcp_toolset" {
 		return nil
 	}
 	before := len(f.found)
@@ -223,7 +226,7 @@ func (f *nestedFinder) fallbacks(value json.RawMessage) error {
 		return nil
 	}
 	if len(value) == 0 || value[0] != '[' {
-		f.add(nestedModel{path: path})
+		f.add(nestedModel{path: path, reported: true})
 		return nil
 	}
 	return f.each(path, value, func(path string, item json.RawMessage) error {
@@ -256,7 +259,7 @@ func checkNested(c *call, t routing.Target, nested []nestedModel) error {
 			return endpointDenied(token, domain.EndpointImages)
 		}
 		if n.model == "" {
-			if restricted || budgeted {
+			if restricted || budgeted && !n.reported {
 				return apierr.Field(n.path, "Name the model in %s; the provider's default cannot be checked against your limits", n.path)
 			}
 			continue
@@ -287,7 +290,9 @@ func (a *attempt) enforceable(b limits.Budget) error {
 	}
 	names := []string{a.target.Model}
 	for _, n := range a.plan.nested {
-		names = append(names, n.model)
+		if n.model != "" {
+			names = append(names, n.model)
+		}
 	}
 	for _, name := range names {
 		if _, ok := pricing.Lookup(a.prices, name); !ok {
