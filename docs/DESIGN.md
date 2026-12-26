@@ -35,8 +35,9 @@ too (`StatusMark`): check, triangle, crossed circle, slashed circle, dashed circ
 dots. The shell says nothing about a gateway that works; `GatewayNotice` appears when it does not.
 
 **Models and projects** have colours of their own, from `src/lib/components/brand/`. `modelColours`
-starts each maker at the colour of its logo and turns the hue for its further models; `projectColours`
-gives each project the colour of its mark. The rest is `--series-other`. Always write a legend.
+starts each maker at the colour of its logo and keeps its further models inside the maker's own band of
+hues, so all Claude models stay orange to terracotta; `projectColours` gives each project the colour of
+its mark. The rest is `--series-other`. Always write a legend.
 
 **Other charts:** `--series-1` to `--series-8`, then `--series-other`. Assign in slot order, largest first:
 neighbours were validated for protan, deutan and tritan vision in both themes, and all have 3:1 on

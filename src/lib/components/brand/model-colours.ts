@@ -1,14 +1,14 @@
 import { brandOf, type Brand } from './model-brand';
 
 /**
- * The first model of a maker has the colour of its logo. Each further one moves on in hue as
- * well as in lightness: shades of a single hue are hard to tell apart and dull to look at.
+ * The first model of a maker has the colour of its logo. Further ones get darker or lighter and
+ * turn only within the maker's own band of hues, so that five Claude models still read as Claude.
+ * The bands do not overlap.
  */
 const FAMILIES: Record<
 	Brand,
 	{
-		hue: number;
-		turn: number;
+		hue: [first: number, last: number];
 		chroma: [first: number, others: number];
 		light: [first: number, last: number];
 		dark: [first: number, last: number];
@@ -17,49 +17,42 @@ const FAMILIES: Record<
 	}
 > = {
 	claude: {
-		hue: 47,
-		turn: -29,
-		chroma: [0.13, 0.13],
-		light: [0.68, 0.42],
-		dark: [0.79, 0.52],
-		step: 0.07
+		hue: [47, 33],
+		chroma: [0.13, 0.115],
+		light: [0.68, 0.36],
+		dark: [0.8, 0.49],
+		step: 0.11
 	},
 	openai: {
-		hue: 250,
-		turn: -34,
-		chroma: [0.012, 0.06],
+		hue: [215, 172],
+		chroma: [0.012, 0.07],
 		light: [0.36, 0.72],
-		dark: [0.9, 0.55],
-		step: 0.15
+		dark: [0.92, 0.52],
+		step: 0.13
 	},
 	gemini: {
-		hue: 260,
-		turn: -17,
-		chroma: [0.15, 0.12],
+		hue: [260, 275],
+		chroma: [0.15, 0.13],
 		light: [0.56, 0.78],
-		dark: [0.69, 0.5],
-		step: 0.09
+		dark: [0.69, 0.48],
+		step: 0.11
 	},
 	meta: {
-		hue: 145,
-		turn: -18,
-		chroma: [0.11, 0.09],
+		hue: [145, 128],
+		chroma: [0.11, 0.1],
 		light: [0.6, 0.78],
 		dark: [0.72, 0.5],
-		step: 0.09
+		step: 0.1
 	},
 	other: {
-		hue: 300,
-		turn: 22,
-		chroma: [0.05, 0.07],
+		hue: [300, 322],
+		chroma: [0.05, 0.08],
 		light: [0.58, 0.74],
 		dark: [0.74, 0.52],
-		step: 0.08
+		step: 0.1
 	}
 };
 const ORDER = Object.keys(FAMILIES) as Brand[];
-/** The most a family turns in all, so that a large one does not run into the next. */
-const WIDEST_TURN = 130;
 
 /** Models of one maker next to each other, in an order that new figures do not change. */
 export function byBrand(a: string, b: string): number {
@@ -77,13 +70,13 @@ export function modelColours(names: readonly string[]): Map<string, string> {
 			const brand = brandOf(name);
 			const family = sorted.filter((other) => brandOf(other) === brand);
 			const place = family.indexOf(name);
-			const { hue, turn, chroma, light, dark, step: largest } = FAMILIES[brand];
+			const { hue, chroma, light, dark, step: largest } = FAMILIES[brand];
 			const gaps = Math.max(1, family.length - 1);
-			const angle = Math.sign(turn) * Math.min(Math.abs(turn), WIDEST_TURN / gaps);
+			const angle = hue[0] + ((hue[1] - hue[0]) * place) / gaps;
 			const shade = ([first, last]: [number, number]) => {
 				const step = Math.min(Math.abs(last - first) / gaps, largest);
 				const lightness = first + Math.sign(last - first) * step * place;
-				return `oklch(${lightness.toFixed(3)} ${chroma[place ? 1 : 0]} ${((hue + angle * place + 360) % 360).toFixed(1)})`;
+				return `oklch(${lightness.toFixed(3)} ${chroma[place ? 1 : 0]} ${angle.toFixed(1)})`;
 			};
 			return [name, `light-dark(${shade(light)}, ${shade(dark)})`];
 		})
