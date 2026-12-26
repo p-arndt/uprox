@@ -2,6 +2,8 @@
 services:
   console:
     image: ghcr.io/p-arndt/uprox:${UPROX_VERSION:-latest}
+    # The images are built for amd64 only; Docker Desktop emulates it on Apple Silicon.
+    platform: linux/amd64
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
@@ -20,6 +22,7 @@ services:
 
   gateway:
     image: ghcr.io/p-arndt/uprox-gateway:${UPROX_VERSION:-latest}
+    platform: linux/amd64
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }

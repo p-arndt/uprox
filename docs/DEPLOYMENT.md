@@ -1,6 +1,6 @@
 # Deployment
 
-The [README](../README.md#quick-start) has a stack for one machine. This page covers a server with a domain, several replicas and the upgrade from 0.x.
+The [README](../README.md#quick-start) has a stack for one machine. This page covers a server with a domain, several replicas and the upgrade from 0.x. The images are built for `linux/amd64`.
 
 ## Behind Traefik
 
