@@ -1,0 +1,1 @@
+**Breaking:** uprox 1 needs a new, empty database and does not start on a 0.x one. Set `IMPORT_POSTGRES_DB` to import users, provider keys, tokens, limits, settings and the request log from 0.32 on the first start. See the [upgrade guide](https://github.com/p-arndt/uprox/blob/main/docs/DEPLOYMENT.md#upgrading-to-v1)
