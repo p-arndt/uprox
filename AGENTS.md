@@ -34,9 +34,3 @@ behaviour; change it first when behaviour changes.
   `/v1` and `/v1beta` to the gateway.
 - `just ci`: everything CI runs except the E2E suite (`just e2e`).
 - Gateway tests against Postgres: set `UPROX_TEST_DSN`.
-
-## Before releasing 1.0.0
-
-- Each release candidate: raise `UPROX_VERSION` in the quick start of `README.md` to it.
-- 1.0.0: remove `UPROX_VERSION` and the sentence explaining it from the quick start in `README.md`,
-  then delete this section. The pin is needed only while `latest` is still 0.32.
